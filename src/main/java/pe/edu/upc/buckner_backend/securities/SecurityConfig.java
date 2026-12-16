@@ -24,7 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
-@EnableMethodSecurity
+//@EnableMethodSecurity
 public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
@@ -108,23 +108,15 @@ public class SecurityConfig {
                                 SessionCreationPolicy.STATELESS
                         )
                 )
+                
+//                .authorizeHttpRequests(auth -> auth
+//                        .requestMatchers("/login", "/registro").permitAll()
 
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login").permitAll()
-//                        .requestMatchers(HttpMethod.GET, "/api/movies").permitAll()
-//                        .requestMatchers(HttpMethod.POST, "/api/movies").permitAll()
-//                        .requestMatchers(HttpMethod.PUT, "/api/movies").permitAll()
-//                        .requestMatchers(HttpMethod.GET, "/api/movies/**").permitAll()
-//                        .requestMatchers(HttpMethod.DELETE, "/api/movies/**").permitAll()
-//                        .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
-//                        .requestMatchers(HttpMethod.POST, "/api/reviews").permitAll()
-//                        .requestMatchers(HttpMethod.PUT, "/api/reviews").permitAll()
-//                        .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
-//                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .anyRequest().authenticated()
-                )
+
+//                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+//                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+//                        .anyRequest().authenticated()
+//                )
 
                 // habilitar después
                 .oauth2ResourceServer(oauth2 ->

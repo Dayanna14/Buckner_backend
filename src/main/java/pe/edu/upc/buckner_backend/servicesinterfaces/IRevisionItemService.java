@@ -3,15 +3,17 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.RevisionItem;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IRevisionItemService {
     // CRUD
-    List<RevisionItem> list();
-    RevisionItem listId(int id);
-    RevisionItem insert(RevisionItem revisionItem);
-    RevisionItem update(RevisionItem revisionItem);
-    void delete(int id);
+    public void insert(RevisionItem revisionItem);
+    public List<RevisionItem> list();
+    public void delete(Long id);
+    public Optional<RevisionItem> listId(Long id);
+    public void update(RevisionItem revisionItem);
 
-    // Consultas propias
-    List<RevisionItem> listarPorEntrega(int idEntrega);
+    // Métodos personalizados
+    public List<RevisionItem> listarPorEntrega(Long idEntrega);
+    public List<RevisionItem> listarNoCumplidosPorEntrega(Long idEntrega);
 }

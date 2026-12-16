@@ -2,94 +2,188 @@ package pe.edu.upc.buckner_backend.controllers;
 
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.TurnoInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.TurnoListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ContarDTO;
+import pe.edu.upc.buckner_backend.dtos.TurnoDTO;
 import pe.edu.upc.buckner_backend.entities.Turno;
+import pe.edu.upc.buckner_backend.entities.Users;
+import pe.edu.upc.buckner_backend.entities.Zona;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
-import org.springframework.format.annotation.DateTimeFormat;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
 
 @RestController
 @RequestMapping("/api/turnos")
 public class TurnoController {
-    private final ITurnoService service;
+    private final ITurnoService tS;
+    private final IUsersService uS;
+    private final IZonaService zS;
     private final ModelMapper modelMapper;
 
-    public TurnoController(ITurnoService service, ModelMapper modelMapper) {
-        this.service = service;
+    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper) {
+        this.tS = tS;
+        this.uS = uS;
+        this.zS = zS;
         this.modelMapper = modelMapper;
     }
 
-    // ===== CRUD =====
+    @PostMapping
+    public ResponseEntity<TurnoDTO> registrar(@Valid @RequestBody TurnoDTO dto) {
+        Users user = uS.listId(dto.getIdUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La usuaria no existe con el id: " + dto.getIdUsuario()
+                ));
+
+        Zona zona = null;
+        if (dto.getIdZona() != null) {
+            zona = zS.listId(dto.getIdZona())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "La zona no existe con el id: " + dto.getIdZona()
+                    ));
+        }
+
+        Turno turno = new Turno();
+        turno.setTipoActividad(dto.getTipoActividad());
+        turno.setFechaProgramada(dto.getFechaProgramada());
+        turno.setEstado(dto.getEstado());
+        turno.setObservaciones(dto.getObservaciones());
+        turno.setUser(user);
+        turno.setZona(zona);
+
+        tS.insert(turno);
+
+        TurnoDTO responseDTO = convertirADTO(turno);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(turno.getIdTurno())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
+    }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<TurnoListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, TurnoListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<TurnoDTO>> listar() {
+        List<TurnoDTO> lista = tS.list()
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public TurnoListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), TurnoListDTO.class);
-    }
+    public ResponseEntity<TurnoDTO> buscarId(@PathVariable Long id) {
+        Turno turno = tS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El turno no existe con el id: " + id
+                ));
 
-    @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<TurnoListDTO> insertar(@Valid @RequestBody TurnoInsertDTO dto) {
-        Turno turno = modelMapper.map(dto, Turno.class);
-        Turno guardado = service.insert(turno);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, TurnoListDTO.class));
+        return ResponseEntity.ok(convertirADTO(turno));
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public TurnoListDTO modificar(@Valid @RequestBody TurnoInsertDTO dto) {
-        Turno turno = modelMapper.map(dto, Turno.class);
-        return modelMapper.map(service.update(turno), TurnoListDTO.class);
+    public ResponseEntity<TurnoDTO> actualizar(@Valid @RequestBody TurnoDTO dto) {
+        Turno turno = tS.listId(dto.getIdTurno())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe un turno con el id: " + dto.getIdTurno()
+                ));
+
+        Users user = uS.listId(dto.getIdUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La usuaria no existe con el id: " + dto.getIdUsuario()
+                ));
+
+        Zona zona = null;
+        if (dto.getIdZona() != null) {
+            zona = zS.listId(dto.getIdZona())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "La zona no existe con el id: " + dto.getIdZona()
+                    ));
+        }
+
+        turno.setTipoActividad(dto.getTipoActividad());
+        turno.setFechaProgramada(dto.getFechaProgramada());
+        turno.setEstado(dto.getEstado());
+        turno.setObservaciones(dto.getObservaciones());
+        turno.setUser(user);
+        turno.setZona(zona);
+
+        tS.update(turno);
+
+        return ResponseEntity.ok(convertirADTO(turno));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        Turno turno = tS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El turno no existe con el id: " + id
+                ));
+        tS.delete(turno.getIdTurno());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
+    @GetMapping("/usuario/{idUsuario}")
+    public ResponseEntity<List<TurnoDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
+        List<TurnoDTO> lista = tS.listarPorUsuario(idUsuario)
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
 
-    @GetMapping("/mis-turnos/{idUsuario}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<TurnoListDTO> misTurnos(@PathVariable Long idUsuario) {
-        return service.misTurnos(idUsuario, LocalDate.now()).stream()
-                .map(x -> modelMapper.map(x, TurnoListDTO.class))
-                .collect(Collectors.toList());
+        return ResponseEntity.ok(lista);
     }
 
-    @GetMapping("/dia")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<TurnoListDTO> turnosDelDia(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
-        return service.turnosDelDia(fecha).stream()
-                .map(x -> modelMapper.map(x, TurnoListDTO.class))
-                .collect(Collectors.toList());
+    @GetMapping("/actividad")
+    public ResponseEntity<List<TurnoDTO>> listarPorActividad(@RequestParam String tipoActividad) {
+        List<TurnoDTO> lista = tS.listarPorActividad(tipoActividad)
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
-    @GetMapping("/buscar")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<TurnoListDTO> buscarPorTipoYRango(@RequestParam String tipo, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return service.listarPorTipoYRango(tipo, inicio, fin).stream()
-                .map(x -> modelMapper.map(x, TurnoListDTO.class))
-                .collect(Collectors.toList());
+    @GetMapping("/fechas")
+    public ResponseEntity<List<TurnoDTO>> listarPorFechas(
+            @RequestParam LocalDate inicio,
+            @RequestParam LocalDate fin) {
+        List<TurnoDTO> lista = tS.listarPorRangoFechas(inicio, fin)
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/queries")
+    public ResponseEntity<List<ContarDTO>> contarTurnosPorUsuaria() {
+        List<ContarDTO> lista = tS.contarTurnosPorUsuaria()
+                .stream()
+                .map(item -> {
+                    ContarDTO dto = new ContarDTO();
+                    dto.setName((String) item[0]);
+                    dto.setQuantity(((Number) item[1]).intValue());
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    private TurnoDTO convertirADTO(Turno turno) {
+        TurnoDTO dto = modelMapper.map(turno, TurnoDTO.class);
+        dto.setIdUsuario(turno.getUser().getId());
+        if (turno.getZona() != null) {
+            dto.setIdZona(turno.getZona().getIdZona());
+        }
+        return dto;
     }
 }

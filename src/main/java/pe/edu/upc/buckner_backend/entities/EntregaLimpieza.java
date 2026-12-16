@@ -3,115 +3,105 @@ package pe.edu.upc.buckner_backend.entities;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "entrega_limpieza")
 public class EntregaLimpieza {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_entrega")
-    private int idEntrega;
+    private Long idEntrega;
 
-    @ManyToOne
-    @JoinColumn(name = "id_turno", nullable = false)
-    private Turno turno;
+    @Column(name = "url_evidencia", nullable = false, length = 500)
+    private String urlEvidencia;
 
-    @ManyToOne
-    @JoinColumn(name = "id_receptora", nullable = false)
-    private Users receptora;
+    @Column(name = "comentario_usuaria", length = 255)
+    private String comentarioUsuaria;
 
-    @Column(name = "intento", nullable = false)
-    private Integer intento;
+    @Column(name = "fecha_entrega", nullable = false)
+    private LocalDateTime fechaEntrega = LocalDateTime.now();
 
-    @Column(name = "estado", nullable = false, length = 20)
-    private String estado;
+    @Column(name = "estado_revision", nullable = false, length = 30)
+    private String estadoRevision = "PENDIENTE";
 
-    @Column(name = "foto_url", length = 300)
-    private String fotoUrl;
-
-    @Column(name = "fecha", nullable = false)
-    private LocalDateTime fecha;
+    @Column(name = "observacion_revision", length = 255)
+    private String observacionRevision;
 
     @Column(name = "fecha_revision")
     private LocalDateTime fechaRevision;
 
-    @Column(name = "comentario", length = 200)
-    private String comentario;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_turno", nullable = false)
+    private Turno turno;
 
-    @ManyToOne
-    @JoinColumn(name = "id_admin_resolvio")
-    private Users adminResolvio;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_revisora", nullable = true)
+    private Users revisora;
+
+    @OneToMany(mappedBy = "entrega", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<RevisionItem> revisionesItem;
 
     public EntregaLimpieza() {
     }
 
-    public EntregaLimpieza(int idEntrega, Turno turno, Users receptora, Integer intento, String estado, String fotoUrl, LocalDateTime fecha, LocalDateTime fechaRevision, String comentario, Users adminResolvio) {
+    public EntregaLimpieza(Long idEntrega, String urlEvidencia, String comentarioUsuaria, LocalDateTime fechaEntrega, String estadoRevision, String observacionRevision, LocalDateTime fechaRevision, Turno turno, Users revisora) {
         this.idEntrega = idEntrega;
-        this.turno = turno;
-        this.receptora = receptora;
-        this.intento = intento;
-        this.estado = estado;
-        this.fotoUrl = fotoUrl;
-        this.fecha = fecha;
+        this.urlEvidencia = urlEvidencia;
+        this.comentarioUsuaria = comentarioUsuaria;
+        this.fechaEntrega = fechaEntrega;
+        this.estadoRevision = estadoRevision;
+        this.observacionRevision = observacionRevision;
         this.fechaRevision = fechaRevision;
-        this.comentario = comentario;
-        this.adminResolvio = adminResolvio;
+        this.turno = turno;
+        this.revisora = revisora;
     }
 
-    public int getIdEntrega() {
+    public Long getIdEntrega() {
         return idEntrega;
     }
 
-    public void setIdEntrega(int idEntrega) {
+    public void setIdEntrega(Long idEntrega) {
         this.idEntrega = idEntrega;
     }
 
-    public Turno getTurno() {
-        return turno;
+    public String getUrlEvidencia() {
+        return urlEvidencia;
     }
 
-    public void setTurno(Turno turno) {
-        this.turno = turno;
+    public void setUrlEvidencia(String urlEvidencia) {
+        this.urlEvidencia = urlEvidencia;
     }
 
-    public Users getReceptora() {
-        return receptora;
+    public String getComentarioUsuaria() {
+        return comentarioUsuaria;
     }
 
-    public void setReceptora(Users receptora) {
-        this.receptora = receptora;
+    public void setComentarioUsuaria(String comentarioUsuaria) {
+        this.comentarioUsuaria = comentarioUsuaria;
     }
 
-    public Integer getIntento() {
-        return intento;
+    public LocalDateTime getFechaEntrega() {
+        return fechaEntrega;
     }
 
-    public void setIntento(Integer intento) {
-        this.intento = intento;
+    public void setFechaEntrega(LocalDateTime fechaEntrega) {
+        this.fechaEntrega = fechaEntrega;
     }
 
-    public String getEstado() {
-        return estado;
+    public String getEstadoRevision() {
+        return estadoRevision;
     }
 
-    public void setEstado(String estado) {
-        this.estado = estado;
+    public void setEstadoRevision(String estadoRevision) {
+        this.estadoRevision = estadoRevision;
     }
 
-    public String getFotoUrl() {
-        return fotoUrl;
+    public String getObservacionRevision() {
+        return observacionRevision;
     }
 
-    public void setFotoUrl(String fotoUrl) {
-        this.fotoUrl = fotoUrl;
-    }
-
-    public LocalDateTime getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDateTime fecha) {
-        this.fecha = fecha;
+    public void setObservacionRevision(String observacionRevision) {
+        this.observacionRevision = observacionRevision;
     }
 
     public LocalDateTime getFechaRevision() {
@@ -122,19 +112,27 @@ public class EntregaLimpieza {
         this.fechaRevision = fechaRevision;
     }
 
-    public String getComentario() {
-        return comentario;
+    public Turno getTurno() {
+        return turno;
     }
 
-    public void setComentario(String comentario) {
-        this.comentario = comentario;
+    public void setTurno(Turno turno) {
+        this.turno = turno;
     }
 
-    public Users getAdminResolvio() {
-        return adminResolvio;
+    public Users getRevisora() {
+        return revisora;
     }
 
-    public void setAdminResolvio(Users adminResolvio) {
-        this.adminResolvio = adminResolvio;
+    public void setRevisora(Users revisora) {
+        this.revisora = revisora;
+    }
+
+    public List<RevisionItem> getRevisionesItem() {
+        return revisionesItem;
+    }
+
+    public void setRevisionesItem(List<RevisionItem> revisionesItem) {
+        this.revisionesItem = revisionesItem;
     }
 }

@@ -3,15 +3,17 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IItemRevisionZonaService {
     // CRUD
-    List<ItemRevisionZona> list();
-    ItemRevisionZona listId(int id);
-    ItemRevisionZona insert(ItemRevisionZona itemRevisionZona);
-    ItemRevisionZona update(ItemRevisionZona itemRevisionZona);
-    void delete(int id);
+    public void insert(ItemRevisionZona item);
+    public List<ItemRevisionZona> list();
+    public void delete(Long id);
+    public Optional<ItemRevisionZona> listId(Long id);
+    public void update(ItemRevisionZona item);
 
-    // Consultas propias
-    List<ItemRevisionZona> listarPorZona(int idZona);
+    // Métodos personalizados
+    public List<ItemRevisionZona> listarActivosPorZona(Long idZona);
+    public List<ItemRevisionZona> listarPorZona(Long idZona);
 }

@@ -6,80 +6,173 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.EntregaLimpiezaInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.EntregaLimpiezaListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ContarDTO;
+import pe.edu.upc.buckner_backend.dtos.EntregaLimpiezaDTO;
 import pe.edu.upc.buckner_backend.entities.EntregaLimpieza;
+import pe.edu.upc.buckner_backend.entities.Turno;
+import pe.edu.upc.buckner_backend.entities.Users;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IEntregaLimpiezaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
+import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/entregas-limpieza")
 public class EntregaLimpiezaController {
-    private final IEntregaLimpiezaService service;
+    private final IEntregaLimpiezaService eS;
+    private final ITurnoService tS;
+    private final IUsersService uS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService service, ModelMapper modelMapper) {
-        this.service = service;
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper) {
+        this.eS = eS;
+        this.tS = tS;
+        this.uS = uS;
         this.modelMapper = modelMapper;
     }
 
-    // ===== CRUD =====
+    @PostMapping
+    public ResponseEntity<EntregaLimpiezaDTO> registrar(@Valid @RequestBody EntregaLimpiezaDTO dto) {
+        Turno turno = tS.listId(dto.getIdTurno())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El turno no existe con el id: " + dto.getIdTurno()
+                ));
+
+        Users revisora = null;
+        if (dto.getIdRevisora() != null) {
+            revisora = uS.listId(dto.getIdRevisora())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "La revisora no existe con el id: " + dto.getIdRevisora()
+                    ));
+        }
+
+        EntregaLimpieza entrega = new EntregaLimpieza();
+        entrega.setUrlEvidencia(dto.getUrlEvidencia());
+        entrega.setComentarioUsuaria(dto.getComentarioUsuaria());
+        entrega.setFechaEntrega(dto.getFechaEntrega() != null ? dto.getFechaEntrega() : LocalDateTime.now());
+        entrega.setEstadoRevision(dto.getEstadoRevision() != null ? dto.getEstadoRevision() : "PENDIENTE");
+        entrega.setObservacionRevision(dto.getObservacionRevision());
+        entrega.setFechaRevision(dto.getFechaRevision());
+        entrega.setTurno(turno);
+        entrega.setRevisora(revisora);
+
+        eS.insert(entrega);
+
+        EntregaLimpiezaDTO responseDTO = convertirADTO(entrega);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(entrega.getIdEntrega())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
+    }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<EntregaLimpiezaListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, EntregaLimpiezaListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<EntregaLimpiezaDTO>> listar() {
+        List<EntregaLimpiezaDTO> lista = eS.list()
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public EntregaLimpiezaListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), EntregaLimpiezaListDTO.class);
-    }
+    public ResponseEntity<EntregaLimpiezaDTO> buscarId(@PathVariable Long id) {
+        EntregaLimpieza entrega = eS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La entrega de limpieza no existe con el id: " + id
+                ));
 
-    @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ResponseEntity<EntregaLimpiezaListDTO> insertar(@Valid @RequestBody EntregaLimpiezaInsertDTO dto) {
-        EntregaLimpieza entregaLimpieza = modelMapper.map(dto, EntregaLimpieza.class);
-        EntregaLimpieza guardado = service.insert(entregaLimpieza);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, EntregaLimpiezaListDTO.class));
+        return ResponseEntity.ok(convertirADTO(entrega));
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public EntregaLimpiezaListDTO modificar(@Valid @RequestBody EntregaLimpiezaInsertDTO dto) {
-        EntregaLimpieza entregaLimpieza = modelMapper.map(dto, EntregaLimpieza.class);
-        return modelMapper.map(service.update(entregaLimpieza), EntregaLimpiezaListDTO.class);
+    public ResponseEntity<EntregaLimpiezaDTO> actualizar(@Valid @RequestBody EntregaLimpiezaDTO dto) {
+        EntregaLimpieza entrega = eS.listId(dto.getIdEntrega())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe una entrega de limpieza con el id: " + dto.getIdEntrega()
+                ));
+
+        Turno turno = tS.listId(dto.getIdTurno())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El turno no existe con el id: " + dto.getIdTurno()
+                ));
+
+        Users revisora = null;
+        if (dto.getIdRevisora() != null) {
+            revisora = uS.listId(dto.getIdRevisora())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "La revisora no existe con el id: " + dto.getIdRevisora()
+                    ));
+        }
+
+        entrega.setUrlEvidencia(dto.getUrlEvidencia());
+        entrega.setComentarioUsuaria(dto.getComentarioUsuaria());
+        if (dto.getFechaEntrega() != null) {
+            entrega.setFechaEntrega(dto.getFechaEntrega());
+        }
+        if (dto.getEstadoRevision() != null) {
+            entrega.setEstadoRevision(dto.getEstadoRevision());
+        }
+        entrega.setObservacionRevision(dto.getObservacionRevision());
+        entrega.setFechaRevision(dto.getFechaRevision());
+        entrega.setTurno(turno);
+        entrega.setRevisora(revisora);
+
+        eS.update(entrega);
+
+        return ResponseEntity.ok(convertirADTO(entrega));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        EntregaLimpieza entrega = eS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La entrega de limpieza no existe con el id: " + id
+                ));
+        eS.delete(entrega.getIdEntrega());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
+    @GetMapping("/estado")
+    public ResponseEntity<List<EntregaLimpiezaDTO>> listarPorEstado(@RequestParam String estadoRevision) {
+        List<EntregaLimpiezaDTO> lista = eS.listarPorEstadoRevision(estadoRevision)
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
 
-    @GetMapping("/por-revisar/{idReceptora}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<EntregaLimpiezaListDTO> porRevisar(@PathVariable Long idReceptora) {
-        return service.porRevisar(idReceptora).stream()
-                .map(x -> modelMapper.map(x, EntregaLimpiezaListDTO.class))
-                .collect(Collectors.toList());
+        return ResponseEntity.ok(lista);
     }
 
-    @GetMapping("/turno/{idTurno}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<EntregaLimpiezaListDTO> historialDeTurno(@PathVariable int idTurno) {
-        return service.historialDeTurno(idTurno).stream()
-                .map(x -> modelMapper.map(x, EntregaLimpiezaListDTO.class))
-                .collect(Collectors.toList());
+    @GetMapping("/queries")
+    public ResponseEntity<List<ContarDTO>> contarEntregasPorZona() {
+        List<ContarDTO> lista = eS.contarEntregasPorZona()
+                .stream()
+                .map(item -> {
+                    ContarDTO dto = new ContarDTO();
+                    dto.setName((String) item[0]);
+                    dto.setQuantity(((Number) item[1]).intValue());
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    private EntregaLimpiezaDTO convertirADTO(EntregaLimpieza entrega) {
+        EntregaLimpiezaDTO dto = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
+        dto.setIdTurno(entrega.getTurno().getIdTurno());
+        if (entrega.getRevisora() != null) {
+            dto.setIdRevisora(entrega.getRevisora().getId());
+        }
+        return dto;
     }
 }

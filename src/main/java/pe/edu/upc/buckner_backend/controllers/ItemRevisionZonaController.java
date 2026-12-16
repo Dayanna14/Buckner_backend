@@ -2,76 +2,128 @@ package pe.edu.upc.buckner_backend.controllers;
 
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.ItemRevisionZonaInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.ItemRevisionZonaListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ItemRevisionZonaDTO;
 import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
+import pe.edu.upc.buckner_backend.entities.Zona;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IItemRevisionZonaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
 
+import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/items-revision")
+@RequestMapping("/api/items-revision-zona")
 public class ItemRevisionZonaController {
-    private final IItemRevisionZonaService service;
+    private final IItemRevisionZonaService iS;
+    private final IZonaService zS;
     private final ModelMapper modelMapper;
 
-    public ItemRevisionZonaController(IItemRevisionZonaService service, ModelMapper modelMapper) {
-        this.service = service;
+    public ItemRevisionZonaController(IItemRevisionZonaService iS, IZonaService zS, ModelMapper modelMapper) {
+        this.iS = iS;
+        this.zS = zS;
         this.modelMapper = modelMapper;
     }
 
-    // ===== CRUD =====
+    @PostMapping
+    public ResponseEntity<ItemRevisionZonaDTO> registrar(@Valid @RequestBody ItemRevisionZonaDTO dto) {
+        Zona zona = zS.listId(dto.getIdZona())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La zona no existe con el id: " + dto.getIdZona()
+                ));
+
+        ItemRevisionZona item = new ItemRevisionZona();
+        item.setDescripcion(dto.getDescripcion());
+        item.setObligatorio(dto.getObligatorio());
+        item.setActivo(dto.getActivo());
+        item.setZona(zona);
+
+        iS.insert(item);
+
+        ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
+        responseDTO.setIdZona(zona.getIdZona());
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(item.getIdItem())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
+    }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ItemRevisionZonaListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, ItemRevisionZonaListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<ItemRevisionZonaDTO>> listar() {
+        List<ItemRevisionZonaDTO> lista = iS.list()
+                .stream()
+                .map(item -> {
+                    ItemRevisionZonaDTO dto = modelMapper.map(item, ItemRevisionZonaDTO.class);
+                    dto.setIdZona(item.getZona().getIdZona());
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ItemRevisionZonaListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), ItemRevisionZonaListDTO.class);
-    }
+    public ResponseEntity<ItemRevisionZonaDTO> buscarId(@PathVariable Long id) {
+        ItemRevisionZona item = iS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El ítem de revisión no existe con el id: " + id
+                ));
 
-    @PostMapping
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<ItemRevisionZonaListDTO> insertar(@Valid @RequestBody ItemRevisionZonaInsertDTO dto) {
-        ItemRevisionZona itemRevisionZona = modelMapper.map(dto, ItemRevisionZona.class);
-        ItemRevisionZona guardado = service.insert(itemRevisionZona);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, ItemRevisionZonaListDTO.class));
+        ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
+        responseDTO.setIdZona(item.getZona().getIdZona());
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ItemRevisionZonaListDTO modificar(@Valid @RequestBody ItemRevisionZonaInsertDTO dto) {
-        ItemRevisionZona itemRevisionZona = modelMapper.map(dto, ItemRevisionZona.class);
-        return modelMapper.map(service.update(itemRevisionZona), ItemRevisionZonaListDTO.class);
+    public ResponseEntity<ItemRevisionZonaDTO> actualizar(@Valid @RequestBody ItemRevisionZonaDTO dto) {
+        ItemRevisionZona item = iS.listId(dto.getIdItem())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe un ítem con el id: " + dto.getIdItem()
+                ));
+
+        Zona zona = zS.listId(dto.getIdZona())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe una zona con el id: " + dto.getIdZona()
+                ));
+
+        item.setDescripcion(dto.getDescripcion());
+        item.setObligatorio(dto.getObligatorio());
+        item.setActivo(dto.getActivo());
+        item.setZona(zona);
+
+        iS.update(item);
+
+        ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
+        responseDTO.setIdZona(zona.getIdZona());
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        ItemRevisionZona item = iS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El ítem de revisión no existe con el id: " + id
+                ));
+        iS.delete(item.getIdItem());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
     @GetMapping("/zona/{idZona}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ItemRevisionZonaListDTO> listarPorZona(@PathVariable int idZona) {
-        return service.listarPorZona(idZona).stream()
-                .map(x -> modelMapper.map(x, ItemRevisionZonaListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<ItemRevisionZonaDTO>> listarPorZona(@PathVariable Long idZona) {
+        List<ItemRevisionZonaDTO> lista = iS.listarActivosPorZona(idZona)
+                .stream()
+                .map(item -> {
+                    ItemRevisionZonaDTO dto = modelMapper.map(item, ItemRevisionZonaDTO.class);
+                    dto.setIdZona(item.getZona().getIdZona());
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
     }
 }

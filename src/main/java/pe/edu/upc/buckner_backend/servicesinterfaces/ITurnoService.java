@@ -4,17 +4,20 @@ import pe.edu.upc.buckner_backend.entities.Turno;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface ITurnoService {
     // CRUD
-    List<Turno> list();
-    Turno listId(int id);
-    Turno insert(Turno turno);
-    Turno update(Turno turno);
-    void delete(int id);
+    public void insert(Turno turno);
+    public List<Turno> list();
+    public void delete(Long id);
+    public Optional<Turno> listId(Long id);
+    public void update(Turno turno);
 
-    // Consultas propias
-    List<Turno> misTurnos(Long idUsuario, LocalDate hoy);
-    List<Turno> turnosDelDia(LocalDate fecha);
-    List<Turno> listarPorTipoYRango(String tipo, LocalDate inicio, LocalDate fin);
+    // Métodos personalizados y reporte
+    public List<Turno> listarPorUsuario(Long idUsuario);
+    public List<Turno> listarPorActividad(String tipoActividad);
+    public List<Turno> listarPorEstado(String estado);
+    public List<Turno> listarPorRangoFechas(LocalDate inicio, LocalDate fin);
+    public List<Object[]> contarTurnosPorUsuaria();
 }

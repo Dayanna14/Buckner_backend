@@ -6,72 +6,137 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.RevisionItemInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.RevisionItemListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.RevisionItemDTO;
+import pe.edu.upc.buckner_backend.entities.EntregaLimpieza;
+import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
 import pe.edu.upc.buckner_backend.entities.RevisionItem;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IEntregaLimpiezaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IItemRevisionZonaService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRevisionItemService;
 
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/revisiones")
+@RequestMapping("/api/revisiones-item")
 public class RevisionItemController {
-    private final IRevisionItemService service;
+    private final IRevisionItemService rS;
+    private final IEntregaLimpiezaService eS;
+    private final IItemRevisionZonaService iS;
     private final ModelMapper modelMapper;
 
-    public RevisionItemController(IRevisionItemService service, ModelMapper modelMapper) {
-        this.service = service;
+    public RevisionItemController(IRevisionItemService rS, IEntregaLimpiezaService eS, IItemRevisionZonaService iS, ModelMapper modelMapper) {
+        this.rS = rS;
+        this.eS = eS;
+        this.iS = iS;
         this.modelMapper = modelMapper;
     }
 
-    // ===== CRUD =====
+    @PostMapping
+    public ResponseEntity<RevisionItemDTO> registrar(@Valid @RequestBody RevisionItemDTO dto) {
+        EntregaLimpieza entrega = eS.listId(dto.getIdEntrega())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La entrega de limpieza no existe con el id: " + dto.getIdEntrega()
+                ));
+
+        ItemRevisionZona item = iS.listId(dto.getIdItem())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El ítem de revisión no existe con el id: " + dto.getIdItem()
+                ));
+
+        RevisionItem revision = new RevisionItem();
+        revision.setCumplido(dto.getCumplido());
+        revision.setObservacion(dto.getObservacion());
+        revision.setEntrega(entrega);
+        revision.setItemRevision(item);
+
+        rS.insert(revision);
+
+        RevisionItemDTO responseDTO = convertirADTO(revision);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(revision.getIdRevisionItem())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
+    }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<RevisionItemListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, RevisionItemListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<RevisionItemDTO>> listar() {
+        List<RevisionItemDTO> lista = rS.list()
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public RevisionItemListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), RevisionItemListDTO.class);
-    }
+    public ResponseEntity<RevisionItemDTO> buscarId(@PathVariable Long id) {
+        RevisionItem revision = rS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La revisión de ítem no existe con el id: " + id
+                ));
 
-    @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ResponseEntity<RevisionItemListDTO> insertar(@Valid @RequestBody RevisionItemInsertDTO dto) {
-        RevisionItem revisionItem = modelMapper.map(dto, RevisionItem.class);
-        RevisionItem guardado = service.insert(revisionItem);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, RevisionItemListDTO.class));
+        return ResponseEntity.ok(convertirADTO(revision));
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public RevisionItemListDTO modificar(@Valid @RequestBody RevisionItemInsertDTO dto) {
-        RevisionItem revisionItem = modelMapper.map(dto, RevisionItem.class);
-        return modelMapper.map(service.update(revisionItem), RevisionItemListDTO.class);
+    public ResponseEntity<RevisionItemDTO> actualizar(@Valid @RequestBody RevisionItemDTO dto) {
+        RevisionItem revision = rS.listId(dto.getIdRevisionItem())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe una revisión de ítem con el id: " + dto.getIdRevisionItem()
+                ));
+
+        EntregaLimpieza entrega = eS.listId(dto.getIdEntrega())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La entrega de limpieza no existe con el id: " + dto.getIdEntrega()
+                ));
+
+        ItemRevisionZona item = iS.listId(dto.getIdItem())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "El ítem de revisión no existe con el id: " + dto.getIdItem()
+                ));
+
+        revision.setCumplido(dto.getCumplido());
+        revision.setObservacion(dto.getObservacion());
+        revision.setEntrega(entrega);
+        revision.setItemRevision(item);
+
+        rS.update(revision);
+
+        return ResponseEntity.ok(convertirADTO(revision));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        RevisionItem revision = rS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "La revisión de ítem no existe con el id: " + id
+                ));
+        rS.delete(revision.getIdRevisionItem());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
     @GetMapping("/entrega/{idEntrega}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<RevisionItemListDTO> listarPorEntrega(@PathVariable int idEntrega) {
-        return service.listarPorEntrega(idEntrega).stream()
-                .map(x -> modelMapper.map(x, RevisionItemListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<RevisionItemDTO>> listarPorEntrega(@PathVariable Long idEntrega) {
+        List<RevisionItemDTO> lista = rS.listarPorEntrega(idEntrega)
+                .stream()
+                .map(this::convertirADTO)
+                .toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    private RevisionItemDTO convertirADTO(RevisionItem revision) {
+        RevisionItemDTO dto = modelMapper.map(revision, RevisionItemDTO.class);
+        dto.setIdEntrega(revision.getEntrega().getIdEntrega());
+        dto.setIdItem(revision.getItemRevision().getIdItem());
+        return dto;
     }
 }

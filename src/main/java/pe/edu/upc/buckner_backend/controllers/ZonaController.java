@@ -6,72 +6,106 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.ZonaInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.ZonaListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ZonaDTOInsert;
+import pe.edu.upc.buckner_backend.dtos.ZonaDTOList;
 import pe.edu.upc.buckner_backend.entities.Zona;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
 
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/zonas")
 public class ZonaController {
-    private final IZonaService service;
     private final ModelMapper modelMapper;
+    private final IZonaService zS;
 
-    public ZonaController(IZonaService service, ModelMapper modelMapper) {
-        this.service = service;
+    public ZonaController(ModelMapper modelMapper, IZonaService zS) {
         this.modelMapper = modelMapper;
+        this.zS = zS;
     }
 
-    // ===== CRUD =====
-
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ZonaListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, ZonaListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<ZonaDTOList>> listar() {
+        List<ZonaDTOList> lista = zS.list()
+                .stream()
+                .map(zona -> modelMapper.map(zona, ZonaDTOList.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ZonaListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), ZonaListDTO.class);
+    public ResponseEntity<ZonaDTOInsert> buscarId(@PathVariable Long id) {
+        Zona zona = zS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe la zona con el id: " + id
+                ));
+        ZonaDTOInsert responseDTO = modelMapper.map(zona, ZonaDTOInsert.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<ZonaListDTO> insertar(@Valid @RequestBody ZonaInsertDTO dto) {
+    public ResponseEntity<ZonaDTOInsert> registrar(@Valid @RequestBody ZonaDTOInsert dto) {
         Zona zona = modelMapper.map(dto, Zona.class);
-        Zona guardado = service.insert(zona);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, ZonaListDTO.class));
+        zS.insert(zona);
+
+        ZonaDTOInsert responseDTO = modelMapper.map(zona, ZonaDTOInsert.class);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(zona.getIdZona())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ZonaListDTO modificar(@Valid @RequestBody ZonaInsertDTO dto) {
+    public ResponseEntity<ZonaDTOInsert> actualizar(@Valid @RequestBody ZonaDTOInsert dto) {
+        Zona existente = zS.listId(dto.getIdZona())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe la zona con el id: " + dto.getIdZona()
+                ));
+
         Zona zona = modelMapper.map(dto, Zona.class);
-        return modelMapper.map(service.update(zona), ZonaListDTO.class);
+        zona.setIdZona(existente.getIdZona());
+        zS.update(zona);
+
+        ZonaDTOInsert responseDTO = modelMapper.map(zona, ZonaDTOInsert.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        Zona zona = zS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe la zona con el id: " + id
+                ));
+        zS.delete(zona.getIdZona());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
     @GetMapping("/activas")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ZonaListDTO> listarActivas() {
-        return service.listarActivas().stream()
-                .map(x -> modelMapper.map(x, ZonaListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<ZonaDTOList>> listarActivas() {
+        List<ZonaDTOList> lista = zS.listarActivas()
+                .stream()
+                .map(zona -> modelMapper.map(zona, ZonaDTOList.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/frecuencia")
+    public ResponseEntity<List<ZonaDTOList>> obtenerPorFrecuencia(@RequestParam String frecuencia) {
+        List<ZonaDTOList> lista = zS.obtenerPorFrecuencia(frecuencia)
+                .stream()
+                .map(zona -> modelMapper.map(zona, ZonaDTOList.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 }

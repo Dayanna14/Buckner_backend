@@ -38,6 +38,9 @@ public class Users implements Serializable {
     @Column(name = "fecha_ingreso", nullable = false)
     private LocalDate fechaIngreso;
 
+    @Column(name = "fecha_egreso", nullable = true)
+    private LocalDate fechaEgreso;
+
     @Column(name = "acepta_notificaciones", nullable = false)
     private Boolean aceptaNotificaciones = true;
 
@@ -155,5 +158,12 @@ public class Users implements Serializable {
 
     public void setFechaInduccion(LocalDate fechaInduccion) {
         this.fechaInduccion = fechaInduccion;
+    }
+    public LocalDate getFechaEgreso() {
+        return fechaEgreso;
+    }
+
+    public void setFechaEgreso(LocalDate fechaEgreso) {
+        this.fechaEgreso = fechaEgreso;
     }
 }

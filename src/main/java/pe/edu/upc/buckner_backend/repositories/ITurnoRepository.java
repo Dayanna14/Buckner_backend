@@ -10,14 +10,16 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Repository
-public interface ITurnoRepository extends JpaRepository<Turno, Integer> {
-    // Mis próximos turnos (los que aún no terminan)
-    List<Turno> findByUsuarioIdAndFechaFinGreaterThanEqualOrderByFechaInicio(Long idUsuario, LocalDate hoy);
+public interface ITurnoRepository extends JpaRepository<Turno, Long> {
+    public List<Turno> findByUser_IdOrderByFechaProgramadaDesc(Long idUsuario);
+    public List<Turno> findByTipoActividadIgnoreCaseOrderByFechaProgramadaDesc(String tipoActividad);
+    public List<Turno> findByEstadoIgnoreCaseOrderByFechaProgramadaAsc(String estado);
+    public List<Turno> findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(LocalDate inicio, LocalDate fin);
 
-    // Quién tiene cada turno en una fecha (para "Hoy en la casa")
-    @Query("SELECT t FROM Turno t WHERE :fecha BETWEEN t.fechaInicio AND t.fechaFin ORDER BY t.tipo")
-    List<Turno> turnosDelDia(@Param("fecha") LocalDate fecha);
-
-    // Turnos de un tipo en un rango (ej. ZONA de un mes, para la rotación)
-    List<Turno> findByTipoAndFechaInicioBetween(String tipo, LocalDate inicio, LocalDate fin);
+    @Query(value = "SELECT u.apodo, COUNT(t.id_turno) " +
+            "FROM users u LEFT JOIN turno t ON u.id = t.id_usuario " +
+            "WHERE u.enabled = true " +
+            "GROUP BY u.apodo " +
+            "ORDER BY COUNT(t.id_turno) ASC, u.apodo ASC", nativeQuery = true)
+    public List<Object[]> contarTurnosPorUsuaria();
 }

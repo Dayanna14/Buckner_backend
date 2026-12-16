@@ -3,17 +3,19 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.EntregaLimpieza;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IEntregaLimpiezaService {
     // CRUD
-    List<EntregaLimpieza> list();
-    EntregaLimpieza listId(int id);
-    EntregaLimpieza insert(EntregaLimpieza entregaLimpieza);
-    EntregaLimpieza update(EntregaLimpieza entregaLimpieza);
-    void delete(int id);
+    public void insert(EntregaLimpieza entrega);
+    public List<EntregaLimpieza> list();
+    public void delete(Long id);
+    public Optional<EntregaLimpieza> listId(Long id);
+    public void update(EntregaLimpieza entrega);
 
-    // Consultas propias
-    List<EntregaLimpieza> porRevisar(Long idReceptora);
-    List<EntregaLimpieza> historialDeTurno(int idTurno);
-    List< Object[]> desacuerdos();
+    // Métodos personalizados y reporte
+    public List<EntregaLimpieza> listarPorTurno(Long idTurno);
+    public List<EntregaLimpieza> listarPorEstadoRevision(String estadoRevision);
+    public List<EntregaLimpieza> listarPorUsuario(Long idUsuario);
+    public List<Object[]> contarEntregasPorZona();
 }

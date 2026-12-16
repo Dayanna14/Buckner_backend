@@ -7,45 +7,48 @@ import pe.edu.upc.buckner_backend.repositories.IRevisionItemRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRevisionItemService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class RevisionItemServiceImplement implements IRevisionItemService {
-    private final IRevisionItemRepository repo;
+    private final IRevisionItemRepository rR;
 
-    public RevisionItemServiceImplement(IRevisionItemRepository repo) {
-        this.repo = repo;
+    public RevisionItemServiceImplement(IRevisionItemRepository rR) {
+        this.rR = rR;
+    }
+
+    @Override
+    public void insert(RevisionItem revisionItem) {
+        rR.save(revisionItem);
     }
 
     @Override
     public List<RevisionItem> list() {
-        return repo.findAll();
+        return rR.findAll();
     }
 
     @Override
-    public RevisionItem listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("RevisionItem no encontrado: " + id));
+    public void delete(Long id) {
+        rR.deleteById(id);
     }
 
     @Override
-    public RevisionItem insert(RevisionItem revisionItem) {
-        return repo.save(revisionItem);
+    public Optional<RevisionItem> listId(Long id) {
+        return rR.findById(id);
     }
 
     @Override
-    public RevisionItem update(RevisionItem revisionItem) {
-        listId(revisionItem.getIdRevision());
-        return repo.save(revisionItem);
+    public void update(RevisionItem revisionItem) {
+        rR.save(revisionItem);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<RevisionItem> listarPorEntrega(Long idEntrega) {
+        return rR.findByEntrega_IdEntrega(idEntrega);
     }
 
     @Override
-    public List<RevisionItem> listarPorEntrega(int idEntrega) {
-        return repo.findByEntregaIdEntrega(idEntrega);
+    public List<RevisionItem> listarNoCumplidosPorEntrega(Long idEntrega) {
+        return rR.findByEntrega_IdEntregaAndCumplidoFalse(idEntrega);
     }
 }
