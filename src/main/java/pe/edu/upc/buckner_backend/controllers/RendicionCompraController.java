@@ -1,5 +1,15 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.math.BigDecimal;
+
+import pe.edu.upc.buckner_backend.entities.EntregaDinero;
+
+import pe.edu.upc.buckner_backend.entities.Comprobante;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IEntregaDineroService;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IComprobanteService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,11 +30,15 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/rendiciones-compra")
 public class RendicionCompraController {
+    private final IEntregaDineroService edS;
+    private final IComprobanteService cS;
     private final IRendicionCompraService rcS;
     private final IListaCompraService lcS;
     private final IUsersService uS;
 
-    public RendicionCompraController(IRendicionCompraService rcS, IListaCompraService lcS, IUsersService uS) {
+    public RendicionCompraController(IRendicionCompraService rcS, IListaCompraService lcS, IUsersService uS, IComprobanteService cS, IEntregaDineroService edS) {
+        this.edS = edS;
+        this.cS = cS;
         this.rcS = rcS;
         this.lcS = lcS;
         this.uS = uS;
@@ -60,6 +74,7 @@ public class RendicionCompraController {
             x.setEstado("PENDIENTE");
         }
         x.setSaldoCalculado(x.getTotalRecibido().subtract(x.getTotalGastado()));
+        validarCuadre(x);
 
         rcS.insert(x);
 
@@ -121,6 +136,7 @@ public class RendicionCompraController {
             existente.setEstado("PENDIENTE");
         }
         existente.setSaldoCalculado(existente.getTotalRecibido().subtract(existente.getTotalGastado()));
+        validarCuadre(existente);
 
         rcS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
@@ -132,6 +148,38 @@ public class RendicionCompraController {
                 .orElseThrow(() -> new ResourceNotFoundException("La rendición de compra no existe."));
         rcS.delete(x.getIdRendicion());
         return ResponseEntity.noContent().build();
+    }
+
+    // Los importes de la rendición deben coincidir con lo registrado en la lista de compra
+    private void validarCuadre(RendicionCompra r) {
+        Long idLista = r.getLista().getIdLista();
+
+        List<EntregaDinero> entregas = edS.listarPorLista(idLista);
+        if (!entregas.isEmpty()) {
+            BigDecimal entregado = entregas.stream().map(EntregaDinero::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (entregado.compareTo(r.getTotalRecibido()) != 0) {
+                throw new BusinessException("El total recibido (S/ " + r.getTotalRecibido()
+                        + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
+            }
+        }
+
+        List<Comprobante> comprobantes = cS.listarPorLista(idLista);
+        if (!comprobantes.isEmpty()) {
+            BigDecimal gastado = comprobantes.stream().map(Comprobante::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (gastado.compareTo(r.getTotalGastado()) != 0) {
+                throw new BusinessException("El total gastado (S/ " + r.getTotalGastado()
+                        + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
+            }
+        }
+
+        BigDecimal saldo = r.getSaldoCalculado();
+        if (r.getMontoDevuelto() != null && saldo.signum() >= 0 && r.getMontoDevuelto().compareTo(saldo) > 0) {
+            throw new BusinessException("El monto devuelto no puede ser mayor que el saldo (S/ " + saldo + ").");
+        }
+        if ("APROBADA".equals(r.getEstado()) && saldo.signum() > 0
+                && (r.getMontoDevuelto() == null || r.getMontoDevuelto().compareTo(saldo) != 0)) {
+            throw new BusinessException("No se puede aprobar: falta devolver el saldo de S/ " + saldo + ".");
+        }
     }
 
     private RendicionCompraDTO mapToDTO(RendicionCompra x) {

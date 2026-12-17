@@ -17,4 +17,5 @@ public interface IPeriodoDelegadaService {
     public List<PeriodoDelegada> listarPorUsuario(Long idUsuario);
     public boolean existeEstado(String estado);
     public List<Object[]> contarPeriodosPorUsuaria();
+    public boolean existeCruce(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido);
 }

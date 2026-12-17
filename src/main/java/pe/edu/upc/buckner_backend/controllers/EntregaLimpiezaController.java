@@ -1,5 +1,15 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.entities.RevisionItem;
+
+import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IRevisionItemService;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IItemRevisionZonaService;
+
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -25,12 +35,16 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/entregas-limpieza")
 public class EntregaLimpiezaController {
+    private final IRevisionItemService riS;
+    private final IItemRevisionZonaService irzS;
     private final IEntregaLimpiezaService eS;
     private final ITurnoService tS;
     private final IUsersService uS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper) {
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS) {
+        this.riS = riS;
+        this.irzS = irzS;
         this.eS = eS;
         this.tS = tS;
         this.uS = uS;
@@ -57,10 +71,14 @@ public class EntregaLimpiezaController {
         entrega.setComentarioUsuaria(dto.getComentarioUsuaria());
         entrega.setFechaEntrega(dto.getFechaEntrega() != null ? dto.getFechaEntrega() : LocalDateTime.now());
         entrega.setEstadoRevision(dto.getEstadoRevision() != null ? dto.getEstadoRevision() : "PENDIENTE");
+        if ("ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
+            throw new BusinessException("Una entrega nueva no puede registrarse como ACEPTADA: primero se revisan sus ítems.");
+        }
         entrega.setObservacionRevision(dto.getObservacionRevision());
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
+        validarTurnoYRevisora(turno, revisora);
         entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
         entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
@@ -131,11 +149,13 @@ public class EntregaLimpiezaController {
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
+        validarTurnoYRevisora(turno, revisora);
         entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
         entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
         entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
 
+        validarAceptacion(entrega);
         eS.update(entrega);
 
         return ResponseEntity.ok(convertirADTO(entrega));
@@ -182,5 +202,37 @@ public class EntregaLimpiezaController {
             dto.setIdRevisora(entrega.getRevisora().getId());
         }
         return dto;
+    }
+
+    // El turno debe ser de LIMPIEZA y la revisora no puede ser la misma usuaria del turno
+    private void validarTurnoYRevisora(Turno turno, Users revisora) {
+        if (!"LIMPIEZA".equalsIgnoreCase(turno.getTipoActividad())) {
+            throw new BusinessException("El turno " + turno.getIdTurno() + " no es de LIMPIEZA.");
+        }
+        if (revisora != null && revisora.getId().equals(turno.getUser().getId())) {
+            throw new BusinessException("La usuaria del turno no puede revisar su propia entrega.");
+        }
+    }
+
+    // Solo se acepta si todos los ítems obligatorios de la zona fueron revisados y cumplidos
+    private void validarAceptacion(EntregaLimpieza entrega) {
+        if (!"ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
+            return;
+        }
+        if (entrega.getTurno().getZona() == null) {
+            throw new BusinessException("El turno no tiene zona asignada.");
+        }
+        List<RevisionItem> revisados = riS.listarPorEntrega(entrega.getIdEntrega());
+        for (ItemRevisionZona item : irzS.listarActivosPorZona(entrega.getTurno().getZona().getIdZona())) {
+            if (!Boolean.TRUE.equals(item.getObligatorio())) {
+                continue;
+            }
+            boolean cumplido = revisados.stream().anyMatch(r ->
+                    r.getItemRevision().getIdItem().equals(item.getIdItem()) && Boolean.TRUE.equals(r.getCumplido()));
+            if (!cumplido) {
+                throw new BusinessException("No se puede aceptar: el ítem obligatorio \"" + item.getDescripcion()
+                        + "\" no está marcado como cumplido.");
+            }
+        }
     }
 }

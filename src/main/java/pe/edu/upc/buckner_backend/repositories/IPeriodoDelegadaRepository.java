@@ -1,5 +1,9 @@
 package pe.edu.upc.buckner_backend.repositories;
 
+import java.time.LocalDate;
+
+import org.springframework.data.repository.query.Param;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -25,4 +29,11 @@ public interface IPeriodoDelegadaRepository extends JpaRepository<PeriodoDelegad
             "GROUP BY u.apodo " +
             "ORDER BY COUNT(p.id_periodo) ASC, u.apodo ASC", nativeQuery = true)
     public List<Object[]> contarPeriodosPorUsuaria();
+
+    // Períodos PROGRAMADA o ACTIVA cuyas fechas se cruzan con [inicio, fin], sin contar el período idExcluido
+    @Query("SELECT COUNT(p) > 0 FROM PeriodoDelegada p " +
+            "WHERE p.estado IN ('PROGRAMADA', 'ACTIVA') " +
+            "AND p.fechaInicio <= :fin AND p.fechaFin >= :inicio " +
+            "AND p.idPeriodo <> :idExcluido")
+    public boolean existeCruce(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin, @Param("idExcluido") Long idExcluido);
 }

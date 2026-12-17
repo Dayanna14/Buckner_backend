@@ -61,4 +61,9 @@ public class PeriodoDelegadaServiceImplement implements IPeriodoDelegadaService 
     public List<Object[]> contarPeriodosPorUsuaria() {
         return pR.contarPeriodosPorUsuaria();
     }
+
+    @Override
+    public boolean existeCruce(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido) {
+        return pR.existeCruce(inicio, fin, idExcluido == null ? -1L : idExcluido);
+    }
 }

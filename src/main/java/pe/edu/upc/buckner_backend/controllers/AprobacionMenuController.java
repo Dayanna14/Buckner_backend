@@ -49,7 +49,18 @@ public class AprobacionMenuController {
             x.setFecha(LocalDateTime.now());
         }
 
+        if (!"APROBADO".equals(x.getEstado()) && !"DEVUELTO".equals(x.getEstado())) {
+            throw new BusinessException("El estado de la aprobación debe ser APROBADO o DEVUELTO.");
+        }
+        if ("PUBLICADO".equals(menuSemanal.getEstado())) {
+            throw new BusinessException("El menú ya está PUBLICADO.");
+        }
+
         amS.insert(x);
+
+        // APROBADO deja el menú aprobado; DEVUELTO lo regresa a BORRADOR para corregirlo
+        menuSemanal.setEstado("APROBADO".equals(x.getEstado()) ? "APROBADO" : "BORRADOR");
+        msS.update(menuSemanal);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()

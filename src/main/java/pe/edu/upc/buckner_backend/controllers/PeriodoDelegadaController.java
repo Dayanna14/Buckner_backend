@@ -60,6 +60,10 @@ public class PeriodoDelegadaController {
         if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
+        if (("PROGRAMADA".equalsIgnoreCase(dto.getEstado()) || "ACTIVA".equalsIgnoreCase(dto.getEstado()))
+                && pS.existeCruce(dto.getFechaInicio(), dto.getFechaFin(), null)) {
+            throw new BusinessException("Las fechas se cruzan con otro período de delegada PROGRAMADA o ACTIVA.");
+        }
         Users user = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria no existe."));
 
@@ -92,6 +96,10 @@ public class PeriodoDelegadaController {
     public ResponseEntity<PeriodoDelegadaDTO> actualizar(@Valid @RequestBody PeriodoDelegadaDTO dto) {
         if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
+        if (("PROGRAMADA".equalsIgnoreCase(dto.getEstado()) || "ACTIVA".equalsIgnoreCase(dto.getEstado()))
+                && pS.existeCruce(dto.getFechaInicio(), dto.getFechaFin(), dto.getIdPeriodo())) {
+            throw new BusinessException("Las fechas se cruzan con otro período de delegada PROGRAMADA o ACTIVA.");
         }
         PeriodoDelegada existente = pS.listId(dto.getIdPeriodo())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un período con el id: " + dto.getIdPeriodo()));

@@ -28,6 +28,9 @@ public class MenuSemanalController {
 
     @PostMapping
     public ResponseEntity<MenuSemanalDTO> registrar(@Valid @RequestBody MenuSemanalDTO dto) {
+        if ("APROBADO".equalsIgnoreCase(dto.getEstado()) || "PUBLICADO".equalsIgnoreCase(dto.getEstado())) {
+            throw new BusinessException("Un menú nuevo no puede crearse como APROBADO o PUBLICADO.");
+        }
         if (dto.getFechaFin().isBefore(dto.getFechaInicio())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
@@ -86,6 +89,17 @@ public class MenuSemanalController {
         MenuSemanal existente = msS.listId(dto.getIdMenuSemanal())
                 .orElseThrow(() -> new ResourceNotFoundException("El menú semanal con id " + dto.getIdMenuSemanal() + " no existe."));
 
+        // Un menú APROBADO solo puede pasar a PUBLICADO; uno PUBLICADO ya no se edita.
+        // Para corregirlo, se registra una aprobación DEVUELTO en /api/aprobaciones-menu.
+        if ("PUBLICADO".equals(existente.getEstado())
+                || ("APROBADO".equals(existente.getEstado()) && !"PUBLICADO".equalsIgnoreCase(dto.getEstado()))) {
+            throw new BusinessException("El menú está " + existente.getEstado() + " y no se puede modificar sin autorización. "
+                    + "Pide que lo devuelvan (aprobación con estado DEVUELTO).");
+        }
+        if ("APROBADO".equalsIgnoreCase(dto.getEstado()) && !"APROBADO".equals(existente.getEstado())) {
+            throw new BusinessException("Para aprobar el menú registra la aprobación en /api/aprobaciones-menu.");
+        }
+
         if (dto.getFechaFin().isBefore(dto.getFechaInicio())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
@@ -118,6 +132,9 @@ public class MenuSemanalController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         MenuSemanal x = msS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El menú semanal no existe."));
+        if ("APROBADO".equals(x.getEstado()) || "PUBLICADO".equals(x.getEstado())) {
+            throw new BusinessException("No se puede eliminar un menú " + x.getEstado() + ".");
+        }
         msS.delete(x.getIdMenuSemanal());
         return ResponseEntity.noContent().build();
     }

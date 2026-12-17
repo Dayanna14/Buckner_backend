@@ -55,6 +55,7 @@ public class PlatoMenuController {
         pm.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         pm.setMenu(menu);
         validarFechaEnMenu(dto.getFecha(), menu);
+        validarMenuEditable(menu);
         pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.insert(pm);
@@ -108,10 +109,12 @@ public class PlatoMenuController {
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato con el id: " + dto.getIdPlato()));
 
+        validarMenuEditable(existente.getMenu());
         existente.setFecha(dto.getFecha());
         existente.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         existente.setMenu(menu);
         validarFechaEnMenu(dto.getFecha(), menu);
+        validarMenuEditable(menu);
         existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.update(existente);
@@ -123,8 +126,16 @@ public class PlatoMenuController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         PlatoMenu existente = pmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El registro de plato en menú no existe!!."));
+        validarMenuEditable(existente.getMenu());
         pmS.delete(existente.getIdPlatoMenu());
         return ResponseEntity.noContent().build();
+    }
+
+    // No se cambian platos de un menú APROBADO o PUBLICADO sin que antes lo devuelvan
+    private void validarMenuEditable(MenuSemanal menu) {
+        if ("APROBADO".equals(menu.getEstado()) || "PUBLICADO".equals(menu.getEstado())) {
+            throw new BusinessException("El menú está " + menu.getEstado() + " y no se puede modificar sin autorización.");
+        }
     }
 
     // El plato debe caer dentro de la semana del menú
