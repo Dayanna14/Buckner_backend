@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/roles")
-//@PreAuthorize("hasAuthority('ADMIN')")
 public class RoleController {
     private final ModelMapper modelMapper;
     private final IRoleService rS;
@@ -33,6 +33,7 @@ public class RoleController {
         this.uS = uS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<RoleDTO>> listar() {
         List<RoleDTO> lista = rS.list()
@@ -89,6 +90,7 @@ public class RoleController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<RoleDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         List<RoleDTO> lista = rS.listarPorUsuario(idUsuario)

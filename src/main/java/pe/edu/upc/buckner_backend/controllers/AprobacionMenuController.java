@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
@@ -25,6 +27,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/aprobaciones-menu")
 public class AprobacionMenuController {
     private final IPlatoMenuService pmS;
@@ -90,11 +93,13 @@ public class AprobacionMenuController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<AprobacionMenuDTO>> listar() {
         return ResponseEntity.ok(amS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<AprobacionMenuDTO> buscarId(@PathVariable Long id) {
         AprobacionMenu x = amS.listId(id)
@@ -102,6 +107,7 @@ public class AprobacionMenuController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/menu/{idMenuSemanal}")
     public ResponseEntity<List<AprobacionMenuDTO>> listarPorMenu(@PathVariable Long idMenuSemanal) {
         return ResponseEntity.ok(amS.listarPorMenu(idMenuSemanal).stream().map(this::mapToDTO).toList());

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.ICompatibilidadZonaService;
 
 import jakarta.validation.Valid;
@@ -20,6 +22,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/grupos-limpieza-zonas")
 public class GrupoLimpiezaZonaController {
     private final ICompatibilidadZonaService czS;
@@ -62,11 +65,13 @@ public class GrupoLimpiezaZonaController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<GrupoLimpiezaZonaDTO>> listar() {
         return ResponseEntity.ok(glzS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<GrupoLimpiezaZonaDTO> buscarId(@PathVariable Long id) {
         GrupoLimpiezaZona x = glzS.listId(id)
@@ -74,6 +79,7 @@ public class GrupoLimpiezaZonaController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/grupo/{idGrupo}")
     public ResponseEntity<List<GrupoLimpiezaZonaDTO>> listarPorGrupo(@PathVariable Long idGrupo) {
         return ResponseEntity.ok(glzS.listarPorGrupo(idGrupo).stream().map(this::mapToDTO).toList());

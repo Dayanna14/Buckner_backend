@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/items-revision-zona")
 public class ItemRevisionZonaController {
     private final IItemRevisionZonaService iS;
@@ -55,6 +58,7 @@ public class ItemRevisionZonaController {
         return ResponseEntity.created(location).body(responseDTO);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ItemRevisionZonaDTO>> listar() {
         List<ItemRevisionZonaDTO> lista = iS.list()
@@ -68,6 +72,7 @@ public class ItemRevisionZonaController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<ItemRevisionZonaDTO> buscarId(@PathVariable Long id) {
         ItemRevisionZona item = iS.listId(id)
@@ -114,6 +119,7 @@ public class ItemRevisionZonaController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/zona/{idZona}")
     public ResponseEntity<List<ItemRevisionZonaDTO>> listarPorZona(@PathVariable Long idZona) {
         List<ItemRevisionZonaDTO> lista = iS.listarActivosPorZona(idZona)

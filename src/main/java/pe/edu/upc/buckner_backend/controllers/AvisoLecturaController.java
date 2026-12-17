@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/avisos-lectura")
 public class AvisoLecturaController {
     private final IAvisoLecturaService alS;

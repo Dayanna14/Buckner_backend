@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/inventarios-detalle")
 public class InventarioDetalleController {
     private final IInventarioDetalleService idS;
@@ -58,11 +61,13 @@ public class InventarioDetalleController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<InventarioDetalleDTO>> listar() {
         return ResponseEntity.ok(idS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<InventarioDetalleDTO> buscarId(@PathVariable Long id) {
         InventarioDetalle x = idS.listId(id)
@@ -70,6 +75,7 @@ public class InventarioDetalleController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/inventario/{idInventario}")
     public ResponseEntity<List<InventarioDetalleDTO>> listarPorInventario(@PathVariable Long idInventario) {
         return ResponseEntity.ok(idS.listarPorInventario(idInventario).stream().map(this::mapToDTO).toList());

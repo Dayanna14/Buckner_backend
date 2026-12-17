@@ -24,7 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
-//@EnableMethodSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
@@ -109,16 +109,22 @@ public class SecurityConfig {
                         )
                 )
                 
-//                .authorizeHttpRequests(auth -> auth
-//                        .requestMatchers("/login", "/registro").permitAll()
+                .authorizeHttpRequests(auth -> auth
 
+                        // Login y registro públicos (la cuenta nueva nace desactivada hasta que ADMIN la apruebe)
+                        .requestMatchers("/login", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
 
-//                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-//                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-//                        .anyRequest().authenticated()
-//                )
+                        // Swagger
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                // habilitar después
+                        // CORS
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Todo lo demás requiere iniciar sesión; los permisos por rol están en cada Controller (@PreAuthorize)
+                        .anyRequest().authenticated()
+                )
+
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt ->
                                 jwt.jwtAuthenticationConverter(

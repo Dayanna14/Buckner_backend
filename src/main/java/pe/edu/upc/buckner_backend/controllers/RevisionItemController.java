@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -21,14 +23,17 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/revisiones-item")
 public class RevisionItemController {
+    private final UsuariaActual usuariaActual;
     private final IRevisionItemService rS;
     private final IEntregaLimpiezaService eS;
     private final IItemRevisionZonaService iS;
     private final ModelMapper modelMapper;
 
-    public RevisionItemController(IRevisionItemService rS, IEntregaLimpiezaService eS, IItemRevisionZonaService iS, ModelMapper modelMapper) {
+    public RevisionItemController(IRevisionItemService rS, IEntregaLimpiezaService eS, IItemRevisionZonaService iS, ModelMapper modelMapper, UsuariaActual usuariaActual) {
+        this.usuariaActual = usuariaActual;
         this.rS = rS;
         this.eS = eS;
         this.iS = iS;
@@ -53,6 +58,7 @@ public class RevisionItemController {
         revision.setEntrega(entrega);
         revision.setItemRevision(item);
 
+        usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede revisar los ítems de esta entrega.");
         rS.insert(revision);
 
         RevisionItemDTO responseDTO = convertirADTO(revision);
@@ -108,6 +114,7 @@ public class RevisionItemController {
         revision.setEntrega(entrega);
         revision.setItemRevision(item);
 
+        usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede revisar los ítems de esta entrega.");
         rS.update(revision);
 
         return ResponseEntity.ok(convertirADTO(revision));
@@ -119,6 +126,7 @@ public class RevisionItemController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "La revisión de ítem no existe con el id: " + id
                 ));
+        usuariaActual.exigir(revision.getEntrega().getRevisora(), "Solo la receptora asignada puede borrar esta revisión.");
         rS.delete(revision.getIdRevisionItem());
         return ResponseEntity.noContent().build();
     }

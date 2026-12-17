@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +21,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/entregas-dinero")
 public class EntregaDineroController {
     private final IEntregaDineroService edS;
@@ -71,11 +74,13 @@ public class EntregaDineroController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<EntregaDineroDTO>> listar() {
         return ResponseEntity.ok(edS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<EntregaDineroDTO> buscarId(@PathVariable Long id) {
         EntregaDinero x = edS.listId(id)
@@ -83,6 +88,7 @@ public class EntregaDineroController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/lista/{idLista}")
     public ResponseEntity<List<EntregaDineroDTO>> listarPorLista(@PathVariable Long idLista) {
         return ResponseEntity.ok(edS.listarPorLista(idLista).stream().map(this::mapToDTO).toList());

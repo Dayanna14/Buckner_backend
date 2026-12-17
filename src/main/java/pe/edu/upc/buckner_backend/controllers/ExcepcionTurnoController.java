@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 
 import jakarta.validation.Valid;
@@ -21,6 +23,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/excepciones-turno")
 public class ExcepcionTurnoController {
     private final IPeriodoDelegadaService pdS;
@@ -78,11 +81,13 @@ public class ExcepcionTurnoController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ExcepcionTurnoDTO>> listar() {
         return ResponseEntity.ok(etS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<ExcepcionTurnoDTO> buscarId(@PathVariable Long id) {
         ExcepcionTurno x = etS.listId(id)
@@ -90,11 +95,13 @@ public class ExcepcionTurnoController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/turno/{idTurno}")
     public ResponseEntity<List<ExcepcionTurnoDTO>> listarPorTurno(@PathVariable Long idTurno) {
         return ResponseEntity.ok(etS.listarPorTurno(idTurno).stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<ExcepcionTurnoDTO>> listarPorEstado(@PathVariable String estado) {
         return ResponseEntity.ok(etS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());

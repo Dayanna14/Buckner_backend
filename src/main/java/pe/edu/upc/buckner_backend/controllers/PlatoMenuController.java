@@ -33,6 +33,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/platos-menu")
 public class PlatoMenuController {
     private final IRestriccionAlimentariaService raS;
@@ -75,6 +76,7 @@ public class PlatoMenuController {
         return ResponseEntity.created(location).body(mapToDTO(pm));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<PlatoMenuDTO>> listar() {
         List<PlatoMenuDTO> lista = pmS.list()
@@ -84,6 +86,7 @@ public class PlatoMenuController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<PlatoMenuDTO> buscarId(@PathVariable Long id) {
         PlatoMenu pm = pmS.listId(id)
@@ -91,6 +94,7 @@ public class PlatoMenuController {
         return ResponseEntity.ok(mapToDTO(pm));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/menu/{idMenu}")
     public ResponseEntity<List<PlatoMenuDTO>> listarPorMenu(@PathVariable Long idMenu) {
         List<PlatoMenuDTO> lista = pmS.listarPorMenu(idMenu)
@@ -100,6 +104,7 @@ public class PlatoMenuController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/fechas")
     public ResponseEntity<List<PlatoMenuDTO>> listarPorRangoFechas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/periodos-delegada")
 public class PeriodoDelegadaController {
     private final ModelMapper modelMapper;
@@ -31,6 +34,7 @@ public class PeriodoDelegadaController {
         this.uS = uS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<PeriodoDelegadaDTO>> listar() {
         List<PeriodoDelegadaDTO> lista = pS.list()
@@ -45,6 +49,7 @@ public class PeriodoDelegadaController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<PeriodoDelegadaDTO> buscarId(@PathVariable Long id) {
         PeriodoDelegada p = pS.listId(id)
@@ -139,6 +144,7 @@ public class PeriodoDelegadaController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/queries")
     public ResponseEntity<List<ContarDTO>> contarPeriodos() {
         List<ContarDTO> lista = pS.contarPeriodosPorUsuaria()

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import jakarta.validation.Valid;
@@ -18,6 +20,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/versiones-receta")
 public class VersionRecetaController {
     private final IPlatoMenuService pmS;
@@ -62,11 +65,13 @@ public class VersionRecetaController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<VersionRecetaDTO>> listar() {
         return ResponseEntity.ok(vrS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<VersionRecetaDTO> buscarId(@PathVariable Long id) {
         VersionReceta x = vrS.listId(id)
@@ -74,6 +79,7 @@ public class VersionRecetaController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/plato/{idPlato}")
     public ResponseEntity<List<VersionRecetaDTO>> listarPorPlato(@PathVariable Long idPlato) {
         return ResponseEntity.ok(vrS.listarPorPlato(idPlato).stream().map(this::mapToDTO).toList());

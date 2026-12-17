@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/participaciones")
 public class ParticipacionActividadController {
     private final ModelMapper modelMapper;
@@ -29,6 +32,7 @@ public class ParticipacionActividadController {
         this.uS = uS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ParticipacionActividadDTO>> listar() {
         List<ParticipacionActividadDTO> lista = paS.list()
@@ -101,6 +105,7 @@ public class ParticipacionActividadController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<ParticipacionActividadDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         List<ParticipacionActividadDTO> lista = paS.listarPorUsuario(idUsuario)

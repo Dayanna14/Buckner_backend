@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/restricciones")
 public class RestriccionAlimentariaController {
     private final ModelMapper modelMapper;
@@ -28,6 +31,7 @@ public class RestriccionAlimentariaController {
         this.uS = uS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<RestriccionAlimentariaDTO>> listar() {
         List<RestriccionAlimentariaDTO> lista = raS.list()
@@ -42,6 +46,7 @@ public class RestriccionAlimentariaController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<RestriccionAlimentariaDTO> buscarId(@PathVariable Long id) {
         RestriccionAlimentaria r = raS.listId(id)
@@ -106,6 +111,7 @@ public class RestriccionAlimentariaController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<RestriccionAlimentariaDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         List<RestriccionAlimentariaDTO> lista = raS.listarActivasPorUsuario(idUsuario)

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IVersionRecetaService;
@@ -27,6 +29,7 @@ import java.util.List;
 
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/ingredientes-plato")
 public class IngredientePlatoController {
     private final IPlatoMenuService pmS;
@@ -74,6 +77,7 @@ public class IngredientePlatoController {
         return ResponseEntity.created(location).body(responseDTO);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<IngredientePlatoDTO>> listar() {
         List<IngredientePlatoDTO> lista = ipS.list()
@@ -83,6 +87,7 @@ public class IngredientePlatoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/plato/{idPlato}")
     public ResponseEntity<List<IngredientePlatoDTO>> listarPorPlato(@PathVariable Long idPlato) {
         List<IngredientePlatoDTO> lista = ipS.listarPorPlato(idPlato)
@@ -126,6 +131,7 @@ public class IngredientePlatoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/version/{idVersion}")
     public ResponseEntity<List<IngredientePlatoDTO>> listarPorVersion(@PathVariable Long idVersion) {
         return ResponseEntity.ok(ipS.listarPorVersion(idVersion).stream().map(this::mapToDTO).toList());

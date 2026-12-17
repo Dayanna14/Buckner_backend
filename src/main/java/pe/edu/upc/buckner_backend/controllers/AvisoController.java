@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.time.LocalDateTime;
 
 import jakarta.validation.Valid;
@@ -17,6 +19,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/avisos")
 public class AvisoController {
     private final IAvisoService aS;
@@ -51,6 +54,7 @@ public class AvisoController {
         return ResponseEntity.created(location).body(mapToDTO(aviso));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<AvisoDTO>> listar() {
         List<AvisoDTO> lista = aS.list()
@@ -60,6 +64,7 @@ public class AvisoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/activos")
     public ResponseEntity<List<AvisoDTO>> listarActivos() {
         List<AvisoDTO> lista = aS.listarActivos()
@@ -69,6 +74,7 @@ public class AvisoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/tipo")
     public ResponseEntity<List<AvisoDTO>> listarPorTipo(@RequestParam String tipo) {
         List<AvisoDTO> lista = aS.listarPorTipo(tipo)
