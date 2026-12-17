@@ -9,8 +9,10 @@ import java.time.LocalDateTime;
 public class AvisoLectura {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_lectura")
-    private int idLectura;
+    private Long idLectura;
+
+    @Column(name = "fecha_lectura", nullable = false)
+    private LocalDateTime fechaLectura;
 
     @ManyToOne
     @JoinColumn(name = "id_aviso", nullable = false)
@@ -20,25 +22,30 @@ public class AvisoLectura {
     @JoinColumn(name = "id_usuario", nullable = false)
     private Users usuario;
 
-    @Column(name = "fecha", nullable = false)
-    private LocalDateTime fecha;
-
     public AvisoLectura() {
     }
 
-    public AvisoLectura(int idLectura, Aviso aviso, Users usuario, LocalDateTime fecha) {
+    public AvisoLectura(Long idLectura, LocalDateTime fechaLectura, Aviso aviso, Users usuario) {
         this.idLectura = idLectura;
+        this.fechaLectura = fechaLectura;
         this.aviso = aviso;
         this.usuario = usuario;
-        this.fecha = fecha;
     }
 
-    public int getIdLectura() {
+    public Long getIdLectura() {
         return idLectura;
     }
 
-    public void setIdLectura(int idLectura) {
+    public void setIdLectura(Long idLectura) {
         this.idLectura = idLectura;
+    }
+
+    public LocalDateTime getFechaLectura() {
+        return fechaLectura;
+    }
+
+    public void setFechaLectura(LocalDateTime fechaLectura) {
+        this.fechaLectura = fechaLectura;
     }
 
     public Aviso getAviso() {
@@ -55,13 +62,5 @@ public class AvisoLectura {
 
     public void setUsuario(Users usuario) {
         this.usuario = usuario;
-    }
-
-    public LocalDateTime getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDateTime fecha) {
-        this.fecha = fecha;
     }
 }

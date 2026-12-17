@@ -8,50 +8,48 @@ import pe.edu.upc.buckner_backend.repositories.IAvisoLecturaRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IAvisoLecturaService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class AvisoLecturaServiceImplement implements IAvisoLecturaService {
-    private final IAvisoLecturaRepository repo;
+    private final IAvisoLecturaRepository alR;
 
-    public AvisoLecturaServiceImplement(IAvisoLecturaRepository repo) {
-        this.repo = repo;
+    public AvisoLecturaServiceImplement(IAvisoLecturaRepository alR) {
+        this.alR = alR;
+    }
+
+    @Override
+    public void insert(AvisoLectura al) {
+        alR.save(al);
     }
 
     @Override
     public List<AvisoLectura> list() {
-        return repo.findAll();
+        return alR.findAll();
     }
 
     @Override
-    public AvisoLectura listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("AvisoLectura no encontrado: " + id));
+    public void delete(Long id) {
+        alR.deleteById(id);
     }
 
     @Override
-    public AvisoLectura insert(AvisoLectura avisoLectura) {
-        return repo.save(avisoLectura);
+    public Optional<AvisoLectura> listId(Long id) {
+        return alR.findById(id);
     }
 
     @Override
-    public AvisoLectura update(AvisoLectura avisoLectura) {
-        listId(avisoLectura.getIdLectura());
-        return repo.save(avisoLectura);
+    public void update(AvisoLectura al) {
+        alR.save(al);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<AvisoLectura> listarPorAviso(Long idAviso) {
+        return alR.findByAviso_IdAviso(idAviso);
     }
 
     @Override
-    public long contarLecturas(int idAviso) {
-        return repo.countByAvisoIdAviso(idAviso);
-    }
-
-    @Override
-    public boolean yaLeyo(int idAviso, Long idUsuario) {
-        return repo.existsByAvisoIdAvisoAndUsuarioId(idAviso, idUsuario);
+    public List<AvisoLectura> listarPorUsuario(Long idUsuario) {
+        return alR.findByUsuario_Id(idUsuario);
     }
 }

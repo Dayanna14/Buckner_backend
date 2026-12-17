@@ -9,11 +9,7 @@ import pe.edu.upc.buckner_backend.entities.Aviso;
 import java.util.List;
 
 @Repository
-public interface IAvisoRepository extends JpaRepository<Aviso, Integer> {
-    List<Aviso> findAllByOrderByFechaDesc();
-
-    // Avisos que una chica todavía no ha visto
-    @Query("SELECT a FROM Aviso a WHERE NOT EXISTS " +
-            "(SELECT l FROM AvisoLectura l WHERE l.aviso = a AND l.usuario.id = :idUsuario) ORDER BY a.fecha DESC")
-    List<Aviso> noLeidos(@Param("idUsuario") Long idUsuario);
+public interface IAvisoRepository extends JpaRepository<Aviso, Long> {
+    public List<Aviso> findByActivoTrue();
+    public List<Aviso> findByTipoIgnoreCase(String tipo);
 }

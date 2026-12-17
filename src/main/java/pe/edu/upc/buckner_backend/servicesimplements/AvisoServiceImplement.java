@@ -8,50 +8,48 @@ import pe.edu.upc.buckner_backend.repositories.IAvisoRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IAvisoService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class AvisoServiceImplement implements IAvisoService {
-    private final IAvisoRepository repo;
+    private final IAvisoRepository aR;
 
-    public AvisoServiceImplement(IAvisoRepository repo) {
-        this.repo = repo;
+    public AvisoServiceImplement(IAvisoRepository aR) {
+        this.aR = aR;
+    }
+
+    @Override
+    public void insert(Aviso aviso) {
+        aR.save(aviso);
     }
 
     @Override
     public List<Aviso> list() {
-        return repo.findAll();
+        return aR.findAll();
     }
 
     @Override
-    public Aviso listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aviso no encontrado: " + id));
+    public void delete(Long id) {
+        aR.deleteById(id);
     }
 
     @Override
-    public Aviso insert(Aviso aviso) {
-        return repo.save(aviso);
+    public Optional<Aviso> listId(Long id) {
+        return aR.findById(id);
     }
 
     @Override
-    public Aviso update(Aviso aviso) {
-        listId(aviso.getIdAviso());
-        return repo.save(aviso);
+    public void update(Aviso aviso) {
+        aR.save(aviso);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<Aviso> listarActivos() {
+        return aR.findByActivoTrue();
     }
 
     @Override
-    public List<Aviso> listarRecientes() {
-        return repo.findAllByOrderByFechaDesc();
-    }
-
-    @Override
-    public List<Aviso> noLeidos(Long idUsuario) {
-        return repo.noLeidos(idUsuario);
+    public List<Aviso> listarPorTipo(String tipo) {
+        return aR.findByTipoIgnoreCase(tipo);
     }
 }

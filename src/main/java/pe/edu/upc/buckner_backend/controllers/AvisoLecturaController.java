@@ -6,76 +6,117 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.AvisoLecturaInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.AvisoLecturaListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.AvisoLecturaDTO;
+import pe.edu.upc.buckner_backend.entities.Aviso;
 import pe.edu.upc.buckner_backend.entities.AvisoLectura;
+import pe.edu.upc.buckner_backend.entities.Users;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.repositories.IUsersRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IAvisoLecturaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IAvisoService;
 
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/lecturas")
+@RequestMapping("/api/avisos-lectura")
 public class AvisoLecturaController {
-    private final IAvisoLecturaService service;
-    private final ModelMapper modelMapper;
+    private final IAvisoLecturaService alS;
+    private final IAvisoService aS;
+    private final IUsersRepository uR;
 
-    public AvisoLecturaController(IAvisoLecturaService service, ModelMapper modelMapper) {
-        this.service = service;
-        this.modelMapper = modelMapper;
-    }
-
-    // ===== CRUD =====
-
-    @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<AvisoLecturaListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, AvisoLecturaListDTO.class))
-                .collect(Collectors.toList());
-    }
-
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public AvisoLecturaListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), AvisoLecturaListDTO.class);
+    public AvisoLecturaController(IAvisoLecturaService alS, IAvisoService aS, IUsersRepository uR) {
+        this.alS = alS;
+        this.aS = aS;
+        this.uR = uR;
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ResponseEntity<AvisoLecturaListDTO> insertar(@Valid @RequestBody AvisoLecturaInsertDTO dto) {
-        AvisoLectura avisoLectura = modelMapper.map(dto, AvisoLectura.class);
-        AvisoLectura guardado = service.insert(avisoLectura);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, AvisoLecturaListDTO.class));
+    public ResponseEntity<AvisoLecturaDTO> registrar(@Valid @RequestBody AvisoLecturaDTO dto) {
+        Aviso aviso = aS.listId(dto.getIdAviso())
+                .orElseThrow(() -> new ResourceNotFoundException("El aviso no existe!!."));
+        Users usuario = uR.findById(dto.getIdUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
+
+        AvisoLectura al = new AvisoLectura();
+        al.setFechaLectura(dto.getFechaLectura());
+        al.setAviso(aviso);
+        al.setUsuario(usuario);
+
+        alS.insert(al);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(al.getIdLectura())
+                .toUri();
+
+        return ResponseEntity.created(location).body(mapToDTO(al));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<AvisoLecturaDTO>> listar() {
+        List<AvisoLecturaDTO> lista = alS.list()
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/aviso/{idAviso}")
+    public ResponseEntity<List<AvisoLecturaDTO>> listarPorAviso(@PathVariable Long idAviso) {
+        List<AvisoLecturaDTO> lista = alS.listarPorAviso(idAviso)
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/usuario/{idUsuario}")
+    public ResponseEntity<List<AvisoLecturaDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
+        List<AvisoLecturaDTO> lista = alS.listarPorUsuario(idUsuario)
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public AvisoLecturaListDTO modificar(@Valid @RequestBody AvisoLecturaInsertDTO dto) {
-        AvisoLectura avisoLectura = modelMapper.map(dto, AvisoLectura.class);
-        return modelMapper.map(service.update(avisoLectura), AvisoLecturaListDTO.class);
+    public ResponseEntity<AvisoLecturaDTO> actualizar(@Valid @RequestBody AvisoLecturaDTO dto) {
+        AvisoLectura existente = alS.listId(dto.getIdLectura())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un registro de lectura con el id: " + dto.getIdLectura()));
+        Aviso aviso = aS.listId(dto.getIdAviso())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un aviso con el id: " + dto.getIdAviso()));
+        Users usuario = uR.findById(dto.getIdUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
+
+        existente.setFechaLectura(dto.getFechaLectura());
+        existente.setAviso(aviso);
+        existente.setUsuario(usuario);
+
+        alS.update(existente);
+
+        return ResponseEntity.ok(mapToDTO(existente));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        AvisoLectura existente = alS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("El registro de lectura no existe!!."));
+        alS.delete(existente.getIdLectura());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
-    @GetMapping("/contar/{idAviso}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public long contarLecturas(@PathVariable int idAviso) {
-        return service.contarLecturas(idAviso);
-    }
-
-    @GetMapping("/ya-leyo")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public boolean yaLeyo(@RequestParam int idAviso, @RequestParam Long idUsuario) {
-        return service.yaLeyo(idAviso, idUsuario);
+    private AvisoLecturaDTO mapToDTO(AvisoLectura al) {
+        AvisoLecturaDTO dto = new AvisoLecturaDTO();
+        dto.setIdLectura(al.getIdLectura());
+        dto.setFechaLectura(al.getFechaLectura());
+        dto.setIdAviso(al.getAviso().getIdAviso());
+        dto.setIdUsuario(al.getUsuario().getId());
+        dto.setTituloAviso(al.getAviso().getTitulo());
+        dto.setApodoUsuario(al.getUsuario().getApodo());
+        return dto;
     }
 }
