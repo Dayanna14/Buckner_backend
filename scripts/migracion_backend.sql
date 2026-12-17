@@ -13,15 +13,11 @@ DELETE FROM plato_menu;
 ALTER TABLE plato_menu DROP COLUMN IF EXISTS id_menu;
 DROP TABLE IF EXISTS menu_mensual;
 
--- 1.2 Dinero y cantidades: de double precision a numeric (BigDecimal en Java)
+-- 1.2 Dinero: de double precision a numeric (BigDecimal en Java). Las cantidades siguen como double.
 ALTER TABLE comprobante       ALTER COLUMN total                TYPE numeric(10,2);
 ALTER TABLE comprobante       ALTER COLUMN monto_recibido       TYPE numeric(10,2);
 ALTER TABLE comprobante       ALTER COLUMN vuelto_recibido      TYPE numeric(10,2);
 ALTER TABLE item_lista_compra ALTER COLUMN precio_unitario      TYPE numeric(10,2);
-ALTER TABLE item_lista_compra ALTER COLUMN cantidad             TYPE numeric(10,3);
-ALTER TABLE ingrediente_plato ALTER COLUMN cantidad_por_persona TYPE numeric(10,3);
-ALTER TABLE producto          ALTER COLUMN stock_estimado       TYPE numeric(10,3);
-ALTER TABLE producto          ALTER COLUMN consumo_diario       TYPE numeric(10,3);
 
 -- 1.3 Antes de los nombres únicos: estas consultas deben devolver 0 filas.
 --     Si devuelven algo, corrige o renombra los duplicados antes de arrancar.

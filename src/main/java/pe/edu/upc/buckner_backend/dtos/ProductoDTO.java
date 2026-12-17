@@ -1,6 +1,5 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,17 +19,17 @@ public class ProductoDTO {
 
     @NotNull(message = "El stock estimado es obligatorio.")
     @PositiveOrZero(message = "El stock no puede ser negativo.")
-    private BigDecimal stockEstimado;
+    private Double stockEstimado;
 
     @PositiveOrZero(message = "El consumo diario no puede ser negativo.")
-    private BigDecimal consumoDiario;
+    private Double consumoDiario;
 
     private String codigoBarras;
 
     private Boolean activo;
 
     @PositiveOrZero(message = "El stock mínimo no puede ser negativo.")
-    private BigDecimal stockMinimo;
+    private Double stockMinimo;
 
 
     public Long getIdProducto() {
@@ -65,19 +64,19 @@ public class ProductoDTO {
         this.unidad = unidad;
     }
 
-    public BigDecimal getStockEstimado() {
+    public Double getStockEstimado() {
         return stockEstimado;
     }
 
-    public void setStockEstimado(BigDecimal stockEstimado) {
+    public void setStockEstimado(Double stockEstimado) {
         this.stockEstimado = stockEstimado;
     }
 
-    public BigDecimal getConsumoDiario() {
+    public Double getConsumoDiario() {
         return consumoDiario;
     }
 
-    public void setConsumoDiario(BigDecimal consumoDiario) {
+    public void setConsumoDiario(Double consumoDiario) {
         this.consumoDiario = consumoDiario;
     }
 
@@ -97,11 +96,11 @@ public class ProductoDTO {
         this.activo = activo;
     }
 
-    public BigDecimal getStockMinimo() {
+    public Double getStockMinimo() {
         return stockMinimo;
     }
 
-    public void setStockMinimo(BigDecimal stockMinimo) {
+    public void setStockMinimo(Double stockMinimo) {
         this.stockMinimo = stockMinimo;
     }
 }

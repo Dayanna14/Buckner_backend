@@ -5,7 +5,6 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
-import java.math.BigDecimal;
 
 public class GrupoLimpiezaDTO {
 
@@ -20,7 +19,7 @@ public class GrupoLimpiezaDTO {
     private LocalDate fechaFin;
 
     @PositiveOrZero(message = "El esfuerzo no puede ser negativo.")
-    private BigDecimal esfuerzoTotal;
+    private Double esfuerzoTotal;
 
     public Long getIdGrupo() {
         return idGrupo;
@@ -54,11 +53,11 @@ public class GrupoLimpiezaDTO {
         this.fechaFin = fechaFin;
     }
 
-    public BigDecimal getEsfuerzoTotal() {
+    public Double getEsfuerzoTotal() {
         return esfuerzoTotal;
     }
 
-    public void setEsfuerzoTotal(BigDecimal esfuerzoTotal) {
+    public void setEsfuerzoTotal(Double esfuerzoTotal) {
         this.esfuerzoTotal = esfuerzoTotal;
     }
 }

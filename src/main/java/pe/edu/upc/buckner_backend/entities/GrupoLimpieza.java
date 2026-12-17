@@ -3,7 +3,6 @@ package pe.edu.upc.buckner_backend.entities;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "grupo_limpieza")
@@ -22,8 +21,8 @@ public class GrupoLimpieza {
     @Column(name = "fecha_fin", nullable = true)
     private LocalDate fechaFin;
 
-    @Column(name = "esfuerzo_total", precision = 5, scale = 2, nullable = true)
-    private BigDecimal esfuerzoTotal;
+    @Column(name = "esfuerzo_total", nullable = true)
+    private Double esfuerzoTotal;
 
     public GrupoLimpieza() {
     }
@@ -60,11 +59,11 @@ public class GrupoLimpieza {
         this.fechaFin = fechaFin;
     }
 
-    public BigDecimal getEsfuerzoTotal() {
+    public Double getEsfuerzoTotal() {
         return esfuerzoTotal;
     }
 
-    public void setEsfuerzoTotal(BigDecimal esfuerzoTotal) {
+    public void setEsfuerzoTotal(Double esfuerzoTotal) {
         this.esfuerzoTotal = esfuerzoTotal;
     }
 }

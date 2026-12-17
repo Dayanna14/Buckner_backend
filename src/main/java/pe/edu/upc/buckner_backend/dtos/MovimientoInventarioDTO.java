@@ -5,7 +5,6 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
-import java.math.BigDecimal;
 
 public class MovimientoInventarioDTO {
 
@@ -19,7 +18,7 @@ public class MovimientoInventarioDTO {
 
     @NotNull(message = "El campo cantidad es obligatorio.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private BigDecimal cantidad;
+    private Double cantidad;
 
     private LocalDateTime fecha;
 
@@ -54,11 +53,11 @@ public class MovimientoInventarioDTO {
         this.tipo = tipo;
     }
 
-    public BigDecimal getCantidad() {
+    public Double getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(BigDecimal cantidad) {
+    public void setCantidad(Double cantidad) {
         this.cantidad = cantidad;
     }
 

@@ -2,7 +2,6 @@ package pe.edu.upc.buckner_backend.entities;
 
 import jakarta.persistence.*;
 
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "inventario_detalle")
@@ -20,14 +19,14 @@ public class InventarioDetalle {
     @JoinColumn(name = "id_producto", nullable = false)
     private Producto producto;
 
-    @Column(name = "cantidad_estimada", precision = 10, scale = 3, nullable = true)
-    private BigDecimal cantidadEstimada;
+    @Column(name = "cantidad_estimada", nullable = true)
+    private Double cantidadEstimada;
 
-    @Column(name = "cantidad_contada", precision = 10, scale = 3, nullable = false)
-    private BigDecimal cantidadContada;
+    @Column(name = "cantidad_contada", nullable = false)
+    private Double cantidadContada;
 
-    @Column(name = "diferencia", precision = 10, scale = 3, nullable = false)
-    private BigDecimal diferencia; // Se calcula: contada - estimada
+    @Column(name = "diferencia", nullable = false)
+    private Double diferencia; // Se calcula: contada - estimada
 
     public InventarioDetalle() {
     }
@@ -56,27 +55,27 @@ public class InventarioDetalle {
         this.producto = producto;
     }
 
-    public BigDecimal getCantidadEstimada() {
+    public Double getCantidadEstimada() {
         return cantidadEstimada;
     }
 
-    public void setCantidadEstimada(BigDecimal cantidadEstimada) {
+    public void setCantidadEstimada(Double cantidadEstimada) {
         this.cantidadEstimada = cantidadEstimada;
     }
 
-    public BigDecimal getCantidadContada() {
+    public Double getCantidadContada() {
         return cantidadContada;
     }
 
-    public void setCantidadContada(BigDecimal cantidadContada) {
+    public void setCantidadContada(Double cantidadContada) {
         this.cantidadContada = cantidadContada;
     }
 
-    public BigDecimal getDiferencia() {
+    public Double getDiferencia() {
         return diferencia;
     }
 
-    public void setDiferencia(BigDecimal diferencia) {
+    public void setDiferencia(Double diferencia) {
         this.diferencia = diferencia;
     }
 }

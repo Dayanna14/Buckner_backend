@@ -2,7 +2,6 @@ package pe.edu.upc.buckner_backend.entities;
 
 import jakarta.persistence.*;
 
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ingrediente_plato", uniqueConstraints = @UniqueConstraint(columnNames = {"id_version", "idProducto"}))
@@ -11,8 +10,8 @@ public class IngredientePlato {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idIngrediente;
 
-    @Column(name = "cantidadPorPersona", precision = 10, scale = 3, nullable = false)
-    private BigDecimal cantidadPorPersona;
+    @Column(name = "cantidadPorPersona", nullable = false)
+    private Double cantidadPorPersona;
 
     @ManyToOne
     @JoinColumn(name = "idPlato", nullable = false)
@@ -30,7 +29,7 @@ public class IngredientePlato {
     public IngredientePlato() {
     }
 
-    public IngredientePlato(Long idIngrediente, BigDecimal cantidadPorPersona, Plato plato, Producto producto) {
+    public IngredientePlato(Long idIngrediente, Double cantidadPorPersona, Plato plato, Producto producto) {
         this.idIngrediente = idIngrediente;
         this.cantidadPorPersona = cantidadPorPersona;
         this.plato = plato;
@@ -45,11 +44,11 @@ public class IngredientePlato {
         this.idIngrediente = idIngrediente;
     }
 
-    public BigDecimal getCantidadPorPersona() {
+    public Double getCantidadPorPersona() {
         return cantidadPorPersona;
     }
 
-    public void setCantidadPorPersona(BigDecimal cantidadPorPersona) {
+    public void setCantidadPorPersona(Double cantidadPorPersona) {
         this.cantidadPorPersona = cantidadPorPersona;
     }
 

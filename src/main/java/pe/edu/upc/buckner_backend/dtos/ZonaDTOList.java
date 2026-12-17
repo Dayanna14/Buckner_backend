@@ -1,13 +1,12 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-import java.math.BigDecimal;
 public class ZonaDTOList {
     private Long idZona;
     private String nombre;
     private String frecuencia;
     private Boolean activa;
 
-    private BigDecimal esfuerzoEstimado;
+    private Double esfuerzoEstimado;
 
     private Boolean agrupable;
 
@@ -44,11 +43,11 @@ public class ZonaDTOList {
         this.activa = activa;
     }
 
-    public BigDecimal getEsfuerzoEstimado() {
+    public Double getEsfuerzoEstimado() {
         return esfuerzoEstimado;
     }
 
-    public void setEsfuerzoEstimado(BigDecimal esfuerzoEstimado) {
+    public void setEsfuerzoEstimado(Double esfuerzoEstimado) {
         this.esfuerzoEstimado = esfuerzoEstimado;
     }
 

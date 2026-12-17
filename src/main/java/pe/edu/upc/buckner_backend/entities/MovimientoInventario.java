@@ -3,7 +3,6 @@ package pe.edu.upc.buckner_backend.entities;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "movimiento_inventario")
@@ -20,8 +19,8 @@ public class MovimientoInventario {
     @Column(name = "tipo", length = 15, nullable = false)
     private String tipo; // INGRESO, SALIDA, AJUSTE
 
-    @Column(name = "cantidad", precision = 10, scale = 3, nullable = false)
-    private BigDecimal cantidad;
+    @Column(name = "cantidad", nullable = false)
+    private Double cantidad;
 
     @Column(name = "fecha", nullable = false)
     private LocalDateTime fecha;
@@ -60,11 +59,11 @@ public class MovimientoInventario {
         this.tipo = tipo;
     }
 
-    public BigDecimal getCantidad() {
+    public Double getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(BigDecimal cantidad) {
+    public void setCantidad(Double cantidad) {
         this.cantidad = cantidad;
     }
 

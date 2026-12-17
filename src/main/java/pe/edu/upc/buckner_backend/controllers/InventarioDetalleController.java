@@ -43,7 +43,7 @@ public class InventarioDetalleController {
         x.setProducto(producto);
         x.setCantidadEstimada(dto.getCantidadEstimada());
         x.setCantidadContada(dto.getCantidadContada());
-        x.setDiferencia(x.getCantidadEstimada() == null ? null : x.getCantidadContada().subtract(x.getCantidadEstimada()));
+        x.setDiferencia(x.getCantidadEstimada() == null ? null : x.getCantidadContada() - x.getCantidadEstimada());
 
         idS.insert(x);
 
@@ -88,7 +88,7 @@ public class InventarioDetalleController {
         existente.setProducto(producto);
         existente.setCantidadEstimada(dto.getCantidadEstimada());
         existente.setCantidadContada(dto.getCantidadContada());
-        existente.setDiferencia(existente.getCantidadEstimada() == null ? null : existente.getCantidadContada().subtract(existente.getCantidadEstimada()));
+        existente.setDiferencia(existente.getCantidadEstimada() == null ? null : existente.getCantidadContada() - existente.getCantidadEstimada());
 
         idS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));

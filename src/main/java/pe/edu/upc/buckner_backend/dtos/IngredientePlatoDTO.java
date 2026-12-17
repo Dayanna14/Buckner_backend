@@ -1,6 +1,5 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -10,7 +9,7 @@ public class IngredientePlatoDTO {
 
     @NotNull(message = "La cantidad por persona es obligatoria.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private BigDecimal cantidadPorPersona;
+    private Double cantidadPorPersona;
 
     @NotNull(message = "El id del plato es obligatorio.")
     private Long idPlato;
@@ -34,11 +33,11 @@ public class IngredientePlatoDTO {
         this.idIngrediente = idIngrediente;
     }
 
-    public BigDecimal getCantidadPorPersona() {
+    public Double getCantidadPorPersona() {
         return cantidadPorPersona;
     }
 
-    public void setCantidadPorPersona(BigDecimal cantidadPorPersona) {
+    public void setCantidadPorPersona(Double cantidadPorPersona) {
         this.cantidadPorPersona = cantidadPorPersona;
     }
 

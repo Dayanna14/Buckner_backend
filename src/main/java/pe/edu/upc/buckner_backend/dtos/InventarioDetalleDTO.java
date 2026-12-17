@@ -3,7 +3,6 @@ package pe.edu.upc.buckner_backend.dtos;
 import jakarta.validation.constraints.PositiveOrZero;
 
 import jakarta.validation.constraints.NotNull;
-import java.math.BigDecimal;
 
 public class InventarioDetalleDTO {
 
@@ -16,13 +15,13 @@ public class InventarioDetalleDTO {
     private Long idProducto;
 
     @PositiveOrZero(message = "La cantidad estimada no puede ser negativa.")
-    private BigDecimal cantidadEstimada;
+    private Double cantidadEstimada;
 
     @NotNull(message = "El campo cantidadContada es obligatorio.")
     @PositiveOrZero(message = "La cantidad contada no puede ser negativa.")
-    private BigDecimal cantidadContada;
+    private Double cantidadContada;
 
-    private BigDecimal diferencia;
+    private Double diferencia;
 
     public Long getIdDetalle() {
         return idDetalle;
@@ -48,27 +47,27 @@ public class InventarioDetalleDTO {
         this.idProducto = idProducto;
     }
 
-    public BigDecimal getCantidadEstimada() {
+    public Double getCantidadEstimada() {
         return cantidadEstimada;
     }
 
-    public void setCantidadEstimada(BigDecimal cantidadEstimada) {
+    public void setCantidadEstimada(Double cantidadEstimada) {
         this.cantidadEstimada = cantidadEstimada;
     }
 
-    public BigDecimal getCantidadContada() {
+    public Double getCantidadContada() {
         return cantidadContada;
     }
 
-    public void setCantidadContada(BigDecimal cantidadContada) {
+    public void setCantidadContada(Double cantidadContada) {
         this.cantidadContada = cantidadContada;
     }
 
-    public BigDecimal getDiferencia() {
+    public Double getDiferencia() {
         return diferencia;
     }
 
-    public void setDiferencia(BigDecimal diferencia) {
+    public void setDiferencia(Double diferencia) {
         this.diferencia = diferencia;
     }
 }

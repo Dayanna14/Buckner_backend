@@ -12,7 +12,7 @@ public class ItemListaCompraDTO {
 
     @NotNull(message = "La cantidad es obligatoria.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private BigDecimal cantidad;
+    private Double cantidad;
 
     @PositiveOrZero(message = "El precio unitario no puede ser negativo.")
     private BigDecimal precioUnitario;
@@ -38,11 +38,11 @@ public class ItemListaCompraDTO {
         this.idItem = idItem;
     }
 
-    public BigDecimal getCantidad() {
+    public Double getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(BigDecimal cantidad) {
+    public void setCantidad(Double cantidad) {
         this.cantidad = cantidad;
     }
 
