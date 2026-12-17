@@ -1,5 +1,11 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IVersionRecetaService;
+
+import pe.edu.upc.buckner_backend.entities.VersionReceta;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -28,8 +34,10 @@ public class PlatoMenuController {
     private final IPlatoMenuService pmS;
     private final IMenuSemanalService mmS;
     private final IPlatoService plS;
+    private final IVersionRecetaService vrS;
 
-    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS) {
+    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS) {
+        this.vrS = vrS;
         this.pmS = pmS;
         this.mmS = mmS;
         this.plS = plS;
@@ -47,6 +55,8 @@ public class PlatoMenuController {
         pm.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         pm.setMenu(menu);
         pm.setPlato(plato);
+        validarFechaEnMenu(dto.getFecha(), menu);
+        pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.insert(pm);
 
@@ -103,6 +113,8 @@ public class PlatoMenuController {
         existente.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         existente.setMenu(menu);
         existente.setPlato(plato);
+        validarFechaEnMenu(dto.getFecha(), menu);
+        existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.update(existente);
 
@@ -117,6 +129,29 @@ public class PlatoMenuController {
         return ResponseEntity.noContent().build();
     }
 
+    // El plato debe caer dentro de la semana del menú
+    private void validarFechaEnMenu(LocalDate fecha, MenuSemanal menu) {
+        if (fecha.isBefore(menu.getFechaInicio()) || fecha.isAfter(menu.getFechaFin())) {
+            throw new BusinessException("La fecha " + fecha + " no está dentro del menú semanal ("
+                    + menu.getFechaInicio() + " al " + menu.getFechaFin() + ").");
+        }
+    }
+
+    // Usa la versión indicada (debe ser de ese plato) o la VIGENTE del plato
+    private VersionReceta resolverVersion(Long idVersion, Plato plato) {
+        if (idVersion != null) {
+            VersionReceta v = vrS.listId(idVersion)
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + idVersion));
+            if (!v.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+            return v;
+        }
+        return vrS.obtenerVigente(plato.getIdPlato())
+                .orElseThrow(() -> new BusinessException("El plato " + plato.getNombre()
+                        + " no tiene una receta VIGENTE. Registra primero sus ingredientes."));
+    }
+
     private PlatoMenuDTO mapToDTO(PlatoMenu pm) {
         PlatoMenuDTO dto = new PlatoMenuDTO();
         dto.setIdPlatoMenu(pm.getIdPlatoMenu());
@@ -126,6 +161,8 @@ public class PlatoMenuController {
         dto.setIdPlato(pm.getPlato().getIdPlato());
         dto.setNombrePlato(pm.getPlato().getNombre());
         dto.setTipoProteina(pm.getPlato().getTipoProteina());
+        dto.setIdVersion(pm.getVersionReceta().getIdVersion());
+        dto.setNumeroVersion(pm.getVersionReceta().getVersion());
         return dto;
     }
 }

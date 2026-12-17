@@ -80,6 +80,10 @@ public class VersionRecetaController {
         VersionReceta existente = vrS.listId(dto.getIdVersion())
                 .orElseThrow(() -> new ResourceNotFoundException("La versión de receta con id " + dto.getIdVersion() + " no existe."));
 
+        if ("REEMPLAZADA".equals(existente.getEstado())) {
+            throw new BusinessException("Una versión REEMPLAZADA es histórica y no se puede modificar.");
+        }
+
         Plato plato = pS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("El plato con id " + dto.getIdPlato() + " no existe."));
 
@@ -105,6 +109,9 @@ public class VersionRecetaController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         VersionReceta x = vrS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La versión de receta no existe."));
+        if ("REEMPLAZADA".equals(x.getEstado())) {
+            throw new BusinessException("Una versión REEMPLAZADA es histórica y no se puede eliminar.");
+        }
         vrS.delete(x.getIdVersion());
         return ResponseEntity.noContent().build();
     }

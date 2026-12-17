@@ -25,6 +25,11 @@ public class PlatoMenu {
     @JoinColumn(name = "id_plato", nullable = false)
     private Plato plato;
 
+    // Versión exacta de la receta usada en este menú (historial de ingredientes)
+    @ManyToOne
+    @JoinColumn(name = "id_version", nullable = false)
+    private VersionReceta versionReceta;
+
     public PlatoMenu() {
     }
 
@@ -74,5 +79,13 @@ public class PlatoMenu {
 
     public void setPlato(Plato plato) {
         this.plato = plato;
+    }
+
+    public VersionReceta getVersionReceta() {
+        return versionReceta;
+    }
+
+    public void setVersionReceta(VersionReceta versionReceta) {
+        this.versionReceta = versionReceta;
     }
 }

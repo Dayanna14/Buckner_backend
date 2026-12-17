@@ -52,6 +52,7 @@ public class IngredientePlatoController {
         ip.setCantidadPorPersona(dto.getCantidadPorPersona());
         ip.setProducto(producto);
         ip.setVersionReceta(resolverVersion(dto, plato));
+        validarVersionEditable(ip.getVersionReceta());
         if (ipS.existeProductoEnVersion(ip.getVersionReceta().getIdVersion(), producto.getIdProducto(), null)) {
             throw new BusinessException("Ese producto ya está en esta versión de la receta.");
         }
@@ -100,7 +101,9 @@ public class IngredientePlatoController {
 
         existente.setCantidadPorPersona(dto.getCantidadPorPersona());
         existente.setProducto(producto);
+        validarVersionEditable(existente.getVersionReceta());
         existente.setVersionReceta(resolverVersion(dto, plato));
+        validarVersionEditable(existente.getVersionReceta());
         if (ipS.existeProductoEnVersion(existente.getVersionReceta().getIdVersion(), producto.getIdProducto(), existente.getIdIngrediente())) {
             throw new BusinessException("Ese producto ya está en esta versión de la receta.");
         }
@@ -114,6 +117,7 @@ public class IngredientePlatoController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         IngredientePlato existente = ipS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El ingrediente no existe!!."));
+        validarVersionEditable(existente.getVersionReceta());
         ipS.delete(existente.getIdIngrediente());
         return ResponseEntity.noContent().build();
     }
@@ -142,6 +146,14 @@ public class IngredientePlatoController {
             vrS.insert(nueva);
             return nueva;
         });
+    }
+
+    // Una versión REEMPLAZADA es historial: sus ingredientes no se cambian.
+    // Para cambiar la receta se crea una nueva versión VIGENTE.
+    private void validarVersionEditable(VersionReceta v) {
+        if ("REEMPLAZADA".equals(v.getEstado())) {
+            throw new BusinessException("La versión " + v.getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
     }
 
     private IngredientePlatoDTO mapToDTO(IngredientePlato ip) {

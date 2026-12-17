@@ -59,7 +59,17 @@ ALTER TABLE ingrediente_plato ALTER COLUMN id_version SET NOT NULL;
 ALTER TABLE version_receta DROP CONSTRAINT IF EXISTS uk_version_plato;
 ALTER TABLE version_receta ADD CONSTRAINT uk_version_plato UNIQUE (id_plato, version);
 
+-- 2.1d plato_menu guarda la versión de receta usada en el menú
+UPDATE plato_menu pm
+SET id_version = v.id_version
+FROM version_receta v
+WHERE v.id_plato = pm.id_plato AND v.estado = 'VIGENTE' AND pm.id_version IS NULL;
+-- Si esta consulta devuelve filas, esos platos no tienen receta: regístrala o borra esas filas
+SELECT * FROM plato_menu WHERE id_version IS NULL;
+ALTER TABLE plato_menu ALTER COLUMN id_version SET NOT NULL;
+
 -- 2.2 Reglas en las tablas nuevas
+ALTER TABLE producto              ADD CONSTRAINT ck_producto_otros   CHECK ((stock_minimo IS NULL OR stock_minimo >= 0) AND (consumo_diario IS NULL OR consumo_diario >= 0));
 ALTER TABLE movimiento_inventario ADD CONSTRAINT ck_mov_cantidad     CHECK (cantidad > 0);
 ALTER TABLE inventario_detalle    ADD CONSTRAINT ck_inv_contada      CHECK (cantidad_contada >= 0);
 ALTER TABLE gasto                 ADD CONSTRAINT ck_gasto_monto      CHECK (monto > 0);
