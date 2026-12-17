@@ -1,5 +1,11 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.entities.Zona;
+
+import org.springframework.beans.factory.annotation.Value;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IGrupoLimpiezaZonaService;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IExcepcionTurnoService;
 
 import pe.edu.upc.buckner_backend.entities.RevisionItem;
@@ -37,6 +43,11 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/entregas-limpieza")
 public class EntregaLimpiezaController {
+    private final IGrupoLimpiezaZonaService glzS;
+
+    // Plazo de revisión (RN-44/RN-45), el mismo que usa la aceptación automática
+    @Value("${redbeca.limpieza.horas-revision:24}")
+    private int horasRevision;
     private final IExcepcionTurnoService etS;
     private final IRevisionItemService riS;
     private final IItemRevisionZonaService irzS;
@@ -45,7 +56,8 @@ public class EntregaLimpiezaController {
     private final IUsersService uS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS) {
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS, IGrupoLimpiezaZonaService glzS) {
+        this.glzS = glzS;
         this.etS = etS;
         this.riS = riS;
         this.irzS = irzS;
@@ -83,7 +95,9 @@ public class EntregaLimpiezaController {
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
         validarTurnoYRevisora(turno, revisora);
-        entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
+        entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision() != null
+                ? dto.getFechaLimiteRevision()
+                : entrega.getFechaEntrega().plusHours(horasRevision));
         entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
         entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
@@ -236,11 +250,20 @@ public class EntregaLimpiezaController {
         if (!"ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
             return;
         }
-        if (entrega.getTurno().getZona() == null) {
-            throw new BusinessException("El turno no tiene zona asignada.");
+        // Las zonas del turno: su zona, o todas las zonas de su grupo de limpieza
+        List<Zona> zonas = new java.util.ArrayList<>();
+        if (entrega.getTurno().getZona() != null) {
+            zonas.add(entrega.getTurno().getZona());
+        } else if (entrega.getTurno().getGrupoLimpieza() != null) {
+            glzS.listarPorGrupo(entrega.getTurno().getGrupoLimpieza().getIdGrupo()).forEach(gz -> zonas.add(gz.getZona()));
+        }
+        if (zonas.isEmpty()) {
+            throw new BusinessException("El turno no tiene zona ni grupo de limpieza asignado.");
         }
         List<RevisionItem> revisados = riS.listarPorEntrega(entrega.getIdEntrega());
-        for (ItemRevisionZona item : irzS.listarActivosPorZona(entrega.getTurno().getZona().getIdZona())) {
+        List<ItemRevisionZona> items = new java.util.ArrayList<>();
+        zonas.forEach(z -> items.addAll(irzS.listarActivosPorZona(z.getIdZona())));
+        for (ItemRevisionZona item : items) {
             if (!Boolean.TRUE.equals(item.getObligatorio())) {
                 continue;
             }
