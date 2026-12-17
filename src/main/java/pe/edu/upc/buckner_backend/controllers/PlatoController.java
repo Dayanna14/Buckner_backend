@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -54,6 +56,9 @@ public class PlatoController {
 
     @PostMapping
     public ResponseEntity<PlatoDTO> registrar(@Valid @RequestBody PlatoDTO dto) {
+        if (plS.existeNombre(dto.getNombre(), null)) {
+            throw new BusinessException("Ya existe un plato con el nombre " + dto.getNombre() + ".");
+        }
         Plato plato = modelMapper.map(dto, Plato.class);
         plS.insert(plato);
         PlatoDTO responseDTO = modelMapper.map(plato, PlatoDTO.class);
@@ -69,6 +74,9 @@ public class PlatoController {
 
     @PutMapping
     public ResponseEntity<PlatoDTO> actualizar(@Valid @RequestBody PlatoDTO dto) {
+        if (plS.existeNombre(dto.getNombre(), dto.getIdPlato())) {
+            throw new BusinessException("Ya existe un plato con el nombre " + dto.getNombre() + ".");
+        }
         Plato existente = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el plato con el id: " + dto.getIdPlato()));
 

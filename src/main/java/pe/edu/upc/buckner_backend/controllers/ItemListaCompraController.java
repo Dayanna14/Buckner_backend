@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,9 @@ public class ItemListaCompraController {
 
     @PostMapping
     public ResponseEntity<ItemListaCompraDTO> registrar(@Valid @RequestBody ItemListaCompraDTO dto) {
+        if (ilcS.existeProductoEnLista(dto.getIdLista(), dto.getIdProducto(), null)) {
+            throw new BusinessException("Ese producto ya está en la lista. Modifica la cantidad en lugar de agregarlo otra vez.");
+        }
         ListaCompra lc = lcS.listId(dto.getIdLista())
                 .orElseThrow(() -> new ResourceNotFoundException("La lista de compra no existe!!."));
         Producto producto = pS.listId(dto.getIdProducto())
@@ -78,6 +83,9 @@ public class ItemListaCompraController {
 
     @PutMapping
     public ResponseEntity<ItemListaCompraDTO> actualizar(@Valid @RequestBody ItemListaCompraDTO dto) {
+        if (ilcS.existeProductoEnLista(dto.getIdLista(), dto.getIdProducto(), dto.getIdItem())) {
+            throw new BusinessException("Ese producto ya está en la lista.");
+        }
         ItemListaCompra existente = ilcS.listId(dto.getIdItem())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un item con el id: " + dto.getIdItem()));
 

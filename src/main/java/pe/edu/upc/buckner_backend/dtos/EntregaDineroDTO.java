@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Positive;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDateTime;
@@ -13,7 +15,7 @@ public class EntregaDineroDTO {
     private Long idLista;
 
     @NotNull(message = "El campo monto es obligatorio.")
-    @PositiveOrZero(message = "El campo monto no puede ser negativo.")
+    @Positive(message = "El monto debe ser mayor a cero.")
     private BigDecimal monto;
 
     private LocalDateTime fecha;

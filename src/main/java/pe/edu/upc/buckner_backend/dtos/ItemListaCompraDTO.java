@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -10,10 +12,10 @@ public class ItemListaCompraDTO {
 
     @NotNull(message = "La cantidad es obligatoria.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private Double cantidad;
+    private BigDecimal cantidad;
 
     @PositiveOrZero(message = "El precio unitario no puede ser negativo.")
-    private Double precioUnitario;
+    private BigDecimal precioUnitario;
 
     @NotBlank(message = "El estado es obligatorio.")
     private String estado;
@@ -36,19 +38,19 @@ public class ItemListaCompraDTO {
         this.idItem = idItem;
     }
 
-    public Double getCantidad() {
+    public BigDecimal getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(Double cantidad) {
+    public void setCantidad(BigDecimal cantidad) {
         this.cantidad = cantidad;
     }
 
-    public Double getPrecioUnitario() {
+    public BigDecimal getPrecioUnitario() {
         return precioUnitario;
     }
 
-    public void setPrecioUnitario(Double precioUnitario) {
+    public void setPrecioUnitario(BigDecimal precioUnitario) {
         this.precioUnitario = precioUnitario;
     }
 

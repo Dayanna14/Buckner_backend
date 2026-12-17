@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,9 @@ public class ProductoController {
 
     @PostMapping
     public ResponseEntity<ProductoDTO> registrar(@Valid @RequestBody ProductoDTO dto) {
+        if (pS.existeNombre(dto.getNombre(), null)) {
+            throw new BusinessException("Ya existe un producto con el nombre " + dto.getNombre() + ".");
+        }
         Producto producto = modelMapper.map(dto, Producto.class);
         pS.insert(producto);
         ProductoDTO responseDTO = modelMapper.map(producto, ProductoDTO.class);
@@ -60,6 +65,9 @@ public class ProductoController {
 
     @PutMapping
     public ResponseEntity<ProductoDTO> actualizar(@Valid @RequestBody ProductoDTO dto) {
+        if (pS.existeNombre(dto.getNombre(), dto.getIdProducto())) {
+            throw new BusinessException("Ya existe un producto con el nombre " + dto.getNombre() + ".");
+        }
         Producto existente = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con el id: " + dto.getIdProducto()));
 

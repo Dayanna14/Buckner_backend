@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Positive;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
@@ -16,6 +18,7 @@ public class MovimientoInventarioDTO {
     private String tipo;
 
     @NotNull(message = "El campo cantidad es obligatorio.")
+    @Positive(message = "La cantidad debe ser mayor a cero.")
     private BigDecimal cantidad;
 
     private LocalDateTime fecha;

@@ -57,6 +57,9 @@ public class PeriodoDelegadaController {
 
     @PostMapping
     public ResponseEntity<PeriodoDelegadaDTO> registrar(@Valid @RequestBody PeriodoDelegadaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         Users user = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria no existe."));
 
@@ -87,6 +90,9 @@ public class PeriodoDelegadaController {
 
     @PutMapping
     public ResponseEntity<PeriodoDelegadaDTO> actualizar(@Valid @RequestBody PeriodoDelegadaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         PeriodoDelegada existente = pS.listId(dto.getIdPeriodo())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un período con el id: " + dto.getIdPeriodo()));
 

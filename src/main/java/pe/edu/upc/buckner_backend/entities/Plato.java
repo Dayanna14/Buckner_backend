@@ -9,7 +9,7 @@ public class Plato {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idPlato;
 
-    @Column(name = "nombre", length = 100, nullable = false)
+    @Column(name = "nombre", length = 100, nullable = false, unique = true)
     private String nombre;
 
     @Column(name = "tipoProteina", length = 50, nullable = false)

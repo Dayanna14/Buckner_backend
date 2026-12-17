@@ -24,6 +24,9 @@ public class GrupoLimpiezaController {
 
     @PostMapping
     public ResponseEntity<GrupoLimpiezaDTO> registrar(@Valid @RequestBody GrupoLimpiezaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         GrupoLimpieza x = new GrupoLimpieza();
         x.setNombre(dto.getNombre());
         x.setFechaInicio(dto.getFechaInicio());
@@ -60,6 +63,9 @@ public class GrupoLimpiezaController {
 
     @PutMapping
     public ResponseEntity<GrupoLimpiezaDTO> actualizar(@Valid @RequestBody GrupoLimpiezaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         GrupoLimpieza existente = glS.listId(dto.getIdGrupo())
                 .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza con id " + dto.getIdGrupo() + " no existe."));
 

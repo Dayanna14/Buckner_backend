@@ -13,4 +13,6 @@ public interface IIngredientePlatoService {
     public Optional<IngredientePlato> listId(Long id);
     public void update(IngredientePlato ip);
     public List<IngredientePlato> listarPorPlato(Long idPlato);
+    public List<IngredientePlato> listarPorVersion(Long idVersion);
+    public boolean existeProductoEnVersion(Long idVersion, Long idProducto, Long idIngredienteExcluido);
 }

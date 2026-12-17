@@ -28,6 +28,9 @@ public class CargoInstitucionalController {
 
     @PostMapping
     public ResponseEntity<CargoInstitucionalDTO> registrar(@Valid @RequestBody CargoInstitucionalDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
@@ -67,6 +70,9 @@ public class CargoInstitucionalController {
 
     @PutMapping
     public ResponseEntity<CargoInstitucionalDTO> actualizar(@Valid @RequestBody CargoInstitucionalDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
         CargoInstitucional existente = ciS.listId(dto.getIdCargo())
                 .orElseThrow(() -> new ResourceNotFoundException("El cargo institucional con id " + dto.getIdCargo() + " no existe."));
 

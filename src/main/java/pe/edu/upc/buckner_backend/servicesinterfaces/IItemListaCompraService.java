@@ -13,4 +13,5 @@ public interface IItemListaCompraService {
     public Optional<ItemListaCompra> listId(Long id);
     public void update(ItemListaCompra item);
     public List<ItemListaCompra> listarPorLista(Long idLista);
+    public boolean existeProductoEnLista(Long idLista, Long idProducto, Long idItemExcluido);
 }

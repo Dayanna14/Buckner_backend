@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface IVersionRecetaRepository extends JpaRepository<VersionReceta, Long> {
     public List<VersionReceta> findByPlato_IdPlatoOrderByVersionDesc(Long idPlato);
+    public java.util.Optional<VersionReceta> findFirstByPlato_IdPlatoAndEstadoOrderByVersionDesc(Long idPlato, String estado);
 }

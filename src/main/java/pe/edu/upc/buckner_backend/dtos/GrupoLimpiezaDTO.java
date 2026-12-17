@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.PositiveOrZero;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
@@ -17,6 +19,7 @@ public class GrupoLimpiezaDTO {
 
     private LocalDate fechaFin;
 
+    @PositiveOrZero(message = "El esfuerzo no puede ser negativo.")
     private BigDecimal esfuerzoTotal;
 
     public Long getIdGrupo() {

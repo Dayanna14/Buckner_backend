@@ -52,4 +52,11 @@ public class PlatoServiceImplement implements IPlatoService {
     public List<Plato> listarActivos() {
         return plR.findByActivoTrue();
     }
+
+    @Override
+    public boolean existeNombre(String nombre, Long idExcluido) {
+        return idExcluido == null
+                ? plR.existsByNombreIgnoreCase(nombre)
+                : plR.existsByNombreIgnoreCaseAndIdPlatoNot(nombre, idExcluido);
+    }
 }

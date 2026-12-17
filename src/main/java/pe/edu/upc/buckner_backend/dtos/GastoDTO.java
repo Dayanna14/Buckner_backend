@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Positive;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -17,7 +19,7 @@ public class GastoDTO {
     private String concepto;
 
     @NotNull(message = "El campo monto es obligatorio.")
-    @PositiveOrZero(message = "El campo monto no puede ser negativo.")
+    @Positive(message = "El monto debe ser mayor a cero.")
     private BigDecimal monto;
 
     @NotNull(message = "La categoría de gasto (idCategoria) es obligatorio.")

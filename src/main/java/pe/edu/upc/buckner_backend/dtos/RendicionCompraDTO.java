@@ -30,6 +30,7 @@ public class RendicionCompraDTO {
 
     private LocalDateTime fechaRevision;
 
+    @PositiveOrZero(message = "El monto devuelto no puede ser negativo.")
     private BigDecimal montoDevuelto;
 
     private Long idDevolucionConfirmadaPor;

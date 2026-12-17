@@ -47,4 +47,11 @@ public class ProductoServiceImplement implements IProductoService {
     public List<Producto> obtenerPorCategoria(String categoria) {
         return pR.findByCategoriaIgnoreCase(categoria);
     }
+
+    @Override
+    public boolean existeNombre(String nombre, Long idExcluido) {
+        return idExcluido == null
+                ? pR.existsByNombreIgnoreCase(nombre)
+                : pR.existsByNombreIgnoreCaseAndIdProductoNot(nombre, idExcluido);
+    }
 }

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.PositiveOrZero;
+
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
@@ -13,9 +15,11 @@ public class InventarioDetalleDTO {
     @NotNull(message = "El producto (idProducto) es obligatorio.")
     private Long idProducto;
 
+    @PositiveOrZero(message = "La cantidad estimada no puede ser negativa.")
     private BigDecimal cantidadEstimada;
 
     @NotNull(message = "El campo cantidadContada es obligatorio.")
+    @PositiveOrZero(message = "La cantidad contada no puede ser negativa.")
     private BigDecimal cantidadContada;
 
     private BigDecimal diferencia;

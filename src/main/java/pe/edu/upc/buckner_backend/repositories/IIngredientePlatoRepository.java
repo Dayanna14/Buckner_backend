@@ -10,4 +10,7 @@ import java.util.List;
 public interface IIngredientePlatoRepository  extends JpaRepository<IngredientePlato, Long> {
     // Receta de un plato
     public List<IngredientePlato> findByPlato_IdPlato(Long idPlato);
+    public List<IngredientePlato> findByVersionReceta_IdVersion(Long idVersion);
+    public boolean existsByVersionReceta_IdVersionAndProducto_IdProducto(Long idVersion, Long idProducto);
+    public boolean existsByVersionReceta_IdVersionAndProducto_IdProductoAndIdIngredienteNot(Long idVersion, Long idProducto, Long idIngrediente);
 }

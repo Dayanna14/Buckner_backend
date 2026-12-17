@@ -46,4 +46,9 @@ public class VersionRecetaServiceImplement implements IVersionRecetaService {
     public List<VersionReceta> listarPorPlato(Long idPlato) {
         return rR.findByPlato_IdPlatoOrderByVersionDesc(idPlato);
     }
+
+    @Override
+    public Optional<VersionReceta> obtenerVigente(Long idPlato) {
+        return rR.findFirstByPlato_IdPlatoAndEstadoOrderByVersionDesc(idPlato, "VIGENTE");
+    }
 }

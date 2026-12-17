@@ -14,4 +14,5 @@ public interface IVersionRecetaService {
 
     // Métodos personalizados de RedBeca
     public List<VersionReceta> listarPorPlato(Long idPlato);
+    public Optional<VersionReceta> obtenerVigente(Long idPlato);
 }

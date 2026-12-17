@@ -1,5 +1,11 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IVersionRecetaService;
+
+import pe.edu.upc.buckner_backend.entities.VersionReceta;
+
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -21,12 +27,14 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/ingredientes-plato")
 public class IngredientePlatoController {
+    private final IVersionRecetaService vrS;
     private final IIngredientePlatoService ipS;
     private final IPlatoService plS;
     private final IProductoService pS;
     private final ModelMapper modelMapper;
 
-    public IngredientePlatoController(IIngredientePlatoService ipS, IPlatoService plS, IProductoService pS, ModelMapper modelMapper) {
+    public IngredientePlatoController(IIngredientePlatoService ipS, IPlatoService plS, IProductoService pS, ModelMapper modelMapper, IVersionRecetaService vrS) {
+        this.vrS = vrS;
         this.ipS = ipS;
         this.plS = plS;
         this.pS = pS;
@@ -44,6 +52,10 @@ public class IngredientePlatoController {
         ip.setCantidadPorPersona(dto.getCantidadPorPersona());
         ip.setPlato(plato);
         ip.setProducto(producto);
+        ip.setVersionReceta(resolverVersion(dto, plato));
+        if (ipS.existeProductoEnVersion(ip.getVersionReceta().getIdVersion(), producto.getIdProducto(), null)) {
+            throw new BusinessException("Ese producto ya está en esta versión de la receta.");
+        }
 
         ipS.insert(ip);
 
@@ -90,6 +102,10 @@ public class IngredientePlatoController {
         existente.setCantidadPorPersona(dto.getCantidadPorPersona());
         existente.setPlato(plato);
         existente.setProducto(producto);
+        existente.setVersionReceta(resolverVersion(dto, plato));
+        if (ipS.existeProductoEnVersion(existente.getVersionReceta().getIdVersion(), producto.getIdProducto(), existente.getIdIngrediente())) {
+            throw new BusinessException("Ese producto ya está en esta versión de la receta.");
+        }
 
         ipS.update(existente);
 
@@ -104,12 +120,42 @@ public class IngredientePlatoController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/version/{idVersion}")
+    public ResponseEntity<List<IngredientePlatoDTO>> listarPorVersion(@PathVariable Long idVersion) {
+        return ResponseEntity.ok(ipS.listarPorVersion(idVersion).stream().map(this::mapToDTO).toList());
+    }
+
+    // Usa la versión indicada o la VIGENTE del plato; si el plato aún no tiene versiones, crea la versión 1.
+    private VersionReceta resolverVersion(IngredientePlatoDTO dto, Plato plato) {
+        if (dto.getIdVersion() != null) {
+            VersionReceta v = vrS.listId(dto.getIdVersion())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
+            if (!v.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+            return v;
+        }
+        return vrS.obtenerVigente(plato.getIdPlato()).orElseGet(() -> {
+            VersionReceta nueva = new VersionReceta();
+            nueva.setPlato(plato);
+            nueva.setVersion(1);
+            nueva.setFechaInicio(java.time.LocalDate.now());
+            nueva.setEstado("VIGENTE");
+            vrS.insert(nueva);
+            return nueva;
+        });
+    }
+
     private IngredientePlatoDTO mapToDTO(IngredientePlato ip) {
         IngredientePlatoDTO dto = new IngredientePlatoDTO();
         dto.setIdIngrediente(ip.getIdIngrediente());
         dto.setCantidadPorPersona(ip.getCantidadPorPersona());
         dto.setIdPlato(ip.getPlato().getIdPlato());
         dto.setIdProducto(ip.getProducto().getIdProducto());
+        if (ip.getVersionReceta() != null) {
+            dto.setIdVersion(ip.getVersionReceta().getIdVersion());
+            dto.setNumeroVersion(ip.getVersionReceta().getVersion());
+        }
         dto.setNombreProducto(ip.getProducto().getNombre());
         dto.setUnidadProducto(ip.getProducto().getUnidad());
         return dto;

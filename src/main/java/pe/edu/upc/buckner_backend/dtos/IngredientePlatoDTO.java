@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -8,13 +10,17 @@ public class IngredientePlatoDTO {
 
     @NotNull(message = "La cantidad por persona es obligatoria.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private Double cantidadPorPersona;
+    private BigDecimal cantidadPorPersona;
 
     @NotNull(message = "El id del plato es obligatorio.")
     private Long idPlato;
 
     @NotNull(message = "El id del producto es obligatorio.")
     private Long idProducto;
+
+    // Opcional: si no se envía, se usa la versión VIGENTE del plato
+    private Long idVersion;
+    private Integer numeroVersion;
 
     // Campos informativos opcionales al listar
     private String nombreProducto;
@@ -28,11 +34,11 @@ public class IngredientePlatoDTO {
         this.idIngrediente = idIngrediente;
     }
 
-    public Double getCantidadPorPersona() {
+    public BigDecimal getCantidadPorPersona() {
         return cantidadPorPersona;
     }
 
-    public void setCantidadPorPersona(Double cantidadPorPersona) {
+    public void setCantidadPorPersona(BigDecimal cantidadPorPersona) {
         this.cantidadPorPersona = cantidadPorPersona;
     }
 
@@ -66,5 +72,21 @@ public class IngredientePlatoDTO {
 
     public void setUnidadProducto(String unidadProducto) {
         this.unidadProducto = unidadProducto;
+    }
+
+    public Long getIdVersion() {
+        return idVersion;
+    }
+
+    public void setIdVersion(Long idVersion) {
+        this.idVersion = idVersion;
+    }
+
+    public Integer getNumeroVersion() {
+        return numeroVersion;
+    }
+
+    public void setNumeroVersion(Integer numeroVersion) {
+        this.numeroVersion = numeroVersion;
     }
 }

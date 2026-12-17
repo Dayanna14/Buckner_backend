@@ -14,4 +14,5 @@ public interface IPlatoService {
     public void update(Plato pl);
     public List<Plato> obtenerPorProteina(String tipoProteina);
     public List<Plato> listarActivos();
+    public boolean existeNombre(String nombre, Long idExcluido);
 }

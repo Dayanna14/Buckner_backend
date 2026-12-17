@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -21,13 +23,13 @@ public class ComprobanteDTO {
 
     @NotNull(message = "El total es obligatorio.")
     @Positive(message = "El total debe ser mayor a cero.")
-    private Double total;
+    private BigDecimal total;
 
     @PositiveOrZero(message = "El monto recibido no puede ser negativo.")
-    private Double montoRecibido;
+    private BigDecimal montoRecibido;
 
     @PositiveOrZero(message = "El vuelto recibido no puede ser negativo.")
-    private Double vueltoRecibido;
+    private BigDecimal vueltoRecibido;
 
     private String fotoUrl;
 
@@ -78,27 +80,27 @@ public class ComprobanteDTO {
         this.numero = numero;
     }
 
-    public Double getTotal() {
+    public BigDecimal getTotal() {
         return total;
     }
 
-    public void setTotal(Double total) {
+    public void setTotal(BigDecimal total) {
         this.total = total;
     }
 
-    public Double getMontoRecibido() {
+    public BigDecimal getMontoRecibido() {
         return montoRecibido;
     }
 
-    public void setMontoRecibido(Double montoRecibido) {
+    public void setMontoRecibido(BigDecimal montoRecibido) {
         this.montoRecibido = montoRecibido;
     }
 
-    public Double getVueltoRecibido() {
+    public BigDecimal getVueltoRecibido() {
         return vueltoRecibido;
     }
 
-    public void setVueltoRecibido(Double vueltoRecibido) {
+    public void setVueltoRecibido(BigDecimal vueltoRecibido) {
         this.vueltoRecibido = vueltoRecibido;
     }
 
