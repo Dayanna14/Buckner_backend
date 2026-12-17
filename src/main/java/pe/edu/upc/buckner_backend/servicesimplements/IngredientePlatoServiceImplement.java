@@ -2,50 +2,48 @@ package pe.edu.upc.buckner_backend.servicesimplements;
 
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.IngredientePlato;
-import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.repositories.IIngredientePlatoRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IIngredientePlatoService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class IngredientePlatoServiceImplement implements IIngredientePlatoService {
-    private final IIngredientePlatoRepository repo;
 
-    public IngredientePlatoServiceImplement(IIngredientePlatoRepository repo) {
-        this.repo = repo;
+    private final IIngredientePlatoRepository ipR;
+
+    public IngredientePlatoServiceImplement(IIngredientePlatoRepository ipR) {
+        this.ipR = ipR;
+    }
+
+    @Override
+    public void insert(IngredientePlato ip) {
+        ipR.save(ip);
     }
 
     @Override
     public List<IngredientePlato> list() {
-        return repo.findAll();
+        return ipR.findAll();
     }
 
     @Override
-    public IngredientePlato listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("IngredientePlato no encontrado: " + id));
+    public void delete(Long id) {
+        ipR.deleteById(id);
     }
 
     @Override
-    public IngredientePlato insert(IngredientePlato ingredientePlato) {
-        return repo.save(ingredientePlato);
+    public Optional<IngredientePlato> listId(Long id) {
+        return ipR.findById(id);
     }
 
     @Override
-    public IngredientePlato update(IngredientePlato ingredientePlato) {
-        listId(ingredientePlato.getIdIngrediente());
-        return repo.save(ingredientePlato);
+    public void update(IngredientePlato ip) {
+        ipR.save(ip);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public List<IngredientePlato> recetaDePlato(int idPlato) {
-        return repo.findByPlatoIdPlato(idPlato);
+    public List<IngredientePlato> listarPorPlato(Long idPlato) {
+        return ipR.findByPlato_IdPlato(idPlato);
     }
 }

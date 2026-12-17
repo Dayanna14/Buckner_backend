@@ -141,7 +141,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.UNAUTHORIZED.value(),
-                "Tu cuenta está desactivada. Habla con la administración",
+                "Tu cuenta todavía no está activa. Habla con la asistenta",
                 request.getRequestURI()
         );
 

@@ -7,7 +7,6 @@ import pe.edu.upc.buckner_backend.entities.ListaCompra;
 import java.util.List;
 
 @Repository
-public interface IListaCompraRepository  extends JpaRepository<ListaCompra, Integer> {
-    // Listas de un tipo (MAKRO o SEMANAL), la más reciente primero
-    List<ListaCompra> findByTipoOrderByFechaDesc(String tipo);
+public interface IListaCompraRepository  extends JpaRepository<ListaCompra, Long> {
+    public List<ListaCompra> findByCerrada(Boolean cerrada);
 }

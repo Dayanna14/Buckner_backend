@@ -10,12 +10,6 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface IProductoRepository extends JpaRepository<Producto, Integer> {
-    // Para el escáner de código de barras
-    Optional<Producto> findByCodigoBarras(String codigoBarras);
-
-    // Productos que se acaban en menos de 7 días
-    @Query(value = "SELECT * FROM producto WHERE consumo_diario > 0 " +
-            "AND stock_estimado / consumo_diario < 7 ORDER BY stock_estimado / consumo_diario", nativeQuery = true)
-    List<Producto> porAcabarse();
+public interface IProductoRepository extends JpaRepository<Producto, Long> {
+    public List<Producto> findByCategoriaIgnoreCase(String categoria);
 }

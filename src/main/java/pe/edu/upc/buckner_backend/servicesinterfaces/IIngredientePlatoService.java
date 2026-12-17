@@ -3,15 +3,14 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.IngredientePlato;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IIngredientePlatoService {
     // CRUD
-    List<IngredientePlato> list();
-    IngredientePlato listId(int id);
-    IngredientePlato insert(IngredientePlato ingredientePlato);
-    IngredientePlato update(IngredientePlato ingredientePlato);
-    void delete(int id);
-
-    // Consultas propias
-    List<IngredientePlato> recetaDePlato(int idPlato);
+    public void insert(IngredientePlato ip);
+    public List<IngredientePlato> list();
+    public void delete(Long id);
+    public Optional<IngredientePlato> listId(Long id);
+    public void update(IngredientePlato ip);
+    public List<IngredientePlato> listarPorPlato(Long idPlato);
 }

@@ -4,16 +4,15 @@ import pe.edu.upc.buckner_backend.entities.PlatoMenu;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface IPlatoMenuService {
     // CRUD
-    List<PlatoMenu> list();
-    PlatoMenu listId(int id);
-    PlatoMenu insert(PlatoMenu platoMenu);
-    PlatoMenu update(PlatoMenu platoMenu);
-    void delete(int id);
-
-    // Consultas propias
-    List<PlatoMenu> listarPorMenu(int idMenu);
-    List<PlatoMenu> listarPorFecha(LocalDate fecha);
+    public void insert(PlatoMenu pm);
+    public List<PlatoMenu> list();
+    public void delete(Long id);
+    public Optional<PlatoMenu> listId(Long id);
+    public void update(PlatoMenu pm);
+    public List<PlatoMenu> listarPorMenu(Long idMenu);
+    public List<PlatoMenu> listarPorRangoFechas(LocalDate inicio, LocalDate fin);
 }

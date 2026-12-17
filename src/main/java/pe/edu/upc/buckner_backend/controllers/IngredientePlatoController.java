@@ -2,76 +2,116 @@ package pe.edu.upc.buckner_backend.controllers;
 
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.IngredientePlatoInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.IngredientePlatoListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.IngredientePlatoDTO;
 import pe.edu.upc.buckner_backend.entities.IngredientePlato;
+import pe.edu.upc.buckner_backend.entities.Plato;
+import pe.edu.upc.buckner_backend.entities.Producto;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IIngredientePlatoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
 
+import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
+
 
 @RestController
-@RequestMapping("/api/ingredientes")
+@RequestMapping("/api/ingredientes-plato")
 public class IngredientePlatoController {
-    private final IIngredientePlatoService service;
+    private final IIngredientePlatoService ipS;
+    private final IPlatoService plS;
+    private final IProductoService pS;
     private final ModelMapper modelMapper;
 
-    public IngredientePlatoController(IIngredientePlatoService service, ModelMapper modelMapper) {
-        this.service = service;
+    public IngredientePlatoController(IIngredientePlatoService ipS, IPlatoService plS, IProductoService pS, ModelMapper modelMapper) {
+        this.ipS = ipS;
+        this.plS = plS;
+        this.pS = pS;
         this.modelMapper = modelMapper;
     }
 
-    // ===== CRUD =====
+    @PostMapping
+    public ResponseEntity<IngredientePlatoDTO> registrar(@Valid @RequestBody IngredientePlatoDTO dto) {
+        Plato plato = plS.listId(dto.getIdPlato())
+                .orElseThrow(() -> new ResourceNotFoundException("El plato no existe!!."));
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("El producto no existe!!."));
+
+        IngredientePlato ip = new IngredientePlato();
+        ip.setCantidadPorPersona(dto.getCantidadPorPersona());
+        ip.setPlato(plato);
+        ip.setProducto(producto);
+
+        ipS.insert(ip);
+
+        IngredientePlatoDTO responseDTO = mapToDTO(ip);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(ip.getIdIngrediente())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
+    }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<IngredientePlatoListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, IngredientePlatoListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<IngredientePlatoDTO>> listar() {
+        List<IngredientePlatoDTO> lista = ipS.list()
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public IngredientePlatoListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), IngredientePlatoListDTO.class);
-    }
-
-    @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<IngredientePlatoListDTO> insertar(@Valid @RequestBody IngredientePlatoInsertDTO dto) {
-        IngredientePlato ingredientePlato = modelMapper.map(dto, IngredientePlato.class);
-        IngredientePlato guardado = service.insert(ingredientePlato);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, IngredientePlatoListDTO.class));
+    @GetMapping("/plato/{idPlato}")
+    public ResponseEntity<List<IngredientePlatoDTO>> listarPorPlato(@PathVariable Long idPlato) {
+        List<IngredientePlatoDTO> lista = ipS.listarPorPlato(idPlato)
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public IngredientePlatoListDTO modificar(@Valid @RequestBody IngredientePlatoInsertDTO dto) {
-        IngredientePlato ingredientePlato = modelMapper.map(dto, IngredientePlato.class);
-        return modelMapper.map(service.update(ingredientePlato), IngredientePlatoListDTO.class);
+    public ResponseEntity<IngredientePlatoDTO> actualizar(@Valid @RequestBody IngredientePlatoDTO dto) {
+        IngredientePlato existente = ipS.listId(dto.getIdIngrediente())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un ingrediente con el id: " + dto.getIdIngrediente()));
+
+        Plato plato = plS.listId(dto.getIdPlato())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un plato con el id: " + dto.getIdPlato()));
+
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un producto con el id: " + dto.getIdProducto()));
+
+        existente.setCantidadPorPersona(dto.getCantidadPorPersona());
+        existente.setPlato(plato);
+        existente.setProducto(producto);
+
+        ipS.update(existente);
+
+        return ResponseEntity.ok(mapToDTO(existente));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        IngredientePlato existente = ipS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("El ingrediente no existe!!."));
+        ipS.delete(existente.getIdIngrediente());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
-    @GetMapping("/plato/{idPlato}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<IngredientePlatoListDTO> recetaDePlato(@PathVariable int idPlato) {
-        return service.recetaDePlato(idPlato).stream()
-                .map(x -> modelMapper.map(x, IngredientePlatoListDTO.class))
-                .collect(Collectors.toList());
+    private IngredientePlatoDTO mapToDTO(IngredientePlato ip) {
+        IngredientePlatoDTO dto = new IngredientePlatoDTO();
+        dto.setIdIngrediente(ip.getIdIngrediente());
+        dto.setCantidadPorPersona(ip.getCantidadPorPersona());
+        dto.setIdPlato(ip.getPlato().getIdPlato());
+        dto.setIdProducto(ip.getProducto().getIdProducto());
+        dto.setNombreProducto(ip.getProducto().getNombre());
+        dto.setUnidadProducto(ip.getProducto().getUnidad());
+        return dto;
     }
 }

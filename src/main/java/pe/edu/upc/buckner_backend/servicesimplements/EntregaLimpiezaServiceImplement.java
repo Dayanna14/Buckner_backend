@@ -7,55 +7,58 @@ import pe.edu.upc.buckner_backend.repositories.IEntregaLimpiezaRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IEntregaLimpiezaService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class EntregaLimpiezaServiceImplement implements IEntregaLimpiezaService {
-    private final IEntregaLimpiezaRepository repo;
+    private final IEntregaLimpiezaRepository eR;
 
-    public EntregaLimpiezaServiceImplement(IEntregaLimpiezaRepository repo) {
-        this.repo = repo;
+    public EntregaLimpiezaServiceImplement(IEntregaLimpiezaRepository eR) {
+        this.eR = eR;
+    }
+
+    @Override
+    public void insert(EntregaLimpieza entrega) {
+        eR.save(entrega);
     }
 
     @Override
     public List<EntregaLimpieza> list() {
-        return repo.findAll();
+        return eR.findAll();
     }
 
     @Override
-    public EntregaLimpieza listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("EntregaLimpieza no encontrado: " + id));
+    public void delete(Long id) {
+        eR.deleteById(id);
     }
 
     @Override
-    public EntregaLimpieza insert(EntregaLimpieza entregaLimpieza) {
-        return repo.save(entregaLimpieza);
+    public Optional<EntregaLimpieza> listId(Long id) {
+        return eR.findById(id);
     }
 
     @Override
-    public EntregaLimpieza update(EntregaLimpieza entregaLimpieza) {
-        listId(entregaLimpieza.getIdEntrega());
-        return repo.save(entregaLimpieza);
+    public void update(EntregaLimpieza entrega) {
+        eR.save(entrega);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<EntregaLimpieza> listarPorTurno(Long idTurno) {
+        return eR.findByTurno_IdTurnoOrderByFechaEntregaDesc(idTurno);
     }
 
     @Override
-    public List<EntregaLimpieza> porRevisar(Long idReceptora) {
-        return repo.findByReceptoraIdAndEstado(idReceptora, "PENDIENTE");
+    public List<EntregaLimpieza> listarPorEstadoRevision(String estadoRevision) {
+        return eR.findByEstadoRevisionIgnoreCaseOrderByFechaEntregaAsc(estadoRevision);
     }
 
     @Override
-    public List<EntregaLimpieza> historialDeTurno(int idTurno) {
-        return repo.findByTurnoIdTurnoOrderByIntento(idTurno);
+    public List<EntregaLimpieza> listarPorUsuario(Long idUsuario) {
+        return eR.findByTurno_User_IdOrderByFechaEntregaDesc(idUsuario);
     }
 
     @Override
-    public List< Object[]> desacuerdos() {
-        return repo.desacuerdos();
+    public List<Object[]> contarEntregasPorZona() {
+        return eR.contarEntregasPorZona();
     }
 }

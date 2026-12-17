@@ -7,7 +7,8 @@ import pe.edu.upc.buckner_backend.entities.Zona;
 import java.util.List;
 
 @Repository
-public interface IZonaRepository extends JpaRepository<Zona, Integer> {
-    // Zonas activas en orden (para la rotación y la pantalla de roles)
-    List<Zona> findByActivaTrueOrderByOrden();
+public interface IZonaRepository extends JpaRepository<Zona, Long> {
+    public List<Zona> findByActivaTrueOrderByNombreAsc();
+    public List<Zona> findByFrecuenciaIgnoreCase(String frecuencia);
+    public boolean existsByNombreIgnoreCase(String nombre);
 }

@@ -8,55 +8,63 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class TurnoServiceImplement implements ITurnoService {
-    private final ITurnoRepository repo;
+    private final ITurnoRepository tR;
 
-    public TurnoServiceImplement(ITurnoRepository repo) {
-        this.repo = repo;
+    public TurnoServiceImplement(ITurnoRepository tR) {
+        this.tR = tR;
+    }
+
+    @Override
+    public void insert(Turno turno) {
+        tR.save(turno);
     }
 
     @Override
     public List<Turno> list() {
-        return repo.findAll();
+        return tR.findAll();
     }
 
     @Override
-    public Turno listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado: " + id));
+    public void delete(Long id) {
+        tR.deleteById(id);
     }
 
     @Override
-    public Turno insert(Turno turno) {
-        return repo.save(turno);
+    public Optional<Turno> listId(Long id) {
+        return tR.findById(id);
     }
 
     @Override
-    public Turno update(Turno turno) {
-        listId(turno.getIdTurno());
-        return repo.save(turno);
+    public void update(Turno turno) {
+        tR.save(turno);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<Turno> listarPorUsuario(Long idUsuario) {
+        return tR.findByUser_IdOrderByFechaProgramadaDesc(idUsuario);
     }
 
     @Override
-    public List<Turno> misTurnos(Long idUsuario, LocalDate hoy) {
-        return repo.findByUsuarioIdAndFechaFinGreaterThanEqualOrderByFechaInicio(idUsuario, hoy);
+    public List<Turno> listarPorActividad(String tipoActividad) {
+        return tR.findByTipoActividadIgnoreCaseOrderByFechaProgramadaDesc(tipoActividad);
     }
 
     @Override
-    public List<Turno> turnosDelDia(LocalDate fecha) {
-        return repo.turnosDelDia(fecha);
+    public List<Turno> listarPorEstado(String estado) {
+        return tR.findByEstadoIgnoreCaseOrderByFechaProgramadaAsc(estado);
     }
 
     @Override
-    public List<Turno> listarPorTipoYRango(String tipo, LocalDate inicio, LocalDate fin) {
-        return repo.findByTipoAndFechaInicioBetween(tipo, inicio, fin);
+    public List<Turno> listarPorRangoFechas(LocalDate inicio, LocalDate fin) {
+        return tR.findByFechaProgramadaBetweenOrderByFechaProgramadaAsc(inicio, fin);
+    }
+
+    @Override
+    public List<Object[]> contarTurnosPorUsuaria() {
+        return tR.contarTurnosPorUsuaria();
     }
 }

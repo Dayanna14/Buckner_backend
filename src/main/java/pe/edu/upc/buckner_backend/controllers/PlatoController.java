@@ -6,72 +6,93 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.PlatoInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.PlatoListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.PlatoDTO;
 import pe.edu.upc.buckner_backend.entities.Plato;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/platos")
 public class PlatoController {
-    private final IPlatoService service;
     private final ModelMapper modelMapper;
+    private final IPlatoService plS;
 
-    public PlatoController(IPlatoService service, ModelMapper modelMapper) {
-        this.service = service;
+    public PlatoController(ModelMapper modelMapper, IPlatoService plS) {
         this.modelMapper = modelMapper;
+        this.plS = plS;
     }
 
-    // ===== CRUD =====
-
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<PlatoListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, PlatoListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<PlatoDTO>> listar() {
+        List<PlatoDTO> lista = plS.list()
+                .stream()
+                .map(pl -> modelMapper.map(pl, PlatoDTO.class))
+                .toList();
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/activos")
+    public ResponseEntity<List<PlatoDTO>> listarActivos() {
+        List<PlatoDTO> lista = plS.listarActivos()
+                .stream()
+                .map(pl -> modelMapper.map(pl, PlatoDTO.class))
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public PlatoListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), PlatoListDTO.class);
+    public ResponseEntity<PlatoDTO> buscarId(@PathVariable Long id) {
+        Plato plato = plS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el plato con el id: " + id));
+        return ResponseEntity.ok(modelMapper.map(plato, PlatoDTO.class));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<PlatoListDTO> insertar(@Valid @RequestBody PlatoInsertDTO dto) {
+    public ResponseEntity<PlatoDTO> registrar(@Valid @RequestBody PlatoDTO dto) {
         Plato plato = modelMapper.map(dto, Plato.class);
-        Plato guardado = service.insert(plato);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, PlatoListDTO.class));
+        plS.insert(plato);
+        PlatoDTO responseDTO = modelMapper.map(plato, PlatoDTO.class);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(plato.getIdPlato())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public PlatoListDTO modificar(@Valid @RequestBody PlatoInsertDTO dto) {
+    public ResponseEntity<PlatoDTO> actualizar(@Valid @RequestBody PlatoDTO dto) {
+        Plato existente = plS.listId(dto.getIdPlato())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el plato con el id: " + dto.getIdPlato()));
+
         Plato plato = modelMapper.map(dto, Plato.class);
-        return modelMapper.map(service.update(plato), PlatoListDTO.class);
+        plato.setIdPlato(existente.getIdPlato());
+        plS.update(plato);
+
+        return ResponseEntity.ok(modelMapper.map(plato, PlatoDTO.class));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        Plato existente = plS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el plato con el id: " + id));
+        plS.delete(existente.getIdPlato());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
-    @GetMapping("/proteina/{tipoProteina}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<PlatoListDTO> listarPorProteina(@PathVariable String tipoProteina) {
-        return service.listarPorProteina(tipoProteina).stream()
-                .map(x -> modelMapper.map(x, PlatoListDTO.class))
-                .collect(Collectors.toList());
+    @GetMapping("/proteina")
+    public ResponseEntity<List<PlatoDTO>> obtenerPorProteina(@RequestParam String tipoProteina) {
+        List<PlatoDTO> lista = plS.obtenerPorProteina(tipoProteina)
+                .stream()
+                .map(pl -> modelMapper.map(pl, PlatoDTO.class))
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 }

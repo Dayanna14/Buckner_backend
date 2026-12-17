@@ -8,9 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Repository
-public interface IPlatoMenuRepository extends JpaRepository<PlatoMenu, Integer> {
-    List<PlatoMenu> findByMenuIdMenuOrderByFecha(int idMenu);
-
-    // Plato de un día (para "Hoy en la casa")
-    List<PlatoMenu> findByFecha(LocalDate fecha);
+public interface IPlatoMenuRepository extends JpaRepository<PlatoMenu, Long> {
+    public List<PlatoMenu> findByMenu_IdMenu(Long idMenu);
+    public List<PlatoMenu> findByFechaBetween(LocalDate inicio, LocalDate fin);
 }

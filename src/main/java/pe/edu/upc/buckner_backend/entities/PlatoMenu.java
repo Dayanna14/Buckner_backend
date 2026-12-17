@@ -9,48 +9,39 @@ import java.time.LocalDate;
 public class PlatoMenu {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_plato_menu")
-    private int idPlatoMenu;
+    private Long idPlatoMenu;
+
+    @Column(name = "fecha", nullable = false)
+    private LocalDate fecha;
+
+    @Column(name = "cambiado_por_delegada", nullable = false)
+    private Boolean cambiadoPorDelegada;
 
     @ManyToOne
     @JoinColumn(name = "id_menu", nullable = false)
     private MenuMensual menu;
 
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
-
     @ManyToOne
     @JoinColumn(name = "id_plato", nullable = false)
     private Plato plato;
 
-    @Column(name = "cambiado_por_delegada", nullable = false)
-    private Boolean cambiadoPorDelegada;
-
     public PlatoMenu() {
     }
 
-    public PlatoMenu(int idPlatoMenu, MenuMensual menu, LocalDate fecha, Plato plato, Boolean cambiadoPorDelegada) {
+    public PlatoMenu(Long idPlatoMenu, LocalDate fecha, Boolean cambiadoPorDelegada, MenuMensual menu, Plato plato) {
         this.idPlatoMenu = idPlatoMenu;
-        this.menu = menu;
         this.fecha = fecha;
-        this.plato = plato;
         this.cambiadoPorDelegada = cambiadoPorDelegada;
+        this.menu = menu;
+        this.plato = plato;
     }
 
-    public int getIdPlatoMenu() {
+    public Long getIdPlatoMenu() {
         return idPlatoMenu;
     }
 
-    public void setIdPlatoMenu(int idPlatoMenu) {
+    public void setIdPlatoMenu(Long idPlatoMenu) {
         this.idPlatoMenu = idPlatoMenu;
-    }
-
-    public MenuMensual getMenu() {
-        return menu;
-    }
-
-    public void setMenu(MenuMensual menu) {
-        this.menu = menu;
     }
 
     public LocalDate getFecha() {
@@ -61,19 +52,27 @@ public class PlatoMenu {
         this.fecha = fecha;
     }
 
-    public Plato getPlato() {
-        return plato;
-    }
-
-    public void setPlato(Plato plato) {
-        this.plato = plato;
-    }
-
     public Boolean getCambiadoPorDelegada() {
         return cambiadoPorDelegada;
     }
 
     public void setCambiadoPorDelegada(Boolean cambiadoPorDelegada) {
         this.cambiadoPorDelegada = cambiadoPorDelegada;
+    }
+
+    public MenuMensual getMenu() {
+        return menu;
+    }
+
+    public void setMenu(MenuMensual menu) {
+        this.menu = menu;
+    }
+
+    public Plato getPlato() {
+        return plato;
+    }
+
+    public void setPlato(Plato plato) {
+        this.plato = plato;
     }
 }

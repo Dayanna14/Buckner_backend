@@ -4,15 +4,14 @@ import pe.edu.upc.buckner_backend.entities.MenuMensual;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface IMenuMensualService {
     // CRUD
-    List<MenuMensual> list();
-    MenuMensual listId(int id);
-    MenuMensual insert(MenuMensual menuMensual);
-    MenuMensual update(MenuMensual menuMensual);
-    void delete(int id);
-
-    // Consultas propias
-    MenuMensual buscarPorMes(LocalDate mes);
+    public void insert(MenuMensual menu);
+    public List<MenuMensual> list();
+    public void delete(Long id);
+    public Optional<MenuMensual> listId(Long id);
+    public void update(MenuMensual menu);
+    public List<MenuMensual> obtenerPorMes(String mes);
 }

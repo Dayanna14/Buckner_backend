@@ -9,36 +9,43 @@ import java.math.BigDecimal;
 public class IngredientePlato {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_ingrediente")
-    private int idIngrediente;
+    private Long idIngrediente;
+
+    @Column(name = "cantidadPorPersona", nullable = false)
+    private Double cantidadPorPersona;
 
     @ManyToOne
-    @JoinColumn(name = "id_plato", nullable = false)
+    @JoinColumn(name = "idPlato", nullable = false)
     private Plato plato;
 
     @ManyToOne
-    @JoinColumn(name = "id_producto", nullable = false)
+    @JoinColumn(name = "idProducto", nullable = false)
     private Producto producto;
-
-    @Column(name = "cantidad_por_persona", nullable = false, precision = 10, scale = 3)
-    private BigDecimal cantidadPorPersona;
 
     public IngredientePlato() {
     }
 
-    public IngredientePlato(int idIngrediente, Plato plato, Producto producto, BigDecimal cantidadPorPersona) {
+    public IngredientePlato(Long idIngrediente, Double cantidadPorPersona, Plato plato, Producto producto) {
         this.idIngrediente = idIngrediente;
+        this.cantidadPorPersona = cantidadPorPersona;
         this.plato = plato;
         this.producto = producto;
-        this.cantidadPorPersona = cantidadPorPersona;
     }
 
-    public int getIdIngrediente() {
+    public Long getIdIngrediente() {
         return idIngrediente;
     }
 
-    public void setIdIngrediente(int idIngrediente) {
+    public void setIdIngrediente(Long idIngrediente) {
         this.idIngrediente = idIngrediente;
+    }
+
+    public Double getCantidadPorPersona() {
+        return cantidadPorPersona;
+    }
+
+    public void setCantidadPorPersona(Double cantidadPorPersona) {
+        this.cantidadPorPersona = cantidadPorPersona;
     }
 
     public Plato getPlato() {
@@ -55,13 +62,5 @@ public class IngredientePlato {
 
     public void setProducto(Producto producto) {
         this.producto = producto;
-    }
-
-    public BigDecimal getCantidadPorPersona() {
-        return cantidadPorPersona;
-    }
-
-    public void setCantidadPorPersona(BigDecimal cantidadPorPersona) {
-        this.cantidadPorPersona = cantidadPorPersona;
     }
 }

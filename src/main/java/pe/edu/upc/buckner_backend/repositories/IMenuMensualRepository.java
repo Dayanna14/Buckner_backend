@@ -5,10 +5,10 @@ import org.springframework.stereotype.Repository;
 import pe.edu.upc.buckner_backend.entities.MenuMensual;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface IMenuMensualRepository  extends JpaRepository<MenuMensual, Integer> {
-    // El menú de un mes (mes = primer día, ej. 2027-01-01)
-    Optional<MenuMensual> findByMes(LocalDate mes);
+public interface IMenuMensualRepository  extends JpaRepository<MenuMensual, Long> {
+    public List<MenuMensual> findByMesIgnoreCase(String mes);
 }

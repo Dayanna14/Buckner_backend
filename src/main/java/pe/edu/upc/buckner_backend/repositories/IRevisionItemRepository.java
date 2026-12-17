@@ -7,6 +7,7 @@ import pe.edu.upc.buckner_backend.entities.RevisionItem;
 import java.util.List;
 
 @Repository
-public interface IRevisionItemRepository extends JpaRepository<RevisionItem, Integer> {
-    List<RevisionItem> findByEntregaIdEntrega(int idEntrega);
+public interface IRevisionItemRepository extends JpaRepository<RevisionItem, Long> {
+    public List<RevisionItem> findByEntrega_IdEntrega(Long idEntrega);
+    public List<RevisionItem> findByEntrega_IdEntregaAndCumplidoFalse(Long idEntrega);
 }

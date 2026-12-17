@@ -7,25 +7,24 @@ import jakarta.persistence.*;
 public class Plato {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_plato")
-    private int idPlato;
+    private Long idPlato;
 
-    @Column(name = "nombre", nullable = false, unique = true, length = 80)
+    @Column(name = "nombre", length = 100, nullable = false)
     private String nombre;
 
-    @Column(name = "tipo_proteina", nullable = false, length = 20)
+    @Column(name = "tipoProteina", length = 50, nullable = false)
     private String tipoProteina;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
-    @Column(name = "sugerido_por_ia", nullable = false)
+    @Column(name = "sugeridoPorIa", nullable = false)
     private Boolean sugeridoPorIa;
 
     public Plato() {
     }
 
-    public Plato(int idPlato, String nombre, String tipoProteina, Boolean activo, Boolean sugeridoPorIa) {
+    public Plato(Long idPlato, String nombre, String tipoProteina, Boolean activo, Boolean sugeridoPorIa) {
         this.idPlato = idPlato;
         this.nombre = nombre;
         this.tipoProteina = tipoProteina;
@@ -33,11 +32,11 @@ public class Plato {
         this.sugeridoPorIa = sugeridoPorIa;
     }
 
-    public int getIdPlato() {
+    public Long getIdPlato() {
         return idPlato;
     }
 
-    public void setIdPlato(int idPlato) {
+    public void setIdPlato(Long idPlato) {
         this.idPlato = idPlato;
     }
 

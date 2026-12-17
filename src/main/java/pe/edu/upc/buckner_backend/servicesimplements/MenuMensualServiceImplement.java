@@ -9,47 +9,44 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuMensualService;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class MenuMensualServiceImplement implements IMenuMensualService {
-    private final IMenuMensualRepository repo;
+    private final IMenuMensualRepository mmR;
 
-    public MenuMensualServiceImplement(IMenuMensualRepository repo) {
-        this.repo = repo;
+    public MenuMensualServiceImplement(IMenuMensualRepository mmR) {
+        this.mmR = mmR;
+    }
+
+    @Override
+    public void insert(MenuMensual menu) {
+        mmR.save(menu);
     }
 
     @Override
     public List<MenuMensual> list() {
-        return repo.findAll();
+        return mmR.findAll();
     }
 
     @Override
-    public MenuMensual listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("MenuMensual no encontrado: " + id));
+    public void delete(Long id) {
+        mmR.deleteById(id);
     }
 
     @Override
-    public MenuMensual insert(MenuMensual menuMensual) {
-        return repo.save(menuMensual);
+    public Optional<MenuMensual> listId(Long id) {
+        return mmR.findById(id);
     }
 
     @Override
-    public MenuMensual update(MenuMensual menuMensual) {
-        listId(menuMensual.getIdMenu());
-        return repo.save(menuMensual);
+    public void update(MenuMensual menu) {
+        mmR.save(menu);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public MenuMensual buscarPorMes(LocalDate mes) {
-        return repo.findByMes(mes)
-                .orElseThrow(() -> new ResourceNotFoundException("No hay menú para el mes " + mes));
+    public List<MenuMensual> obtenerPorMes(String mes) {
+        return mmR.findByMesIgnoreCase(mes);
     }
 }
 

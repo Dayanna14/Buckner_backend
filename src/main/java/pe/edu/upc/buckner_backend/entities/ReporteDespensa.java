@@ -9,8 +9,13 @@ import java.time.LocalDate;
 public class ReporteDespensa {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_reporte")
-    private int idReporte;
+    private Long idReporte;
+
+    @Column(name = "fecha", nullable = false)
+    private LocalDate fecha;
+
+    @Column(name = "tipo", length = 30, nullable = false)
+    private String tipo; // Ej: "AGOTADO", "POR_AGOTARSE", "REPOSICION", "DAÑADO"
 
     @ManyToOne
     @JoinColumn(name = "id_producto", nullable = false)
@@ -20,29 +25,39 @@ public class ReporteDespensa {
     @JoinColumn(name = "id_usuario", nullable = false)
     private Users usuario;
 
-    @Column(name = "tipo", nullable = false, length = 15)
-    private String tipo;
-
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
-
     public ReporteDespensa() {
     }
 
-    public ReporteDespensa(int idReporte, Producto producto, Users usuario, String tipo, LocalDate fecha) {
+    public ReporteDespensa(Long idReporte, LocalDate fecha, String tipo, Producto producto, Users usuario) {
         this.idReporte = idReporte;
+        this.fecha = fecha;
+        this.tipo = tipo;
         this.producto = producto;
         this.usuario = usuario;
-        this.tipo = tipo;
-        this.fecha = fecha;
     }
 
-    public int getIdReporte() {
+    public Long getIdReporte() {
         return idReporte;
     }
 
-    public void setIdReporte(int idReporte) {
+    public void setIdReporte(Long idReporte) {
         this.idReporte = idReporte;
+    }
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
     }
 
     public Producto getProducto() {
@@ -59,21 +74,5 @@ public class ReporteDespensa {
 
     public void setUsuario(Users usuario) {
         this.usuario = usuario;
-    }
-
-    public String getTipo() {
-        return tipo;
-    }
-
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
-    }
-
-    public LocalDate getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
     }
 }

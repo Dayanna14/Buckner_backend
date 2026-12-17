@@ -7,7 +7,7 @@ import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
 import java.util.List;
 
 @Repository
-public interface IItemRevisionZonaRepository extends JpaRepository<ItemRevisionZona, Integer> {
-    // Checklist de una zona
-    List<ItemRevisionZona> findByZonaIdZonaOrderByOrden(int idZona);
+public interface IItemRevisionZonaRepository extends JpaRepository<ItemRevisionZona, Long> {
+    public List<ItemRevisionZona> findByZona_IdZonaAndActivoTrue(Long idZona);
+    public List<ItemRevisionZona> findByZona_IdZona(Long idZona);
 }

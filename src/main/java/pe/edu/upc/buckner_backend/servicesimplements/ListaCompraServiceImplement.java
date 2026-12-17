@@ -8,45 +8,43 @@ import pe.edu.upc.buckner_backend.repositories.IListaCompraRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IListaCompraService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ListaCompraServiceImplement implements IListaCompraService {
-    private final IListaCompraRepository repo;
+    private final IListaCompraRepository lcR;
 
-    public ListaCompraServiceImplement(IListaCompraRepository repo) {
-        this.repo = repo;
+    public ListaCompraServiceImplement(IListaCompraRepository lcR) {
+        this.lcR = lcR;
+    }
+
+    @Override
+    public void insert(ListaCompra lc) {
+        lcR.save(lc);
     }
 
     @Override
     public List<ListaCompra> list() {
-        return repo.findAll();
+        return lcR.findAll();
     }
 
     @Override
-    public ListaCompra listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ListaCompra no encontrado: " + id));
+    public void delete(Long id) {
+        lcR.deleteById(id);
     }
 
     @Override
-    public ListaCompra insert(ListaCompra listaCompra) {
-        return repo.save(listaCompra);
+    public Optional<ListaCompra> listId(Long id) {
+        return lcR.findById(id);
     }
 
     @Override
-    public ListaCompra update(ListaCompra listaCompra) {
-        listId(listaCompra.getIdLista());
-        return repo.save(listaCompra);
+    public void update(ListaCompra lc) {
+        lcR.save(lc);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public List<ListaCompra> listarPorTipo(String tipo) {
-        return repo.findByTipoOrderByFechaDesc(tipo);
+    public List<ListaCompra> listarPorEstado(Boolean cerrada) {
+        return lcR.findByCerrada(cerrada);
     }
 }

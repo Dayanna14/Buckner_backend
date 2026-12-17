@@ -9,45 +9,44 @@ import java.math.BigDecimal;
 public class Producto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_producto")
-    private int idProducto;
+    private Long idProducto;
 
-    @Column(name = "nombre", nullable = false, unique = true, length = 60)
+    @Column(name = "nombre", length = 100, nullable = false)
     private String nombre;
 
-    @Column(name = "categoria", nullable = false, length = 30)
+    @Column(name = "categoria", length = 50, nullable = false)
     private String categoria;
 
-    @Column(name = "unidad", nullable = false, length = 10)
+    @Column(name = "unidad", length = 20, nullable = false)
     private String unidad;
 
-    @Column(name = "codigo_barras", length = 20)
+    @Column(name = "stockEstimado", nullable = false)
+    private Double stockEstimado;
+
+    @Column(name = "consumoDiario")
+    private Double consumoDiario;
+
+    @Column(name = "codigoBarras", length = 50)
     private String codigoBarras;
-
-    @Column(name = "stock_estimado", precision = 10, scale = 3)
-    private BigDecimal stockEstimado;
-
-    @Column(name = "consumo_diario", precision = 10, scale = 3)
-    private BigDecimal consumoDiario;
 
     public Producto() {
     }
 
-    public Producto(int idProducto, String nombre, String categoria, String unidad, String codigoBarras, BigDecimal stockEstimado, BigDecimal consumoDiario) {
+    public Producto(Long idProducto, String nombre, String categoria, String unidad, Double stockEstimado, Double consumoDiario, String codigoBarras) {
         this.idProducto = idProducto;
         this.nombre = nombre;
         this.categoria = categoria;
         this.unidad = unidad;
-        this.codigoBarras = codigoBarras;
         this.stockEstimado = stockEstimado;
         this.consumoDiario = consumoDiario;
+        this.codigoBarras = codigoBarras;
     }
 
-    public int getIdProducto() {
+    public Long getIdProducto() {
         return idProducto;
     }
 
-    public void setIdProducto(int idProducto) {
+    public void setIdProducto(Long idProducto) {
         this.idProducto = idProducto;
     }
 
@@ -75,27 +74,27 @@ public class Producto {
         this.unidad = unidad;
     }
 
+    public Double getStockEstimado() {
+        return stockEstimado;
+    }
+
+    public void setStockEstimado(Double stockEstimado) {
+        this.stockEstimado = stockEstimado;
+    }
+
+    public Double getConsumoDiario() {
+        return consumoDiario;
+    }
+
+    public void setConsumoDiario(Double consumoDiario) {
+        this.consumoDiario = consumoDiario;
+    }
+
     public String getCodigoBarras() {
         return codigoBarras;
     }
 
     public void setCodigoBarras(String codigoBarras) {
         this.codigoBarras = codigoBarras;
-    }
-
-    public BigDecimal getStockEstimado() {
-        return stockEstimado;
-    }
-
-    public void setStockEstimado(BigDecimal stockEstimado) {
-        this.stockEstimado = stockEstimado;
-    }
-
-    public BigDecimal getConsumoDiario() {
-        return consumoDiario;
-    }
-
-    public void setConsumoDiario(BigDecimal consumoDiario) {
-        this.consumoDiario = consumoDiario;
     }
 }
