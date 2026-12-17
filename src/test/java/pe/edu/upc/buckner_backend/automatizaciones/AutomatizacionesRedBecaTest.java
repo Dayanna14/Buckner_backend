@@ -122,13 +122,12 @@ class AutomatizacionesRedBecaTest {
     // ==================== Turnos semanales (HU-068) ====================
 
     @Test
-    @DisplayName("CA-HU068-02: el turno de basura pasa a la siguiente beneficiaria")
+    @DisplayName("CA-HU068-02: el turno de basura sigue el orden de diciembre")
     void basuraContinuaConLaSiguiente() {
         participan("BASURA", List.of(luna, sofia, cami));
         when(tS.listarPorRangoFechas(LocalDate.parse("2027-01-04"), LocalDate.parse("2027-01-10"))).thenReturn(List.of());
-        Turno anterior = turno(sofia, null);
-        anterior.setTipoActividad("BASURA");
-        when(tS.listarPorRangoFechas(LocalDate.parse("2026-12-28"), LocalDate.parse("2027-01-03"))).thenReturn(List.of(anterior));
+        // Diciembre: Camila, Luna, Sofía (no es el orden de ingreso) -> en enero le toca otra vez a Camila
+        when(tS.list()).thenReturn(List.of(basura(cami, "2026-12-13"), basura(luna, "2026-12-20"), basura(sofia, "2027-01-03")));
 
         auto.generarRotacionSemanal("BASURA", LocalDate.parse("2027-01-06"));   // un miércoles: se usa su lunes
 
@@ -145,6 +144,7 @@ class AutomatizacionesRedBecaTest {
         cami.setFechaEgreso(LocalDate.parse("2027-01-05"));
         participan("BASURA", List.of(luna, sofia, cami));
         when(tS.listarPorRangoFechas(any(), any())).thenReturn(List.of());
+        when(tS.list()).thenReturn(List.of(basura(luna, "2026-12-27"), basura(sofia, "2026-12-13"), basura(cami, "2026-12-20")));
 
         auto.generarRotacionSemanal("BASURA", LocalDate.parse("2027-01-04"));
 
@@ -243,6 +243,44 @@ class AutomatizacionesRedBecaTest {
         t.setGrupoLimpieza(g);
         t.setFechaProgramada(LocalDate.parse("2027-01-31"));
         return t;
+    }
+
+    private Turno basura(Users u, String domingo) {
+        Turno t = turno(u, null);
+        t.setTipoActividad("BASURA");
+        t.setFechaProgramada(LocalDate.parse(domingo));
+        return t;
+    }
+
+    @Test
+    @DisplayName("Sin turnos anteriores no se inventa el orden de basura")
+    void basuraSinHistorial() {
+        participan("BASURA", List.of(luna, sofia, cami));
+        when(tS.listarPorRangoFechas(any(), any())).thenReturn(List.of());
+        when(tS.list()).thenReturn(List.of());
+
+        List<String> r = auto.generarRotacionSemanal("BASURA", LocalDate.parse("2027-01-04"));
+
+        verify(tS, never()).insert(any());
+        assertTrue(r.get(0).contains("no hay turnos anteriores"));
+    }
+
+    @Test
+    @DisplayName("El menú aprobado se publica 2 días antes de su semana, no antes")
+    void publicaMenuDosDiasAntes() {
+        ReflectionTestUtils.setField(auto, "diasAntesPublicacion", 2);
+        MenuSemanal enDosDias = new MenuSemanal();
+        enDosDias.setEstado("APROBADO");
+        enDosDias.setFechaInicio(LocalDate.now(AutomatizacionesRedBeca.LIMA).plusDays(2));
+        MenuSemanal enTresDias = new MenuSemanal();
+        enTresDias.setEstado("APROBADO");
+        enTresDias.setFechaInicio(LocalDate.now(AutomatizacionesRedBeca.LIMA).plusDays(3));
+        when(msS.listarPorEstado("APROBADO")).thenReturn(List.of(enDosDias, enTresDias));
+
+        auto.publicarMenusAprobados();
+
+        assertEquals("PUBLICADO", enDosDias.getEstado());
+        assertEquals("APROBADO", enTresDias.getEstado());
     }
 
     private EntregaLimpieza entrega(Long id, String estado, LocalDateTime fechaEntrega) {
