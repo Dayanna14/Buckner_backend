@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.Positive;
 
 import jakarta.validation.constraints.NotBlank;
@@ -18,7 +20,7 @@ public class MovimientoInventarioDTO {
 
     @NotNull(message = "El campo cantidad es obligatorio.")
     @Positive(message = "La cantidad debe ser mayor a cero.")
-    private Double cantidad;
+    private BigDecimal cantidad;
 
     private LocalDateTime fecha;
 
@@ -53,11 +55,11 @@ public class MovimientoInventarioDTO {
         this.tipo = tipo;
     }
 
-    public Double getCantidad() {
+    public BigDecimal getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(Double cantidad) {
+    public void setCantidad(BigDecimal cantidad) {
         this.cantidad = cantidad;
     }
 

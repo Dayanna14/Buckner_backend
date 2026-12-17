@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 
 
@@ -19,14 +21,14 @@ public class InventarioDetalle {
     @JoinColumn(name = "id_producto", nullable = false)
     private Producto producto;
 
-    @Column(name = "cantidad_estimada", nullable = true)
-    private Double cantidadEstimada;
+    @Column(name = "cantidad_estimada", precision = 10, scale = 3, nullable = true)
+    private BigDecimal cantidadEstimada;
 
-    @Column(name = "cantidad_contada", nullable = false)
-    private Double cantidadContada;
+    @Column(name = "cantidad_contada", precision = 10, scale = 3, nullable = false)
+    private BigDecimal cantidadContada;
 
-    @Column(name = "diferencia", nullable = false)
-    private Double diferencia; // Se calcula: contada - estimada
+    @Column(name = "diferencia", precision = 10, scale = 3, nullable = false)
+    private BigDecimal diferencia; // Se calcula: contada - estimada
 
     public InventarioDetalle() {
     }
@@ -55,27 +57,27 @@ public class InventarioDetalle {
         this.producto = producto;
     }
 
-    public Double getCantidadEstimada() {
+    public BigDecimal getCantidadEstimada() {
         return cantidadEstimada;
     }
 
-    public void setCantidadEstimada(Double cantidadEstimada) {
+    public void setCantidadEstimada(BigDecimal cantidadEstimada) {
         this.cantidadEstimada = cantidadEstimada;
     }
 
-    public Double getCantidadContada() {
+    public BigDecimal getCantidadContada() {
         return cantidadContada;
     }
 
-    public void setCantidadContada(Double cantidadContada) {
+    public void setCantidadContada(BigDecimal cantidadContada) {
         this.cantidadContada = cantidadContada;
     }
 
-    public Double getDiferencia() {
+    public BigDecimal getDiferencia() {
         return diferencia;
     }
 
-    public void setDiferencia(Double diferencia) {
+    public void setDiferencia(BigDecimal diferencia) {
         this.diferencia = diferencia;
     }
 }

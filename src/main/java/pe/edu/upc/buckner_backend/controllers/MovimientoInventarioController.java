@@ -15,6 +15,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 
@@ -55,14 +56,14 @@ public class MovimientoInventarioController {
         }
 
         // Actualiza el stock estimado del producto según el tipo de movimiento
-        double actual = producto.getStockEstimado() == null ? 0 : producto.getStockEstimado();
-        double cantidad = x.getCantidad();
-        double nuevo = switch (x.getTipo()) {
-            case "INGRESO" -> actual + cantidad;
-            case "SALIDA" -> actual - cantidad;
+        BigDecimal actual = producto.getStockEstimado() == null ? BigDecimal.ZERO : producto.getStockEstimado();
+        BigDecimal cantidad = x.getCantidad();
+        BigDecimal nuevo = switch (x.getTipo()) {
+            case "INGRESO" -> actual.add(cantidad);
+            case "SALIDA" -> actual.subtract(cantidad);
             default -> cantidad; // AJUSTE: la cantidad contada pasa a ser el stock
         };
-        if (nuevo < 0) {
+        if (nuevo.signum() < 0) {
             throw new BusinessException("La salida supera el stock estimado del producto.");
         }
         producto.setStockEstimado(nuevo);

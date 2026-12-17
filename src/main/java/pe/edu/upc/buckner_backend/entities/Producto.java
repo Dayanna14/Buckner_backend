@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 
 
@@ -19,11 +21,11 @@ public class Producto {
     @Column(name = "unidad", length = 20, nullable = false)
     private String unidad;
 
-    @Column(name = "stockEstimado", nullable = false)
-    private Double stockEstimado;
+    @Column(name = "stockEstimado", precision = 10, scale = 3, nullable = false)
+    private BigDecimal stockEstimado;
 
-    @Column(name = "consumoDiario")
-    private Double consumoDiario;
+    @Column(name = "consumoDiario", precision = 10, scale = 3)
+    private BigDecimal consumoDiario;
 
     @Column(name = "codigoBarras", length = 50)
     private String codigoBarras;
@@ -31,14 +33,14 @@ public class Producto {
     @Column(name = "activo")
     private Boolean activo; // Disponibilidad del producto
 
-    @Column(name = "stock_minimo")
-    private Double stockMinimo; // Umbral de reposición
+    @Column(name = "stock_minimo", precision = 10, scale = 3)
+    private BigDecimal stockMinimo; // Umbral de reposición
 
 
     public Producto() {
     }
 
-    public Producto(Long idProducto, String nombre, String categoria, String unidad, Double stockEstimado, Double consumoDiario, String codigoBarras) {
+    public Producto(Long idProducto, String nombre, String categoria, String unidad, BigDecimal stockEstimado, BigDecimal consumoDiario, String codigoBarras) {
         this.idProducto = idProducto;
         this.nombre = nombre;
         this.categoria = categoria;
@@ -80,19 +82,19 @@ public class Producto {
         this.unidad = unidad;
     }
 
-    public Double getStockEstimado() {
+    public BigDecimal getStockEstimado() {
         return stockEstimado;
     }
 
-    public void setStockEstimado(Double stockEstimado) {
+    public void setStockEstimado(BigDecimal stockEstimado) {
         this.stockEstimado = stockEstimado;
     }
 
-    public Double getConsumoDiario() {
+    public BigDecimal getConsumoDiario() {
         return consumoDiario;
     }
 
-    public void setConsumoDiario(Double consumoDiario) {
+    public void setConsumoDiario(BigDecimal consumoDiario) {
         this.consumoDiario = consumoDiario;
     }
 
@@ -112,11 +114,11 @@ public class Producto {
         this.activo = activo;
     }
 
-    public Double getStockMinimo() {
+    public BigDecimal getStockMinimo() {
         return stockMinimo;
     }
 
-    public void setStockMinimo(Double stockMinimo) {
+    public void setStockMinimo(BigDecimal stockMinimo) {
         this.stockMinimo = stockMinimo;
     }
 }
