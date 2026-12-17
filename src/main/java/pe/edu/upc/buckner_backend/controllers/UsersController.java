@@ -1,5 +1,21 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.dtos.CambioPasswordDTO;
+
+import pe.edu.upc.buckner_backend.dtos.LoginResponseDTO;
+
+import org.springframework.security.core.GrantedAuthority;
+
+import org.springframework.security.core.userdetails.UserDetails;
+
+import org.springframework.security.core.userdetails.UserDetailsService;
+
+import pe.edu.upc.buckner_backend.securities.JwtTokenService;
+
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
@@ -26,12 +42,21 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/users")
 public class UsersController {
+    private final PasswordEncoder passwordEncoder;
+    private final UsuariaActual usuariaActual;
+    private final JwtTokenService jwtTokenService;
+    private final UserDetailsService userDetailsService;
     private final ModelMapper modelMapper;
     private final IUsersService uS;
     private final IRoleService rS;
     private final IParticipacionActividadService paS;
 
-    public UsersController(ModelMapper modelMapper, IUsersService uS, IRoleService rS, IParticipacionActividadService paS) {
+    public UsersController(ModelMapper modelMapper, IUsersService uS, IRoleService rS, IParticipacionActividadService paS, PasswordEncoder passwordEncoder, UsuariaActual usuariaActual,
+                           JwtTokenService jwtTokenService, UserDetailsService userDetailsService) {
+        this.passwordEncoder = passwordEncoder;
+        this.usuariaActual = usuariaActual;
+        this.jwtTokenService = jwtTokenService;
+        this.userDetailsService = userDetailsService;
         this.modelMapper = modelMapper;
         this.uS = uS;
         this.rS = rS;
@@ -123,6 +148,11 @@ public class UsersController {
         }
 
         existente.setUsername(dto.getUsername());
+        // Si ADMIN escribe una contraseña nueva, es temporal: la usuaria deberá cambiarla al entrar
+        if (dto.getPassword() != null && !dto.getPassword().startsWith("$2a$")
+                && !passwordEncoder.matches(dto.getPassword(), existente.getPassword())) {
+            existente.setDebeCambiarPassword(true);
+        }
         existente.setPassword(dto.getPassword());
         existente.setEnabled(dto.getEnabled());
         existente.setApodo(dto.getApodo());
@@ -138,6 +168,43 @@ public class UsersController {
 
         UsersDTOList responseDTO = modelMapper.map(existente, UsersDTOList.class);
         return ResponseEntity.ok(responseDTO);
+    }
+
+    // La usuaria cambia su propia contraseña (también la temporal del primer ingreso). Devuelve un token nuevo.
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/mi-contrasena")
+    public ResponseEntity<LoginResponseDTO> cambiarMiPassword(@Valid @RequestBody CambioPasswordDTO dto) {
+        Users yo = usuariaActual.obtener()
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la usuaria de la sesión."));
+
+        if (dto.getPasswordActual() == null || !passwordEncoder.matches(dto.getPasswordActual(), yo.getPassword())) {
+            throw new BusinessException("La contraseña actual no es correcta.");
+        }
+        if (passwordEncoder.matches(dto.getPasswordNueva(), yo.getPassword())) {
+            throw new BusinessException("La contraseña nueva debe ser diferente de la actual.");
+        }
+        if (dto.getPasswordNueva().equalsIgnoreCase(yo.getUsername())) {
+            throw new BusinessException("La contraseña no puede ser igual a tu usuario.");
+        }
+
+        yo.setPassword(dto.getPasswordNueva());   // UsersServiceImplement la cifra con BCrypt
+        yo.setDebeCambiarPassword(false);
+        uS.update(yo);
+
+        UserDetails detalles = userDetailsService.loadUserByUsername(yo.getUsername());
+        List<String> roles = detalles.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
+        return ResponseEntity.ok(new LoginResponseDTO(jwtTokenService.generateToken(detalles, false), yo.getUsername(), roles, false));
+    }
+
+    // ADMIN pone una contraseña temporal (por ejemplo, si una usuaria la olvidó)
+    @PutMapping("/{id}/restablecer-contrasena")
+    public ResponseEntity<Void> restablecerPassword(@PathVariable Long id, @Valid @RequestBody CambioPasswordDTO dto) {
+        Users user = uS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + id));
+        user.setPassword(dto.getPasswordNueva());
+        user.setDebeCambiarPassword(true);
+        uS.update(user);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

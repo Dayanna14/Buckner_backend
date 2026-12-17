@@ -54,6 +54,7 @@ public class AdminInicial implements CommandLineRunner {
         admin.setEmail(email);
         admin.setApodo("Administradora");
         admin.setEnabled(true);
+        admin.setDebeCambiarPassword(true);
         admin.setFechaIngreso(LocalDate.now());
         uS.insert(admin);
 

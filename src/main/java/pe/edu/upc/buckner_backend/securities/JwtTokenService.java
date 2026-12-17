@@ -23,6 +23,11 @@ public class JwtTokenService {
     }
 
     public String generateToken(UserDetails userDetails) {
+        return generateToken(userDetails, false);
+    }
+
+    // debeCambiarPassword viaja en el token: mientras sea true solo se puede cambiar la contraseña
+    public String generateToken(UserDetails userDetails, boolean debeCambiarPassword) {
 
         Instant now = Instant.now();
 
@@ -36,6 +41,7 @@ public class JwtTokenService {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(TOKEN_VALIDITY))
                 .claim("roles", roles)
+                .claim("debeCambiarPassword", debeCambiarPassword)
                 .build();
 
         JwsHeader header = JwsHeader
