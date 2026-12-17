@@ -35,26 +35,22 @@ public class MenuSemanalController {
         Users generadoPor = uS.listId(dto.getIdGeneradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdGeneradoPor() + " no existe."));
 
-        Users aprobadoPor = null;
-        if (dto.getIdAprobadoPor() != null) {
-            aprobadoPor = uS.listId(dto.getIdAprobadoPor())
-                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdAprobadoPor() + " no existe."));
-        }
-
         MenuSemanal x = new MenuSemanal();
         x.setFechaInicio(dto.getFechaInicio());
         x.setFechaFin(dto.getFechaFin());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setVersion(dto.getVersion());
         x.setGeneradoPor(generadoPor);
-        x.setAprobadoPor(aprobadoPor);
-        x.setFechaAprobacion(dto.getFechaAprobacion());
         x.setFechaPublicacion(dto.getFechaPublicacion());
+        x.setPublicadoAutomatico(dto.getPublicadoAutomatico());
         if (x.getEstado() == null) {
             x.setEstado("BORRADOR");
         }
         if (x.getVersion() == null) {
             x.setVersion(1);
+        }
+        if (x.getPublicadoAutomatico() == null) {
+            x.setPublicadoAutomatico(false);
         }
 
         msS.insert(x);
@@ -97,25 +93,21 @@ public class MenuSemanalController {
         Users generadoPor = uS.listId(dto.getIdGeneradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdGeneradoPor() + " no existe."));
 
-        Users aprobadoPor = null;
-        if (dto.getIdAprobadoPor() != null) {
-            aprobadoPor = uS.listId(dto.getIdAprobadoPor())
-                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdAprobadoPor() + " no existe."));
-        }
-
         existente.setFechaInicio(dto.getFechaInicio());
         existente.setFechaFin(dto.getFechaFin());
         existente.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         existente.setVersion(dto.getVersion());
         existente.setGeneradoPor(generadoPor);
-        existente.setAprobadoPor(aprobadoPor);
-        existente.setFechaAprobacion(dto.getFechaAprobacion());
         existente.setFechaPublicacion(dto.getFechaPublicacion());
+        existente.setPublicadoAutomatico(dto.getPublicadoAutomatico());
         if (existente.getEstado() == null) {
             existente.setEstado("BORRADOR");
         }
         if (existente.getVersion() == null) {
             existente.setVersion(1);
+        }
+        if (existente.getPublicadoAutomatico() == null) {
+            existente.setPublicadoAutomatico(false);
         }
 
         msS.update(existente);
@@ -139,12 +131,8 @@ public class MenuSemanalController {
         dto.setVersion(x.getVersion());
         dto.setIdGeneradoPor(x.getGeneradoPor().getId());
         dto.setApodoGeneradoPor(x.getGeneradoPor().getApodo());
-        if (x.getAprobadoPor() != null) {
-            dto.setIdAprobadoPor(x.getAprobadoPor().getId());
-            dto.setApodoAprobadoPor(x.getAprobadoPor().getApodo());
-        }
-        dto.setFechaAprobacion(x.getFechaAprobacion());
         dto.setFechaPublicacion(x.getFechaPublicacion());
+        dto.setPublicadoAutomatico(x.getPublicadoAutomatico());
         return dto;
     }
 }

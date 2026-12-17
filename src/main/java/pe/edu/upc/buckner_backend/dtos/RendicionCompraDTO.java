@@ -30,6 +30,12 @@ public class RendicionCompraDTO {
 
     private LocalDateTime fechaRevision;
 
+    private BigDecimal montoDevuelto;
+
+    private Long idDevolucionConfirmadaPor;
+
+    private String apodoDevolucionConfirmadaPor;
+
     public Long getIdRendicion() {
         return idRendicion;
     }
@@ -100,5 +106,29 @@ public class RendicionCompraDTO {
 
     public void setFechaRevision(LocalDateTime fechaRevision) {
         this.fechaRevision = fechaRevision;
+    }
+
+    public BigDecimal getMontoDevuelto() {
+        return montoDevuelto;
+    }
+
+    public void setMontoDevuelto(BigDecimal montoDevuelto) {
+        this.montoDevuelto = montoDevuelto;
+    }
+
+    public Long getIdDevolucionConfirmadaPor() {
+        return idDevolucionConfirmadaPor;
+    }
+
+    public void setIdDevolucionConfirmadaPor(Long idDevolucionConfirmadaPor) {
+        this.idDevolucionConfirmadaPor = idDevolucionConfirmadaPor;
+    }
+
+    public String getApodoDevolucionConfirmadaPor() {
+        return apodoDevolucionConfirmadaPor;
+    }
+
+    public void setApodoDevolucionConfirmadaPor(String apodoDevolucionConfirmadaPor) {
+        this.apodoDevolucionConfirmadaPor = apodoDevolucionConfirmadaPor;
     }
 }

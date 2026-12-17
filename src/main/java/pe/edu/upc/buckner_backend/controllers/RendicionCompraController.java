@@ -41,6 +41,12 @@ public class RendicionCompraController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRevisadoPor() + " no existe."));
         }
 
+        Users devolucionConfirmadaPor = null;
+        if (dto.getIdDevolucionConfirmadaPor() != null) {
+            devolucionConfirmadaPor = uS.listId(dto.getIdDevolucionConfirmadaPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdDevolucionConfirmadaPor() + " no existe."));
+        }
+
         RendicionCompra x = new RendicionCompra();
         x.setLista(lista);
         x.setTotalRecibido(dto.getTotalRecibido());
@@ -48,6 +54,8 @@ public class RendicionCompraController {
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setRevisadoPor(revisadoPor);
         x.setFechaRevision(dto.getFechaRevision());
+        x.setMontoDevuelto(dto.getMontoDevuelto());
+        x.setDevolucionConfirmadaPor(devolucionConfirmadaPor);
         if (x.getEstado() == null) {
             x.setEstado("PENDIENTE");
         }
@@ -95,12 +103,20 @@ public class RendicionCompraController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRevisadoPor() + " no existe."));
         }
 
+        Users devolucionConfirmadaPor = null;
+        if (dto.getIdDevolucionConfirmadaPor() != null) {
+            devolucionConfirmadaPor = uS.listId(dto.getIdDevolucionConfirmadaPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdDevolucionConfirmadaPor() + " no existe."));
+        }
+
         existente.setLista(lista);
         existente.setTotalRecibido(dto.getTotalRecibido());
         existente.setTotalGastado(dto.getTotalGastado());
         existente.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         existente.setRevisadoPor(revisadoPor);
         existente.setFechaRevision(dto.getFechaRevision());
+        existente.setMontoDevuelto(dto.getMontoDevuelto());
+        existente.setDevolucionConfirmadaPor(devolucionConfirmadaPor);
         if (existente.getEstado() == null) {
             existente.setEstado("PENDIENTE");
         }
@@ -131,6 +147,11 @@ public class RendicionCompraController {
             dto.setApodoRevisadoPor(x.getRevisadoPor().getApodo());
         }
         dto.setFechaRevision(x.getFechaRevision());
+        dto.setMontoDevuelto(x.getMontoDevuelto());
+        if (x.getDevolucionConfirmadaPor() != null) {
+            dto.setIdDevolucionConfirmadaPor(x.getDevolucionConfirmadaPor().getId());
+            dto.setApodoDevolucionConfirmadaPor(x.getDevolucionConfirmadaPor().getApodo());
+        }
         return dto;
     }
 }

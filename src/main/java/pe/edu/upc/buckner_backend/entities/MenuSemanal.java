@@ -29,15 +29,11 @@ public class MenuSemanal {
     @JoinColumn(name = "id_generado_por", nullable = false)
     private Users generadoPor;
 
-    @ManyToOne
-    @JoinColumn(name = "id_aprobado_por", nullable = true)
-    private Users aprobadoPor;
-
-    @Column(name = "fecha_aprobacion", nullable = true)
-    private LocalDateTime fechaAprobacion;
-
     @Column(name = "fecha_publicacion", nullable = true)
     private LocalDateTime fechaPublicacion;
+
+    @Column(name = "publicado_automatico", nullable = false)
+    private Boolean publicadoAutomatico;
 
     public MenuSemanal() {
     }
@@ -90,27 +86,19 @@ public class MenuSemanal {
         this.generadoPor = generadoPor;
     }
 
-    public Users getAprobadoPor() {
-        return aprobadoPor;
-    }
-
-    public void setAprobadoPor(Users aprobadoPor) {
-        this.aprobadoPor = aprobadoPor;
-    }
-
-    public LocalDateTime getFechaAprobacion() {
-        return fechaAprobacion;
-    }
-
-    public void setFechaAprobacion(LocalDateTime fechaAprobacion) {
-        this.fechaAprobacion = fechaAprobacion;
-    }
-
     public LocalDateTime getFechaPublicacion() {
         return fechaPublicacion;
     }
 
     public void setFechaPublicacion(LocalDateTime fechaPublicacion) {
         this.fechaPublicacion = fechaPublicacion;
+    }
+
+    public Boolean getPublicadoAutomatico() {
+        return publicadoAutomatico;
+    }
+
+    public void setPublicadoAutomatico(Boolean publicadoAutomatico) {
+        this.publicadoAutomatico = publicadoAutomatico;
     }
 }

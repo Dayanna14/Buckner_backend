@@ -46,7 +46,7 @@ public class PlatoMenuServiceImplement implements IPlatoMenuService {
 
     @Override
     public List<PlatoMenu> listarPorMenu(Long idMenu) {
-        return pmR.findByMenu_IdMenu(idMenu);
+        return pmR.findByMenu_IdMenuSemanal(idMenu);
     }
 
     @Override

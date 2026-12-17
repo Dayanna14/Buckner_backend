@@ -8,11 +8,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.PlatoMenuDTO;
-import pe.edu.upc.buckner_backend.entities.MenuMensual;
+import pe.edu.upc.buckner_backend.entities.MenuSemanal;
 import pe.edu.upc.buckner_backend.entities.Plato;
 import pe.edu.upc.buckner_backend.entities.PlatoMenu;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuMensualService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuSemanalService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import java.net.URI;
@@ -26,10 +26,10 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 @RequestMapping("/api/platos-menu")
 public class PlatoMenuController {
     private final IPlatoMenuService pmS;
-    private final IMenuMensualService mmS;
+    private final IMenuSemanalService mmS;
     private final IPlatoService plS;
 
-    public PlatoMenuController(IPlatoMenuService pmS, IMenuMensualService mmS, IPlatoService plS) {
+    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS) {
         this.pmS = pmS;
         this.mmS = mmS;
         this.plS = plS;
@@ -37,7 +37,7 @@ public class PlatoMenuController {
 
     @PostMapping
     public ResponseEntity<PlatoMenuDTO> registrar(@Valid @RequestBody PlatoMenuDTO dto) {
-        MenuMensual menu = mmS.listId(dto.getIdMenu())
+        MenuSemanal menu = mmS.listId(dto.getIdMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("El menú no existe!!."));
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("El plato no existe!!."));
@@ -93,7 +93,7 @@ public class PlatoMenuController {
         PlatoMenu existente = pmS.listId(dto.getIdPlatoMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato en menú con el id: " + dto.getIdPlatoMenu()));
 
-        MenuMensual menu = mmS.listId(dto.getIdMenu())
+        MenuSemanal menu = mmS.listId(dto.getIdMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un menú con el id: " + dto.getIdMenu()));
 
         Plato plato = plS.listId(dto.getIdPlato())
@@ -122,7 +122,7 @@ public class PlatoMenuController {
         dto.setIdPlatoMenu(pm.getIdPlatoMenu());
         dto.setFecha(pm.getFecha());
         dto.setCambiadoPorDelegada(pm.getCambiadoPorDelegada());
-        dto.setIdMenu(pm.getMenu().getIdMenu());
+        dto.setIdMenu(pm.getMenu().getIdMenuSemanal());
         dto.setIdPlato(pm.getPlato().getIdPlato());
         dto.setNombrePlato(pm.getPlato().getNombre());
         dto.setTipoProteina(pm.getPlato().getTipoProteina());

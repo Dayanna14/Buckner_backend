@@ -36,6 +36,13 @@ public class RendicionCompra {
     @Column(name = "fecha_revision", nullable = true)
     private LocalDateTime fechaRevision;
 
+    @Column(name = "monto_devuelto", precision = 10, scale = 2, nullable = true)
+    private BigDecimal montoDevuelto; // Dinero que la beneficiaria devolvió
+
+    @ManyToOne
+    @JoinColumn(name = "id_devolucion_confirmada_por", nullable = true)
+    private Users devolucionConfirmadaPor;
+
     public RendicionCompra() {
     }
 
@@ -101,5 +108,21 @@ public class RendicionCompra {
 
     public void setFechaRevision(LocalDateTime fechaRevision) {
         this.fechaRevision = fechaRevision;
+    }
+
+    public BigDecimal getMontoDevuelto() {
+        return montoDevuelto;
+    }
+
+    public void setMontoDevuelto(BigDecimal montoDevuelto) {
+        this.montoDevuelto = montoDevuelto;
+    }
+
+    public Users getDevolucionConfirmadaPor() {
+        return devolucionConfirmadaPor;
+    }
+
+    public void setDevolucionConfirmadaPor(Users devolucionConfirmadaPor) {
+        this.devolucionConfirmadaPor = devolucionConfirmadaPor;
     }
 }

@@ -19,7 +19,7 @@ public class PeriodoDelegada {
     private LocalDate fechaFin;
 
     @Column(name = "estado", length = 20, nullable = false)
-    private String estado; // PROGRAMADA, ACTIVA, FINALIZADA, ANTICIPADA
+    private String estado; // PROPUESTA, PROGRAMADA, ACTIVA, FINALIZADA, ANTICIPADA
 
     @Column(name = "motivo_cambio", length = 200)
     private String motivoCambio;

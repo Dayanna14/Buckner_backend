@@ -19,7 +19,7 @@ public class PlatoMenu {
 
     @ManyToOne
     @JoinColumn(name = "id_menu", nullable = false)
-    private MenuMensual menu;
+    private MenuSemanal menu;
 
     @ManyToOne
     @JoinColumn(name = "id_plato", nullable = false)
@@ -28,7 +28,7 @@ public class PlatoMenu {
     public PlatoMenu() {
     }
 
-    public PlatoMenu(Long idPlatoMenu, LocalDate fecha, Boolean cambiadoPorDelegada, MenuMensual menu, Plato plato) {
+    public PlatoMenu(Long idPlatoMenu, LocalDate fecha, Boolean cambiadoPorDelegada, MenuSemanal menu, Plato plato) {
         this.idPlatoMenu = idPlatoMenu;
         this.fecha = fecha;
         this.cambiadoPorDelegada = cambiadoPorDelegada;
@@ -60,11 +60,11 @@ public class PlatoMenu {
         this.cambiadoPorDelegada = cambiadoPorDelegada;
     }
 
-    public MenuMensual getMenu() {
+    public MenuSemanal getMenu() {
         return menu;
     }
 
-    public void setMenu(MenuMensual menu) {
+    public void setMenu(MenuSemanal menu) {
         this.menu = menu;
     }
 

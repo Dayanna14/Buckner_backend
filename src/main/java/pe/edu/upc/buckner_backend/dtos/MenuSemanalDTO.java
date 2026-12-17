@@ -23,13 +23,9 @@ public class MenuSemanalDTO {
 
     private String apodoGeneradoPor;
 
-    private Long idAprobadoPor;
-
-    private String apodoAprobadoPor;
-
-    private LocalDateTime fechaAprobacion;
-
     private LocalDateTime fechaPublicacion;
+
+    private Boolean publicadoAutomatico;
 
     public Long getIdMenuSemanal() {
         return idMenuSemanal;
@@ -87,35 +83,19 @@ public class MenuSemanalDTO {
         this.apodoGeneradoPor = apodoGeneradoPor;
     }
 
-    public Long getIdAprobadoPor() {
-        return idAprobadoPor;
-    }
-
-    public void setIdAprobadoPor(Long idAprobadoPor) {
-        this.idAprobadoPor = idAprobadoPor;
-    }
-
-    public String getApodoAprobadoPor() {
-        return apodoAprobadoPor;
-    }
-
-    public void setApodoAprobadoPor(String apodoAprobadoPor) {
-        this.apodoAprobadoPor = apodoAprobadoPor;
-    }
-
-    public LocalDateTime getFechaAprobacion() {
-        return fechaAprobacion;
-    }
-
-    public void setFechaAprobacion(LocalDateTime fechaAprobacion) {
-        this.fechaAprobacion = fechaAprobacion;
-    }
-
     public LocalDateTime getFechaPublicacion() {
         return fechaPublicacion;
     }
 
     public void setFechaPublicacion(LocalDateTime fechaPublicacion) {
         this.fechaPublicacion = fechaPublicacion;
+    }
+
+    public Boolean getPublicadoAutomatico() {
+        return publicadoAutomatico;
+    }
+
+    public void setPublicadoAutomatico(Boolean publicadoAutomatico) {
+        this.publicadoAutomatico = publicadoAutomatico;
     }
 }
