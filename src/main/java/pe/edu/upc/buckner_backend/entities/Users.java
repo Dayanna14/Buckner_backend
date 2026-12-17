@@ -53,6 +53,18 @@ public class Users implements Serializable {
     @Column(name = "fecha_induccion")
     private LocalDate fechaInduccion;
 
+    // true cuando la contraseña es temporal (la puso ADMIN): debe cambiarla al iniciar sesión
+    @Column(name = "debe_cambiar_password", nullable = false, columnDefinition = "boolean default false")
+    private Boolean debeCambiarPassword = false;
+
+    public Boolean getDebeCambiarPassword() {
+        return debeCambiarPassword;
+    }
+
+    public void setDebeCambiarPassword(Boolean debeCambiarPassword) {
+        this.debeCambiarPassword = debeCambiarPassword;
+    }
+
     @OneToMany(
             mappedBy = "user",
             fetch = FetchType.EAGER,

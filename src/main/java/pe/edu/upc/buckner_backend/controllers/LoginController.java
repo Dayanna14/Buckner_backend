@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,10 +26,12 @@ public class LoginController {
     private final AuthenticationManager authenticationManager;
 
     private final JwtTokenService jwtTokenService;
+    private final IUsersService uS;
 
     public LoginController(
             AuthenticationManager authenticationManager,
-            JwtTokenService jwtTokenService) {
+            JwtTokenService jwtTokenService, IUsersService uS) {
+        this.uS = uS;
 
         this.authenticationManager = authenticationManager;
         this.jwtTokenService = jwtTokenService;
@@ -48,8 +52,11 @@ public class LoginController {
         UserDetails userDetails =
                 (UserDetails) authentication.getPrincipal();
 
+        boolean debeCambiar = uS.buscarPorUsername(userDetails.getUsername())
+                .map(u -> Boolean.TRUE.equals(u.getDebeCambiarPassword()))
+                .orElse(false);
         String token =
-                jwtTokenService.generateToken(userDetails);
+                jwtTokenService.generateToken(userDetails, debeCambiar);
         // Obtener TODOS los roles del usuario
         List<String> roles = userDetails.getAuthorities()
                 .stream()
@@ -60,7 +67,8 @@ public class LoginController {
                 new LoginResponseDTO(
                         token,
                         userDetails.getUsername(),
-                        roles
+                        roles,
+                        debeCambiar
                 )
         );
     }

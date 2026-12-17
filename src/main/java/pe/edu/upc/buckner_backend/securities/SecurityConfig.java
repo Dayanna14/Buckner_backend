@@ -1,6 +1,8 @@
 
 package pe.edu.upc.buckner_backend.securities;
 
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -131,7 +133,10 @@ public class SecurityConfig {
                                         new CustomJwtAuthenticationConverter()
                                 )
                         )
-                );
+                )
+
+                // Con contraseña temporal solo se permite cambiarla
+                .addFilterAfter(new CambioPasswordObligatorioFilter(), BearerTokenAuthenticationFilter.class);
 
         return http.build();
     }
