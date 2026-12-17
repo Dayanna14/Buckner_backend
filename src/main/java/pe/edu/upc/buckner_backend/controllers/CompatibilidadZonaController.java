@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/compatibilidades-zona")
 public class CompatibilidadZonaController {
     private final ICompatibilidadZonaService czS;
@@ -54,11 +57,13 @@ public class CompatibilidadZonaController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<CompatibilidadZonaDTO>> listar() {
         return ResponseEntity.ok(czS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<CompatibilidadZonaDTO> buscarId(@PathVariable Long id) {
         CompatibilidadZona x = czS.listId(id)
@@ -66,6 +71,7 @@ public class CompatibilidadZonaController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/zona/{idZona}")
     public ResponseEntity<List<CompatibilidadZonaDTO>> listarPorZona(@PathVariable Long idZona) {
         return ResponseEntity.ok(czS.listarPorZona(idZona).stream().map(this::mapToDTO).toList());

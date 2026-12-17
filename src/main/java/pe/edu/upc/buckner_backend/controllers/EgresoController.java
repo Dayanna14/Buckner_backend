@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/egresos")
 public class EgresoController {
     private final IEgresoService eS;
@@ -63,11 +66,13 @@ public class EgresoController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping
     public ResponseEntity<List<EgresoDTO>> listar() {
         return ResponseEntity.ok(eS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/{id}")
     public ResponseEntity<EgresoDTO> buscarId(@PathVariable Long id) {
         Egreso x = eS.listId(id)
@@ -75,6 +80,7 @@ public class EgresoController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<EgresoDTO>> listarPorEstado(@PathVariable String estado) {
         return ResponseEntity.ok(eS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());

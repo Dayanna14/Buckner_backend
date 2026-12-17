@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/cargos-institucionales")
 public class CargoInstitucionalController {
     private final ICargoInstitucionalService ciS;
@@ -52,11 +55,13 @@ public class CargoInstitucionalController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<CargoInstitucionalDTO>> listar() {
         return ResponseEntity.ok(ciS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<CargoInstitucionalDTO> buscarId(@PathVariable Long id) {
         CargoInstitucional x = ciS.listId(id)
@@ -64,6 +69,7 @@ public class CargoInstitucionalController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<CargoInstitucionalDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         return ResponseEntity.ok(ciS.listarPorUsuario(idUsuario).stream().map(this::mapToDTO).toList());

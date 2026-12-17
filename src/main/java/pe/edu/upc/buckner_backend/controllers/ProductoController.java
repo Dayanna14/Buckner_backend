@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/productos")
 public class ProductoController {
     private final ModelMapper modelMapper;
@@ -29,6 +30,7 @@ public class ProductoController {
         this.pS = pS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ProductoDTO>> listar() {
         List<ProductoDTO> lista = pS.list()
@@ -38,6 +40,7 @@ public class ProductoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<ProductoDTO> buscarId(@PathVariable Long id) {
         Producto producto = pS.listId(id)
@@ -92,6 +95,7 @@ public class ProductoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/categoria")
     public ResponseEntity<List<ProductoDTO>> obtenerPorCategoria(@RequestParam String categoria) {
         List<ProductoDTO> lista = pS.obtenerPorCategoria(categoria)

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/platos")
 public class PlatoController {
     private final ModelMapper modelMapper;
@@ -29,6 +30,7 @@ public class PlatoController {
         this.plS = plS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<PlatoDTO>> listar() {
         List<PlatoDTO> lista = plS.list()
@@ -38,6 +40,7 @@ public class PlatoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/activos")
     public ResponseEntity<List<PlatoDTO>> listarActivos() {
         List<PlatoDTO> lista = plS.listarActivos()
@@ -47,6 +50,7 @@ public class PlatoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<PlatoDTO> buscarId(@PathVariable Long id) {
         Plato plato = plS.listId(id)
@@ -95,6 +99,7 @@ public class PlatoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/proteina")
     public ResponseEntity<List<PlatoDTO>> obtenerPorProteina(@RequestParam String tipoProteina) {
         List<PlatoDTO> lista = plS.obtenerPorProteina(tipoProteina)

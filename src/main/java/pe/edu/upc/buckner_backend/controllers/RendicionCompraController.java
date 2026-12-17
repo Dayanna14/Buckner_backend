@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.math.BigDecimal;
 
 import pe.edu.upc.buckner_backend.entities.EntregaDinero;
@@ -28,6 +30,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/rendiciones-compra")
 public class RendicionCompraController {
     private final IEntregaDineroService edS;
@@ -91,11 +94,13 @@ public class RendicionCompraController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<RendicionCompraDTO>> listar() {
         return ResponseEntity.ok(rcS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<RendicionCompraDTO> buscarId(@PathVariable Long id) {
         RendicionCompra x = rcS.listId(id)
@@ -103,6 +108,7 @@ public class RendicionCompraController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<RendicionCompraDTO>> listarPorEstado(@PathVariable String estado) {
         return ResponseEntity.ok(rcS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());

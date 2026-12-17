@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/zonas")
 public class ZonaController {
     private final ModelMapper modelMapper;
@@ -28,6 +29,7 @@ public class ZonaController {
         this.zS = zS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ZonaDTOList>> listar() {
         List<ZonaDTOList> lista = zS.list()
@@ -38,6 +40,7 @@ public class ZonaController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<ZonaDTOInsert> buscarId(@PathVariable Long id) {
         Zona zona = zS.listId(id)
@@ -89,6 +92,7 @@ public class ZonaController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/activas")
     public ResponseEntity<List<ZonaDTOList>> listarActivas() {
         List<ZonaDTOList> lista = zS.listarActivas()
@@ -99,6 +103,7 @@ public class ZonaController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/frecuencia")
     public ResponseEntity<List<ZonaDTOList>> obtenerPorFrecuencia(@RequestParam String frecuencia) {
         List<ZonaDTOList> lista = zS.obtenerPorFrecuencia(frecuencia)

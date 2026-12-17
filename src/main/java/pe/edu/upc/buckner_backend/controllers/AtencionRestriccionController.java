@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +23,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/atenciones-restriccion")
 public class AtencionRestriccionController {
     private final IAtencionRestriccionService arS;
@@ -77,11 +80,13 @@ public class AtencionRestriccionController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<AtencionRestriccionDTO>> listar() {
         return ResponseEntity.ok(arS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<AtencionRestriccionDTO> buscarId(@PathVariable Long id) {
         AtencionRestriccion x = arS.listId(id)
@@ -89,6 +94,7 @@ public class AtencionRestriccionController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/plato-menu/{idPlatoMenu}")
     public ResponseEntity<List<AtencionRestriccionDTO>> listarPorPlatoMenu(@PathVariable Long idPlatoMenu) {
         return ResponseEntity.ok(arS.listarPorPlatoMenu(idPlatoMenu).stream().map(this::mapToDTO).toList());

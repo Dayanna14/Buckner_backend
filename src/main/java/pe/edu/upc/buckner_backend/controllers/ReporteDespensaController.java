@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/reportes-despensa")
 public class ReporteDespensaController {
     private final IReporteDespensaService rdS;

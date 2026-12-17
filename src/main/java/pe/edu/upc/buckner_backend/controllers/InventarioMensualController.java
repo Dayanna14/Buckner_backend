@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/inventarios-mensuales")
 public class InventarioMensualController {
     private final IInventarioMensualService imS;
@@ -51,11 +54,13 @@ public class InventarioMensualController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<InventarioMensualDTO>> listar() {
         return ResponseEntity.ok(imS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<InventarioMensualDTO> buscarId(@PathVariable Long id) {
         InventarioMensual x = imS.listId(id)
@@ -63,6 +68,7 @@ public class InventarioMensualController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/mes/{mes}")
     public ResponseEntity<List<InventarioMensualDTO>> listarPorMes(@PathVariable String mes) {
         return ResponseEntity.ok(imS.listarPorMes(mes).stream().map(this::mapToDTO).toList());

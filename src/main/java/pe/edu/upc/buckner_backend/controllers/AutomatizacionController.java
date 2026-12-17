@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.upc.buckner_backend.automatizaciones.AutomatizacionesRedBeca;
@@ -13,6 +15,7 @@ import java.util.List;
 // Ejecuta a mano las tareas automáticas (por ejemplo, cuando Render estuvo dormido).
 // Usa las mismas reglas que las tareas programadas y no duplica registros.
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/automatizaciones")
 public class AutomatizacionController {
     private final AutomatizacionesRedBeca auto;

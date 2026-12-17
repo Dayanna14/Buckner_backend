@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IParticipacionActividadService;
 
 import pe.edu.upc.buckner_backend.exceptions.BusinessException;
@@ -27,6 +29,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IGrupoLimpiezaService;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/turnos")
 public class TurnoController {
     private final IParticipacionActividadService paS;
@@ -85,6 +88,7 @@ public class TurnoController {
         return ResponseEntity.created(location).body(responseDTO);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<TurnoDTO>> listar() {
         List<TurnoDTO> lista = tS.list()
@@ -95,6 +99,7 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<TurnoDTO> buscarId(@PathVariable Long id) {
         Turno turno = tS.listId(id)
@@ -152,6 +157,7 @@ public class TurnoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<TurnoDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         List<TurnoDTO> lista = tS.listarPorUsuario(idUsuario)
@@ -162,6 +168,7 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/actividad")
     public ResponseEntity<List<TurnoDTO>> listarPorActividad(@RequestParam String tipoActividad) {
         List<TurnoDTO> lista = tS.listarPorActividad(tipoActividad)
@@ -172,6 +179,7 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/fechas")
     public ResponseEntity<List<TurnoDTO>> listarPorFechas(
             @RequestParam LocalDate inicio,
@@ -184,6 +192,7 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/queries")
     public ResponseEntity<List<ContarDTO>> contarTurnosPorUsuaria() {
         List<ContarDTO> lista = tS.contarTurnosPorUsuaria()

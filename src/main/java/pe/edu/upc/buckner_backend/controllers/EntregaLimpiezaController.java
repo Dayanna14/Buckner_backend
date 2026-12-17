@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
+
 import pe.edu.upc.buckner_backend.entities.Zona;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -41,8 +43,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
+@PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/entregas-limpieza")
 public class EntregaLimpiezaController {
+    private final UsuariaActual usuariaActual;
     private final IGrupoLimpiezaZonaService glzS;
 
     // Plazo de revisión (RN-44/RN-45), el mismo que usa la aceptación automática
@@ -56,7 +60,8 @@ public class EntregaLimpiezaController {
     private final IUsersService uS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS, IGrupoLimpiezaZonaService glzS) {
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS, IGrupoLimpiezaZonaService glzS, UsuariaActual usuariaActual) {
+        this.usuariaActual = usuariaActual;
         this.glzS = glzS;
         this.etS = etS;
         this.riS = riS;
@@ -111,6 +116,7 @@ public class EntregaLimpiezaController {
                         + ". Para entregar después se necesita una excepción APROBADA.");
             }
         }
+        usuariaActual.exigir(turno.getUser(), "Solo la responsable del turno puede registrar su entrega.");
         eS.insert(entrega);
 
         EntregaLimpiezaDTO responseDTO = convertirADTO(entrega);
@@ -172,6 +178,13 @@ public class EntregaLimpiezaController {
         entrega.setComentarioUsuaria(dto.getComentarioUsuaria());
         if (dto.getFechaEntrega() != null) {
             entrega.setFechaEntrega(dto.getFechaEntrega());
+        }
+        // Según asignación: el resultado de la revisión lo registra la receptora; la evidencia, la responsable
+        boolean cambiaEstado = dto.getEstadoRevision() != null && !dto.getEstadoRevision().equalsIgnoreCase(entrega.getEstadoRevision());
+        if (cambiaEstado) {
+            usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede aceptar o rechazar esta entrega.");
+        } else {
+            usuariaActual.exigir(entrega.getTurno().getUser(), "Solo la responsable del turno puede modificar su entrega.");
         }
         if (dto.getEstadoRevision() != null) {
             entrega.setEstadoRevision(dto.getEstadoRevision());

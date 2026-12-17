@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IGastoService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
@@ -23,6 +25,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/aprobaciones-reporte")
 public class AprobacionReporteController {
     private final IGastoService gS;

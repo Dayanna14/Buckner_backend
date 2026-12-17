@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
@@ -20,6 +22,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/menus-semanales")
 public class MenuSemanalController {
     private final IRestriccionAlimentariaService raS;
@@ -76,11 +79,13 @@ public class MenuSemanalController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<MenuSemanalDTO>> listar() {
         return ResponseEntity.ok(msS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<MenuSemanalDTO> buscarId(@PathVariable Long id) {
         MenuSemanal x = msS.listId(id)
@@ -88,6 +93,7 @@ public class MenuSemanalController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<MenuSemanalDTO>> listarPorEstado(@PathVariable String estado) {
         return ResponseEntity.ok(msS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());

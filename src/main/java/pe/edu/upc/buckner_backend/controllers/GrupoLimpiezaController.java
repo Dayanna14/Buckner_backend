@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +16,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/grupos-limpieza")
 public class GrupoLimpiezaController {
     private final IGrupoLimpiezaService glS;
@@ -44,11 +47,13 @@ public class GrupoLimpiezaController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<GrupoLimpiezaDTO>> listar() {
         return ResponseEntity.ok(glS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<GrupoLimpiezaDTO> buscarId(@PathVariable Long id) {
         GrupoLimpieza x = glS.listId(id)
@@ -56,6 +61,7 @@ public class GrupoLimpiezaController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/vigentes")
     public ResponseEntity<List<GrupoLimpiezaDTO>> listarVigentes() {
         return ResponseEntity.ok(glS.listarVigentes().stream().map(this::mapToDTO).toList());

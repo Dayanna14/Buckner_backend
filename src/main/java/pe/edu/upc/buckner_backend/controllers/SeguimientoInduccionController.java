@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/seguimientos-induccion")
 public class SeguimientoInduccionController {
     private final ISeguimientoInduccionService siS;
@@ -55,11 +58,13 @@ public class SeguimientoInduccionController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping
     public ResponseEntity<List<SeguimientoInduccionDTO>> listar() {
         return ResponseEntity.ok(siS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/{id}")
     public ResponseEntity<SeguimientoInduccionDTO> buscarId(@PathVariable Long id) {
         SeguimientoInduccion x = siS.listId(id)
@@ -67,6 +72,7 @@ public class SeguimientoInduccionController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<SeguimientoInduccionDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         return ResponseEntity.ok(siS.listarPorUsuario(idUsuario).stream().map(this::mapToDTO).toList());

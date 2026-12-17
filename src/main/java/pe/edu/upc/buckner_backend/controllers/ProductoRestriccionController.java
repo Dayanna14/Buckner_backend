@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/productos-restriccion")
 public class ProductoRestriccionController {
     private final IProductoRestriccionService prS;
@@ -53,11 +56,13 @@ public class ProductoRestriccionController {
         return ResponseEntity.created(location).body(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ProductoRestriccionDTO>> listar() {
         return ResponseEntity.ok(prS.list().stream().map(this::mapToDTO).toList());
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<ProductoRestriccionDTO> buscarId(@PathVariable Long id) {
         ProductoRestriccion x = prS.listId(id)
@@ -65,6 +70,7 @@ public class ProductoRestriccionController {
         return ResponseEntity.ok(mapToDTO(x));
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/restriccion/{idRestriccion}")
     public ResponseEntity<List<ProductoRestriccionDTO>> listarPorRestriccion(@PathVariable Long idRestriccion) {
         return ResponseEntity.ok(prS.listarPorRestriccion(idRestriccion).stream().map(this::mapToDTO).toList());

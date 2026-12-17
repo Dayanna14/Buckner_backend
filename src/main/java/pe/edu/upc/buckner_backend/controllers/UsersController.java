@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/users")
 public class UsersController {
     private final ModelMapper modelMapper;
@@ -35,6 +38,7 @@ public class UsersController {
         this.paS = paS;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<UsersDTOList>> listar() {
         List<UsersDTOList> lista = uS.list()
@@ -45,6 +49,7 @@ public class UsersController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public ResponseEntity<UsersDTOList> buscarId(@PathVariable Long id) {
         Users user = uS.listId(id)
@@ -54,6 +59,8 @@ public class UsersController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // Registro público: la cuenta nace desactivada hasta que ADMIN la habilite
+    @PreAuthorize("permitAll()")
     @PostMapping
     public ResponseEntity<UsersDTOList> registrar(@Valid @RequestBody UsersDTOInsert dto) {
 
@@ -148,6 +155,7 @@ public class UsersController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/activas")
     public ResponseEntity<List<UsersDTOList>> listarBeneficiariasActivas() {
         List<UsersDTOList> lista = uS.listarBeneficiariasActivas()
@@ -158,6 +166,7 @@ public class UsersController {
         return ResponseEntity.ok(lista);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/induccion-pendiente")
     public ResponseEntity<List<UsersDTOList>> listarInduccionPendiente() {
         List<UsersDTOList> lista = uS.listarInduccionPendiente()
