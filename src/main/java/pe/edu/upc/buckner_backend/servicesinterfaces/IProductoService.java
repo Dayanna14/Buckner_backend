@@ -13,4 +13,5 @@ public interface IProductoService {
     public Optional<Producto> listId(Long id);
     public void update(Producto p);
     public List<Producto> obtenerPorCategoria(String categoria);
+    public boolean existeNombre(String nombre, Long idExcluido);
 }

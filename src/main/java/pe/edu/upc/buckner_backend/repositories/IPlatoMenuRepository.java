@@ -9,6 +9,7 @@ import java.util.List;
 
 @Repository
 public interface IPlatoMenuRepository extends JpaRepository<PlatoMenu, Long> {
-    public List<PlatoMenu> findByMenu_IdMenu(Long idMenu);
+    public List<PlatoMenu> findByMenu_IdMenuSemanal(Long idMenu);
     public List<PlatoMenu> findByFechaBetween(LocalDate inicio, LocalDate fin);
+    public boolean existsByVersionReceta_IdVersion(Long idVersion);
 }

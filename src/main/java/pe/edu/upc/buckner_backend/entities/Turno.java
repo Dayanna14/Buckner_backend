@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -34,6 +35,17 @@ public class Turno {
 
     @OneToMany(mappedBy = "turno", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<EntregaLimpieza> entregas;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_grupo_limpieza", nullable = true)
+    private GrupoLimpieza grupoLimpieza;
+
+    @Column(name = "fecha_generacion")
+    private LocalDateTime fechaGeneracion;
+
+    @Column(name = "origen", length = 15)
+    private String origen; // MANUAL o AUTOMATICO
+
 
     public Turno() {
     }
@@ -110,5 +122,29 @@ public class Turno {
 
     public void setEntregas(List<EntregaLimpieza> entregas) {
         this.entregas = entregas;
+    }
+
+    public GrupoLimpieza getGrupoLimpieza() {
+        return grupoLimpieza;
+    }
+
+    public void setGrupoLimpieza(GrupoLimpieza grupoLimpieza) {
+        this.grupoLimpieza = grupoLimpieza;
+    }
+
+    public LocalDateTime getFechaGeneracion() {
+        return fechaGeneracion;
+    }
+
+    public void setFechaGeneracion(LocalDateTime fechaGeneracion) {
+        this.fechaGeneracion = fechaGeneracion;
+    }
+
+    public String getOrigen() {
+        return origen;
+    }
+
+    public void setOrigen(String origen) {
+        this.origen = origen;
     }
 }

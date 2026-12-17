@@ -47,4 +47,11 @@ public class ItemListaCompraServiceImplement implements IItemListaCompraService 
     public List<ItemListaCompra> listarPorLista(Long idLista) {
         return ilcR.findByListaCompra_IdLista(idLista);
     }
+
+    @Override
+    public boolean existeProductoEnLista(Long idLista, Long idProducto, Long idItemExcluido) {
+        return idItemExcluido == null
+                ? ilcR.existsByListaCompra_IdListaAndProducto_IdProducto(idLista, idProducto)
+                : ilcR.existsByListaCompra_IdListaAndProducto_IdProductoAndIdItemNot(idLista, idProducto, idItemExcluido);
+    }
 }

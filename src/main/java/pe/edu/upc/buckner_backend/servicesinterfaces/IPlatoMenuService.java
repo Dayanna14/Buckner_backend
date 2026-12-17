@@ -15,4 +15,5 @@ public interface IPlatoMenuService {
     public void update(PlatoMenu pm);
     public List<PlatoMenu> listarPorMenu(Long idMenu);
     public List<PlatoMenu> listarPorRangoFechas(LocalDate inicio, LocalDate fin);
+    public boolean versionUsadaEnMenus(Long idVersion);
 }

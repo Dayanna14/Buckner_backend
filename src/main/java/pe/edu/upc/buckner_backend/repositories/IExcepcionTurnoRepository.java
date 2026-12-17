@@ -1,0 +1,13 @@
+package pe.edu.upc.buckner_backend.repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import pe.edu.upc.buckner_backend.entities.ExcepcionTurno;
+
+import java.util.List;
+
+@Repository
+public interface IExcepcionTurnoRepository extends JpaRepository<ExcepcionTurno, Long> {
+    public List<ExcepcionTurno> findByTurno_IdTurno(Long idTurno);
+    public List<ExcepcionTurno> findByEstadoIgnoreCase(String estado);
+}

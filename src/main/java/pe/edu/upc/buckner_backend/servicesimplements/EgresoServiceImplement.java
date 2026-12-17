@@ -1,0 +1,49 @@
+package pe.edu.upc.buckner_backend.servicesimplements;
+
+import org.springframework.stereotype.Service;
+import pe.edu.upc.buckner_backend.entities.Egreso;
+import pe.edu.upc.buckner_backend.repositories.IEgresoRepository;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IEgresoService;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class EgresoServiceImplement implements IEgresoService {
+
+    private final IEgresoRepository rR;
+
+    public EgresoServiceImplement(IEgresoRepository rR) {
+        this.rR = rR;
+    }
+
+    @Override
+    public void insert(Egreso egreso) {
+        rR.save(egreso);
+    }
+
+    @Override
+    public List<Egreso> list() {
+        return rR.findAll();
+    }
+
+    @Override
+    public void update(Egreso egreso) {
+        rR.save(egreso);
+    }
+
+    @Override
+    public void delete(Long id) {
+        rR.deleteById(id);
+    }
+
+    @Override
+    public Optional<Egreso> listId(Long id) {
+        return rR.findById(id);
+    }
+
+    @Override
+    public List<Egreso> listarPorEstado(String estado) {
+        return rR.findByEstadoIgnoreCase(estado);
+    }
+}

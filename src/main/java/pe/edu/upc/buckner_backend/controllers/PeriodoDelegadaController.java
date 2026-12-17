@@ -15,6 +15,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -56,6 +57,13 @@ public class PeriodoDelegadaController {
 
     @PostMapping
     public ResponseEntity<PeriodoDelegadaDTO> registrar(@Valid @RequestBody PeriodoDelegadaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
+        if (("PROGRAMADA".equalsIgnoreCase(dto.getEstado()) || "ACTIVA".equalsIgnoreCase(dto.getEstado()))
+                && pS.existeCruce(dto.getFechaInicio(), dto.getFechaFin(), null)) {
+            throw new BusinessException("Las fechas se cruzan con otro período de delegada PROGRAMADA o ACTIVA.");
+        }
         Users user = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria no existe."));
 
@@ -67,6 +75,8 @@ public class PeriodoDelegadaController {
         periodo.setIdPeriodo(null);
         periodo.setEstado(dto.getEstado().toUpperCase());
         periodo.setUser(user);
+        periodo.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
+        periodo.setFechaRegistro(LocalDateTime.now());
 
         pS.insert(periodo);
 
@@ -84,6 +94,13 @@ public class PeriodoDelegadaController {
 
     @PutMapping
     public ResponseEntity<PeriodoDelegadaDTO> actualizar(@Valid @RequestBody PeriodoDelegadaDTO dto) {
+        if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
+            throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
+        }
+        if (("PROGRAMADA".equalsIgnoreCase(dto.getEstado()) || "ACTIVA".equalsIgnoreCase(dto.getEstado()))
+                && pS.existeCruce(dto.getFechaInicio(), dto.getFechaFin(), dto.getIdPeriodo())) {
+            throw new BusinessException("Las fechas se cruzan con otro período de delegada PROGRAMADA o ACTIVA.");
+        }
         PeriodoDelegada existente = pS.listId(dto.getIdPeriodo())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un período con el id: " + dto.getIdPeriodo()));
 
@@ -95,12 +112,22 @@ public class PeriodoDelegadaController {
         existente.setEstado(dto.getEstado().toUpperCase());
         existente.setMotivoCambio(dto.getMotivoCambio());
         existente.setUser(user);
+        existente.setFechaFinEfectiva(dto.getFechaFinEfectiva());
+        existente.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
 
         pS.update(existente);
 
         PeriodoDelegadaDTO responseDTO = modelMapper.map(existente, PeriodoDelegadaDTO.class);
         responseDTO.setIdUsuario(user.getId());
         return ResponseEntity.ok(responseDTO);
+    }
+
+    private Users buscarRegistradora(Long idRegistradoPor) {
+        if (idRegistradoPor == null) {
+            return null;
+        }
+        return uS.listId(idRegistradoPor)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una usuaria con el id: " + idRegistradoPor));
     }
 
     @DeleteMapping("/{id}")

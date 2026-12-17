@@ -5,17 +5,17 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "item_lista_compra")
+@Table(name = "item_lista_compra", uniqueConstraints = @UniqueConstraint(columnNames = {"id_lista", "id_producto"}))
 public class ItemListaCompra {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idItem;
 
-    @Column(name = "cantidad", nullable = false)
-    private Double cantidad;
+    @Column(name = "cantidad", precision = 10, scale = 3, nullable = false)
+    private BigDecimal cantidad;
 
-    @Column(name = "precio_unitario")
-    private Double precioUnitario;
+    @Column(name = "precio_unitario", precision = 10, scale = 2)
+    private BigDecimal precioUnitario;
 
     @Column(name = "estado", length = 30, nullable = false)
     private String estado; // Ej: "PENDIENTE", "COMPRADO", "NO_ENCONTRADO"
@@ -31,7 +31,7 @@ public class ItemListaCompra {
     public ItemListaCompra() {
     }
 
-    public ItemListaCompra(Long idItem, Double cantidad, Double precioUnitario, String estado, ListaCompra listaCompra, Producto producto) {
+    public ItemListaCompra(Long idItem, BigDecimal cantidad, BigDecimal precioUnitario, String estado, ListaCompra listaCompra, Producto producto) {
         this.idItem = idItem;
         this.cantidad = cantidad;
         this.precioUnitario = precioUnitario;
@@ -48,19 +48,19 @@ public class ItemListaCompra {
         this.idItem = idItem;
     }
 
-    public Double getCantidad() {
+    public BigDecimal getCantidad() {
         return cantidad;
     }
 
-    public void setCantidad(Double cantidad) {
+    public void setCantidad(BigDecimal cantidad) {
         this.cantidad = cantidad;
     }
 
-    public Double getPrecioUnitario() {
+    public BigDecimal getPrecioUnitario() {
         return precioUnitario;
     }
 
-    public void setPrecioUnitario(Double precioUnitario) {
+    public void setPrecioUnitario(BigDecimal precioUnitario) {
         this.precioUnitario = precioUnitario;
     }
 

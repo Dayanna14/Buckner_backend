@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -21,6 +22,13 @@ public class PeriodoDelegadaDTO {
 
     @NotNull(message = "El id de usuario es obligatorio.")
     private Long idUsuario;
+
+    private LocalDate fechaFinEfectiva;
+
+    private Long idRegistradoPor;
+
+    private LocalDateTime fechaRegistro;
+
 
     public Long getIdPeriodo() {
         return idPeriodo;
@@ -68,5 +76,29 @@ public class PeriodoDelegadaDTO {
 
     public void setIdUsuario(Long idUsuario) {
         this.idUsuario = idUsuario;
+    }
+
+    public LocalDate getFechaFinEfectiva() {
+        return fechaFinEfectiva;
+    }
+
+    public void setFechaFinEfectiva(LocalDate fechaFinEfectiva) {
+        this.fechaFinEfectiva = fechaFinEfectiva;
+    }
+
+    public Long getIdRegistradoPor() {
+        return idRegistradoPor;
+    }
+
+    public void setIdRegistradoPor(Long idRegistradoPor) {
+        this.idRegistradoPor = idRegistradoPor;
+    }
+
+    public LocalDateTime getFechaRegistro() {
+        return fechaRegistro;
+    }
+
+    public void setFechaRegistro(LocalDateTime fechaRegistro) {
+        this.fechaRegistro = fechaRegistro;
     }
 }

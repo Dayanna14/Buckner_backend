@@ -44,6 +44,18 @@ public class IngredientePlatoServiceImplement implements IIngredientePlatoServic
 
     @Override
     public List<IngredientePlato> listarPorPlato(Long idPlato) {
-        return ipR.findByPlato_IdPlato(idPlato);
+        return ipR.findByVersionReceta_Plato_IdPlatoAndVersionReceta_Estado(idPlato, "VIGENTE");
+    }
+
+    @Override
+    public List<IngredientePlato> listarPorVersion(Long idVersion) {
+        return ipR.findByVersionReceta_IdVersion(idVersion);
+    }
+
+    @Override
+    public boolean existeProductoEnVersion(Long idVersion, Long idProducto, Long idIngredienteExcluido) {
+        return idIngredienteExcluido == null
+                ? ipR.existsByVersionReceta_IdVersionAndProducto_IdProducto(idVersion, idProducto)
+                : ipR.existsByVersionReceta_IdVersionAndProducto_IdProductoAndIdIngredienteNot(idVersion, idProducto, idIngredienteExcluido);
     }
 }

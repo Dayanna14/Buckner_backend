@@ -62,6 +62,10 @@ public class UsersController {
             throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
         }
 
+        if (uS.list().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+            throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
+        }
+
         Users user = modelMapper.map(dto, Users.class);
 
         // 2. Si es auto-registro de becaria, nace desactivada hasta que la Asistenta la apruebe
@@ -101,6 +105,15 @@ public class UsersController {
     public ResponseEntity<UsersDTOList> actualizar(@Valid @RequestBody UsersDTOInsert dto) {
         Users existente = uS.listId(dto.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + dto.getId()));
+
+        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
+                && u.getUsername().equalsIgnoreCase(dto.getUsername()))) {
+            throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
+        }
+        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
+                && u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+            throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
+        }
 
         existente.setUsername(dto.getUsername());
         existente.setPassword(dto.getPassword());

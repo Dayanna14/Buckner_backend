@@ -1,5 +1,15 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
+
+
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
+import pe.edu.upc.buckner_backend.servicesinterfaces.IVersionRecetaService;
+
+import pe.edu.upc.buckner_backend.entities.VersionReceta;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -8,11 +18,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.PlatoMenuDTO;
-import pe.edu.upc.buckner_backend.entities.MenuMensual;
+import pe.edu.upc.buckner_backend.entities.MenuSemanal;
 import pe.edu.upc.buckner_backend.entities.Plato;
 import pe.edu.upc.buckner_backend.entities.PlatoMenu;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuMensualService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuSemanalService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import java.net.URI;
@@ -25,11 +35,15 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 @RestController
 @RequestMapping("/api/platos-menu")
 public class PlatoMenuController {
+    private final IRestriccionAlimentariaService raS;
     private final IPlatoMenuService pmS;
-    private final IMenuMensualService mmS;
+    private final IMenuSemanalService mmS;
     private final IPlatoService plS;
+    private final IVersionRecetaService vrS;
 
-    public PlatoMenuController(IPlatoMenuService pmS, IMenuMensualService mmS, IPlatoService plS) {
+    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS, IRestriccionAlimentariaService raS) {
+        this.raS = raS;
+        this.vrS = vrS;
         this.pmS = pmS;
         this.mmS = mmS;
         this.plS = plS;
@@ -37,7 +51,7 @@ public class PlatoMenuController {
 
     @PostMapping
     public ResponseEntity<PlatoMenuDTO> registrar(@Valid @RequestBody PlatoMenuDTO dto) {
-        MenuMensual menu = mmS.listId(dto.getIdMenu())
+        MenuSemanal menu = mmS.listId(dto.getIdMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("El menú no existe!!."));
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("El plato no existe!!."));
@@ -46,7 +60,9 @@ public class PlatoMenuController {
         pm.setFecha(dto.getFecha());
         pm.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         pm.setMenu(menu);
-        pm.setPlato(plato);
+        validarFechaEnMenu(dto.getFecha(), menu);
+        validarMenuEditable(menu);
+        pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.insert(pm);
 
@@ -93,16 +109,19 @@ public class PlatoMenuController {
         PlatoMenu existente = pmS.listId(dto.getIdPlatoMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato en menú con el id: " + dto.getIdPlatoMenu()));
 
-        MenuMensual menu = mmS.listId(dto.getIdMenu())
+        MenuSemanal menu = mmS.listId(dto.getIdMenu())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un menú con el id: " + dto.getIdMenu()));
 
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato con el id: " + dto.getIdPlato()));
 
+        validarMenuEditable(existente.getMenu());
         existente.setFecha(dto.getFecha());
         existente.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         existente.setMenu(menu);
-        existente.setPlato(plato);
+        validarFechaEnMenu(dto.getFecha(), menu);
+        validarMenuEditable(menu);
+        existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
         pmS.update(existente);
 
@@ -113,8 +132,42 @@ public class PlatoMenuController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         PlatoMenu existente = pmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El registro de plato en menú no existe!!."));
+        validarMenuEditable(existente.getMenu());
         pmS.delete(existente.getIdPlatoMenu());
         return ResponseEntity.noContent().build();
+    }
+
+    // No se cambian platos de un menú APROBADO o PUBLICADO sin que antes lo devuelvan
+    private void validarMenuEditable(MenuSemanal menu) {
+        if ("APROBADO".equals(menu.getEstado()) || "PUBLICADO".equals(menu.getEstado())) {
+            throw new BusinessException("El menú está " + menu.getEstado() + " y no se puede modificar sin autorización.");
+        }
+    }
+
+    // El plato debe caer dentro de la semana del menú
+    private void validarFechaEnMenu(LocalDate fecha, MenuSemanal menu) {
+        if (fecha.isBefore(menu.getFechaInicio()) || fecha.isAfter(menu.getFechaFin())) {
+            throw new BusinessException("La fecha " + fecha + " no está dentro del menú semanal ("
+                    + menu.getFechaInicio() + " al " + menu.getFechaFin() + ").");
+        }
+    }
+
+    // Usa la versión indicada (debe ser de ese plato) o la VIGENTE del plato
+    private VersionReceta resolverVersion(Long idVersion, Plato plato) {
+        if (idVersion != null) {
+            VersionReceta v = vrS.listId(idVersion)
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + idVersion));
+            if (!v.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+            if (!"VIGENTE".equals(v.getEstado())) {
+                throw new BusinessException("La versión " + v.getVersion() + " no está VIGENTE. Usa la versión vigente del plato.");
+            }
+            return v;
+        }
+        return vrS.obtenerVigente(plato.getIdPlato())
+                .orElseThrow(() -> new BusinessException("El plato " + plato.getNombre()
+                        + " no tiene una receta VIGENTE. Registra primero sus ingredientes."));
     }
 
     private PlatoMenuDTO mapToDTO(PlatoMenu pm) {
@@ -122,10 +175,16 @@ public class PlatoMenuController {
         dto.setIdPlatoMenu(pm.getIdPlatoMenu());
         dto.setFecha(pm.getFecha());
         dto.setCambiadoPorDelegada(pm.getCambiadoPorDelegada());
-        dto.setIdMenu(pm.getMenu().getIdMenu());
-        dto.setIdPlato(pm.getPlato().getIdPlato());
-        dto.setNombrePlato(pm.getPlato().getNombre());
-        dto.setTipoProteina(pm.getPlato().getTipoProteina());
+        dto.setIdMenu(pm.getMenu().getIdMenuSemanal());
+        dto.setIdPlato(pm.getVersionReceta().getPlato().getIdPlato());
+        dto.setNombrePlato(pm.getVersionReceta().getPlato().getNombre());
+        dto.setTipoProteina(pm.getVersionReceta().getPlato().getTipoProteina());
+        dto.setIdVersion(pm.getVersionReceta().getIdVersion());
+        dto.setNumeroVersion(pm.getVersionReceta().getVersion());
+        // Advertencias: usuarias con una restricción incompatible que aún no tiene alternativa registrada
+        dto.setAdvertencias(raS.listarPendientesPorPlatoMenu(pm.getIdPlatoMenu()).stream()
+                .map(r -> r.getUser().getApodo() + " (" + r.getDescripcion() + "): registra una alternativa en /api/atenciones-restriccion")
+                .toList());
         return dto;
     }
 }

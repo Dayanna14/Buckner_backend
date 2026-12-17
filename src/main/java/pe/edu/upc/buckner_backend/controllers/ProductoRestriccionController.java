@@ -1,0 +1,106 @@
+package pe.edu.upc.buckner_backend.controllers;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ProductoRestriccionDTO;
+import pe.edu.upc.buckner_backend.entities.Producto;
+import pe.edu.upc.buckner_backend.entities.ProductoRestriccion;
+import pe.edu.upc.buckner_backend.entities.RestriccionAlimentaria;
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoRestriccionService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/productos-restriccion")
+public class ProductoRestriccionController {
+    private final IProductoRestriccionService prS;
+    private final IProductoService pS;
+    private final IRestriccionAlimentariaService raS;
+
+    public ProductoRestriccionController(IProductoRestriccionService prS, IProductoService pS, IRestriccionAlimentariaService raS) {
+        this.prS = prS;
+        this.pS = pS;
+        this.raS = raS;
+    }
+
+    @PostMapping
+    public ResponseEntity<ProductoRestriccionDTO> registrar(@Valid @RequestBody ProductoRestriccionDTO dto) {
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("El producto con id " + dto.getIdProducto() + " no existe."));
+
+        RestriccionAlimentaria restriccion = raS.listId(dto.getIdRestriccion())
+                .orElseThrow(() -> new ResourceNotFoundException("La restricción alimentaria con id " + dto.getIdRestriccion() + " no existe."));
+
+        ProductoRestriccion x = new ProductoRestriccion();
+        x.setProducto(producto);
+        x.setRestriccion(restriccion);
+
+        prS.insert(x);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(x.getIdProductoRestriccion())
+                .toUri();
+
+        return ResponseEntity.created(location).body(mapToDTO(x));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ProductoRestriccionDTO>> listar() {
+        return ResponseEntity.ok(prS.list().stream().map(this::mapToDTO).toList());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductoRestriccionDTO> buscarId(@PathVariable Long id) {
+        ProductoRestriccion x = prS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La relación producto-restricción no existe."));
+        return ResponseEntity.ok(mapToDTO(x));
+    }
+
+    @GetMapping("/restriccion/{idRestriccion}")
+    public ResponseEntity<List<ProductoRestriccionDTO>> listarPorRestriccion(@PathVariable Long idRestriccion) {
+        return ResponseEntity.ok(prS.listarPorRestriccion(idRestriccion).stream().map(this::mapToDTO).toList());
+    }
+
+    @PutMapping
+    public ResponseEntity<ProductoRestriccionDTO> actualizar(@Valid @RequestBody ProductoRestriccionDTO dto) {
+        ProductoRestriccion existente = prS.listId(dto.getIdProductoRestriccion())
+                .orElseThrow(() -> new ResourceNotFoundException("La relación producto-restricción con id " + dto.getIdProductoRestriccion() + " no existe."));
+
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("El producto con id " + dto.getIdProducto() + " no existe."));
+
+        RestriccionAlimentaria restriccion = raS.listId(dto.getIdRestriccion())
+                .orElseThrow(() -> new ResourceNotFoundException("La restricción alimentaria con id " + dto.getIdRestriccion() + " no existe."));
+
+        existente.setProducto(producto);
+        existente.setRestriccion(restriccion);
+
+        prS.update(existente);
+        return ResponseEntity.ok(mapToDTO(existente));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        ProductoRestriccion x = prS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La relación producto-restricción no existe."));
+        prS.delete(x.getIdProductoRestriccion());
+        return ResponseEntity.noContent().build();
+    }
+
+    private ProductoRestriccionDTO mapToDTO(ProductoRestriccion x) {
+        ProductoRestriccionDTO dto = new ProductoRestriccionDTO();
+        dto.setIdProductoRestriccion(x.getIdProductoRestriccion());
+        dto.setIdProducto(x.getProducto().getIdProducto());
+        dto.setIdRestriccion(x.getRestriccion().getIdRestriccion());
+        return dto;
+    }
+}

@@ -12,4 +12,6 @@ import java.util.Optional;
 @Repository
 public interface IProductoRepository extends JpaRepository<Producto, Long> {
     public List<Producto> findByCategoriaIgnoreCase(String categoria);
+    public boolean existsByNombreIgnoreCase(String nombre);
+    public boolean existsByNombreIgnoreCaseAndIdProductoNot(String nombre, Long id);
 }

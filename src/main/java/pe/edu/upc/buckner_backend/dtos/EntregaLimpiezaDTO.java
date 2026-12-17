@@ -26,6 +26,15 @@ public class EntregaLimpiezaDTO {
 
     private Long idRevisora;
 
+    private LocalDateTime fechaLimiteRevision;
+
+    private LocalDateTime fechaLimiteCorreccion;
+
+    private String tipoAceptacion;
+
+    private String motivoExcepcion;
+
+
     public Long getIdEntrega() {
         return idEntrega;
     }
@@ -96,5 +105,37 @@ public class EntregaLimpiezaDTO {
 
     public void setIdRevisora(Long idRevisora) {
         this.idRevisora = idRevisora;
+    }
+
+    public LocalDateTime getFechaLimiteRevision() {
+        return fechaLimiteRevision;
+    }
+
+    public void setFechaLimiteRevision(LocalDateTime fechaLimiteRevision) {
+        this.fechaLimiteRevision = fechaLimiteRevision;
+    }
+
+    public LocalDateTime getFechaLimiteCorreccion() {
+        return fechaLimiteCorreccion;
+    }
+
+    public void setFechaLimiteCorreccion(LocalDateTime fechaLimiteCorreccion) {
+        this.fechaLimiteCorreccion = fechaLimiteCorreccion;
+    }
+
+    public String getTipoAceptacion() {
+        return tipoAceptacion;
+    }
+
+    public void setTipoAceptacion(String tipoAceptacion) {
+        this.tipoAceptacion = tipoAceptacion;
+    }
+
+    public String getMotivoExcepcion() {
+        return motivoExcepcion;
+    }
+
+    public void setMotivoExcepcion(String motivoExcepcion) {
+        this.motivoExcepcion = motivoExcepcion;
     }
 }

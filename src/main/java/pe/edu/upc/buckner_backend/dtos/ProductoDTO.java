@@ -1,5 +1,8 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
+
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -18,12 +21,18 @@ public class ProductoDTO {
 
     @NotNull(message = "El stock estimado es obligatorio.")
     @PositiveOrZero(message = "El stock no puede ser negativo.")
-    private Double stockEstimado;
+    private BigDecimal stockEstimado;
 
     @PositiveOrZero(message = "El consumo diario no puede ser negativo.")
-    private Double consumoDiario;
+    private BigDecimal consumoDiario;
 
     private String codigoBarras;
+
+    private Boolean activo;
+
+    @PositiveOrZero(message = "El stock mínimo no puede ser negativo.")
+    private BigDecimal stockMinimo;
+
 
     public Long getIdProducto() {
         return idProducto;
@@ -57,19 +66,19 @@ public class ProductoDTO {
         this.unidad = unidad;
     }
 
-    public Double getStockEstimado() {
+    public BigDecimal getStockEstimado() {
         return stockEstimado;
     }
 
-    public void setStockEstimado(Double stockEstimado) {
+    public void setStockEstimado(BigDecimal stockEstimado) {
         this.stockEstimado = stockEstimado;
     }
 
-    public Double getConsumoDiario() {
+    public BigDecimal getConsumoDiario() {
         return consumoDiario;
     }
 
-    public void setConsumoDiario(Double consumoDiario) {
+    public void setConsumoDiario(BigDecimal consumoDiario) {
         this.consumoDiario = consumoDiario;
     }
 
@@ -79,5 +88,21 @@ public class ProductoDTO {
 
     public void setCodigoBarras(String codigoBarras) {
         this.codigoBarras = codigoBarras;
+    }
+
+    public Boolean getActivo() {
+        return activo;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
+
+    public BigDecimal getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(BigDecimal stockMinimo) {
+        this.stockMinimo = stockMinimo;
     }
 }

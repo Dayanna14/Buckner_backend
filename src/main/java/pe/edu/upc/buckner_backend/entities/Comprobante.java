@@ -21,14 +21,14 @@ public class Comprobante {
     @Column(name = "numero", length = 30, nullable = false)
     private String numero;
 
-    @Column(name = "total", nullable = false)
-    private Double total;
+    @Column(name = "total", precision = 10, scale = 2, nullable = false)
+    private BigDecimal total;
 
-    @Column(name = "monto_recibido")
-    private Double montoRecibido;
+    @Column(name = "monto_recibido", precision = 10, scale = 2)
+    private BigDecimal montoRecibido;
 
-    @Column(name = "vuelto_recibido")
-    private Double vueltoRecibido;
+    @Column(name = "vuelto_recibido", precision = 10, scale = 2)
+    private BigDecimal vueltoRecibido;
 
     @Column(name = "foto_url", length = 300)
     private String fotoUrl;
@@ -51,8 +51,8 @@ public class Comprobante {
     public Comprobante() {
     }
 
-    public Comprobante(Long idComprobante, LocalDate fecha, String serie, String numero, Double total,
-                       Double montoRecibido, Double vueltoRecibido, String fotoUrl, Boolean leidoPorIa,
+    public Comprobante(Long idComprobante, LocalDate fecha, String serie, String numero, BigDecimal total,
+                       BigDecimal montoRecibido, BigDecimal vueltoRecibido, String fotoUrl, Boolean leidoPorIa,
                        ListaCompra listaCompra, Users usuario, Users confirmadoPor) {
         this.idComprobante = idComprobante;
         this.fecha = fecha;
@@ -100,27 +100,27 @@ public class Comprobante {
         this.numero = numero;
     }
 
-    public Double getTotal() {
+    public BigDecimal getTotal() {
         return total;
     }
 
-    public void setTotal(Double total) {
+    public void setTotal(BigDecimal total) {
         this.total = total;
     }
 
-    public Double getMontoRecibido() {
+    public BigDecimal getMontoRecibido() {
         return montoRecibido;
     }
 
-    public void setMontoRecibido(Double montoRecibido) {
+    public void setMontoRecibido(BigDecimal montoRecibido) {
         this.montoRecibido = montoRecibido;
     }
 
-    public Double getVueltoRecibido() {
+    public BigDecimal getVueltoRecibido() {
         return vueltoRecibido;
     }
 
-    public void setVueltoRecibido(Double vueltoRecibido) {
+    public void setVueltoRecibido(BigDecimal vueltoRecibido) {
         this.vueltoRecibido = vueltoRecibido;
     }
 

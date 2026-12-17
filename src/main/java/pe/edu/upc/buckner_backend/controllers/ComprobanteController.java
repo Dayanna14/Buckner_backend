@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -50,6 +52,7 @@ public class ComprobanteController {
                     .orElseThrow(() -> new ResourceNotFoundException("El usuario que confirma no existe!!."));
         }
 
+        validarSerieNumero(dto.getSerie(), dto.getNumero(), null);
         Comprobante c = new Comprobante();
         c.setFecha(dto.getFecha());
         c.setSerie(dto.getSerie());
@@ -112,6 +115,7 @@ public class ComprobanteController {
                     .orElseThrow(() -> new ResourceNotFoundException("No existe el usuario que confirma con el id: " + dto.getIdConfirmadoPor()));
         }
 
+        validarSerieNumero(dto.getSerie(), dto.getNumero(), existente.getIdComprobante());
         existente.setFecha(dto.getFecha());
         existente.setSerie(dto.getSerie());
         existente.setNumero(dto.getNumero());
@@ -158,5 +162,15 @@ public class ComprobanteController {
             dto.setApodoConfirmadoPor(c.getConfirmadoPor().getApodo());
         }
         return dto;
+    }
+
+    // No se registran dos comprobantes con la misma serie y número
+    private void validarSerieNumero(String serie, String numero, Long idExcluido) {
+        boolean repetido = cS.list().stream().anyMatch(c ->
+                !c.getIdComprobante().equals(idExcluido)
+                        && c.getSerie().equalsIgnoreCase(serie) && c.getNumero().equalsIgnoreCase(numero));
+        if (repetido) {
+            throw new BusinessException("Ya existe un comprobante con serie " + serie + " y número " + numero + ".");
+        }
     }
 }

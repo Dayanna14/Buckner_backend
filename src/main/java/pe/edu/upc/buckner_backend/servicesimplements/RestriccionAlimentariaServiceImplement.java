@@ -51,4 +51,14 @@ public class RestriccionAlimentariaServiceImplement implements IRestriccionAlime
     public List<RestriccionAlimentaria> listarTodasActivas() {
         return raR.findByActivaTrueAndUser_EnabledTrue();
     }
+
+    @Override
+    public List<RestriccionAlimentaria> listarPendientesPorPlatoMenu(Long idPlatoMenu) {
+        return raR.listarPendientesPorPlatoMenu(idPlatoMenu);
+    }
+
+    @Override
+    public long contarPendientesPorMenu(Long idMenu) {
+        return raR.contarPendientesPorMenu(idMenu);
+    }
 }

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
@@ -22,6 +24,13 @@ public class PlatoMenuDTO {
     // Campos informativos al listar
     private String nombrePlato;
     private String tipoProteina;
+
+    // Opcional: si no se envía, se usa la versión VIGENTE del plato
+    private Long idVersion;
+    private Integer numeroVersion;
+
+    // Solo lectura: restricciones alimentarias sin alternativa registrada
+    private List<String> advertencias;
 
     public Long getIdPlatoMenu() {
         return idPlatoMenu;
@@ -77,5 +86,29 @@ public class PlatoMenuDTO {
 
     public void setTipoProteina(String tipoProteina) {
         this.tipoProteina = tipoProteina;
+    }
+
+    public Long getIdVersion() {
+        return idVersion;
+    }
+
+    public void setIdVersion(Long idVersion) {
+        this.idVersion = idVersion;
+    }
+
+    public Integer getNumeroVersion() {
+        return numeroVersion;
+    }
+
+    public void setNumeroVersion(Integer numeroVersion) {
+        this.numeroVersion = numeroVersion;
+    }
+
+    public List<String> getAdvertencias() {
+        return advertencias;
+    }
+
+    public void setAdvertencias(List<String> advertencias) {
+        this.advertencias = advertencias;
     }
 }

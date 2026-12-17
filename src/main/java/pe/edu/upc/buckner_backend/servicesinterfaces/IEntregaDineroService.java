@@ -1,0 +1,17 @@
+package pe.edu.upc.buckner_backend.servicesinterfaces;
+
+import pe.edu.upc.buckner_backend.entities.EntregaDinero;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface IEntregaDineroService {
+    public void insert(EntregaDinero entregaDinero);
+    public List<EntregaDinero> list();
+    public void update(EntregaDinero entregaDinero);
+    public void delete(Long id);
+    public Optional<EntregaDinero> listId(Long id);
+
+    // Métodos personalizados de RedBeca
+    public List<EntregaDinero> listarPorLista(Long idLista);
+}

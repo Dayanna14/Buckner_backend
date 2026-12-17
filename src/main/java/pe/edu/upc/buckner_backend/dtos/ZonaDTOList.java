@@ -6,6 +6,11 @@ public class ZonaDTOList {
     private String frecuencia;
     private Boolean activa;
 
+    private Double esfuerzoEstimado;
+
+    private Boolean agrupable;
+
+
     public Long getIdZona() {
         return idZona;
     }
@@ -36,5 +41,21 @@ public class ZonaDTOList {
 
     public void setActiva(Boolean activa) {
         this.activa = activa;
+    }
+
+    public Double getEsfuerzoEstimado() {
+        return esfuerzoEstimado;
+    }
+
+    public void setEsfuerzoEstimado(Double esfuerzoEstimado) {
+        this.esfuerzoEstimado = esfuerzoEstimado;
+    }
+
+    public Boolean getAgrupable() {
+        return agrupable;
+    }
+
+    public void setAgrupable(Boolean agrupable) {
+        this.agrupable = agrupable;
     }
 }

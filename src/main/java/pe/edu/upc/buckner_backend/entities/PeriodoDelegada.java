@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -18,7 +19,7 @@ public class PeriodoDelegada {
     private LocalDate fechaFin;
 
     @Column(name = "estado", length = 20, nullable = false)
-    private String estado; // PROGRAMADA, ACTIVA, FINALIZADA, ANTICIPADA
+    private String estado; // PROPUESTA, PROGRAMADA, ACTIVA, FINALIZADA, ANTICIPADA
 
     @Column(name = "motivo_cambio", length = 200)
     private String motivoCambio;
@@ -26,6 +27,17 @@ public class PeriodoDelegada {
     @ManyToOne
     @JoinColumn(name = "id_usuario", nullable = false)
     private Users user;
+
+    @Column(name = "fecha_fin_efectiva")
+    private LocalDate fechaFinEfectiva; // Finalización real
+
+    @ManyToOne
+    @JoinColumn(name = "id_registrado_por", nullable = true)
+    private Users registradoPor; // Administradora que registró
+
+    @Column(name = "fecha_registro")
+    private LocalDateTime fechaRegistro;
+
 
     public PeriodoDelegada() {
     }
@@ -85,5 +97,29 @@ public class PeriodoDelegada {
 
     public void setUser(Users user) {
         this.user = user;
+    }
+
+    public LocalDate getFechaFinEfectiva() {
+        return fechaFinEfectiva;
+    }
+
+    public void setFechaFinEfectiva(LocalDate fechaFinEfectiva) {
+        this.fechaFinEfectiva = fechaFinEfectiva;
+    }
+
+    public Users getRegistradoPor() {
+        return registradoPor;
+    }
+
+    public void setRegistradoPor(Users registradoPor) {
+        this.registradoPor = registradoPor;
+    }
+
+    public LocalDateTime getFechaRegistro() {
+        return fechaRegistro;
+    }
+
+    public void setFechaRegistro(LocalDateTime fechaRegistro) {
+        this.fechaRegistro = fechaRegistro;
     }
 }

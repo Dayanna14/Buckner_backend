@@ -17,6 +17,11 @@ public class ZonaDTOInsert {
     @NotNull(message = "El estado activo es obligatorio.")
     private Boolean activa;
 
+    private Double esfuerzoEstimado;
+
+    private Boolean agrupable;
+
+
     public Long getIdZona() {
         return idZona;
     }
@@ -55,5 +60,21 @@ public class ZonaDTOInsert {
 
     public void setActiva(Boolean activa) {
         this.activa = activa;
+    }
+
+    public Double getEsfuerzoEstimado() {
+        return esfuerzoEstimado;
+    }
+
+    public void setEsfuerzoEstimado(Double esfuerzoEstimado) {
+        this.esfuerzoEstimado = esfuerzoEstimado;
+    }
+
+    public Boolean getAgrupable() {
+        return agrupable;
+    }
+
+    public void setAgrupable(Boolean agrupable) {
+        this.agrupable = agrupable;
     }
 }

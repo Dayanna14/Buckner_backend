@@ -1,5 +1,9 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IParticipacionActividadService;
+
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.ContarDTO;
 import pe.edu.upc.buckner_backend.dtos.TurnoDTO;
+import pe.edu.upc.buckner_backend.entities.GrupoLimpieza;
 import pe.edu.upc.buckner_backend.entities.Turno;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.entities.Zona;
@@ -15,19 +20,25 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IGrupoLimpiezaService;
 
 @RestController
 @RequestMapping("/api/turnos")
 public class TurnoController {
+    private final IParticipacionActividadService paS;
     private final ITurnoService tS;
     private final IUsersService uS;
     private final IZonaService zS;
     private final ModelMapper modelMapper;
+    private final IGrupoLimpiezaService glS;
 
-    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper) {
+    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper, IGrupoLimpiezaService glS, IParticipacionActividadService paS) {
+        this.paS = paS;
+        this.glS = glS;
         this.tS = tS;
         this.uS = uS;
         this.zS = zS;
@@ -56,7 +67,11 @@ public class TurnoController {
         turno.setObservaciones(dto.getObservaciones());
         turno.setUser(user);
         turno.setZona(zona);
+        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
+        turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
+        validarAsignacion(turno, null, null);
         tS.insert(turno);
 
         TurnoDTO responseDTO = convertirADTO(turno);
@@ -110,13 +125,18 @@ public class TurnoController {
                     ));
         }
 
+        Zona zonaAnterior = turno.getZona();
         turno.setTipoActividad(dto.getTipoActividad());
         turno.setFechaProgramada(dto.getFechaProgramada());
         turno.setEstado(dto.getEstado());
         turno.setObservaciones(dto.getObservaciones());
         turno.setUser(user);
         turno.setZona(zona);
+        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
+        turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
+        validarAsignacion(turno, turno.getIdTurno(), zonaAnterior);
         tS.update(turno);
 
         return ResponseEntity.ok(convertirADTO(turno));
@@ -178,12 +198,47 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    private GrupoLimpieza buscarGrupo(Long idGrupo) {
+        if (idGrupo == null) {
+            return null;
+        }
+        return glS.listId(idGrupo)
+                .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe con el id: " + idGrupo));
+    }
+
     private TurnoDTO convertirADTO(Turno turno) {
         TurnoDTO dto = modelMapper.map(turno, TurnoDTO.class);
         dto.setIdUsuario(turno.getUser().getId());
         if (turno.getZona() != null) {
             dto.setIdZona(turno.getZona().getIdZona());
         }
+        dto.setIdGrupoLimpieza(turno.getGrupoLimpieza() != null ? turno.getGrupoLimpieza().getIdGrupo() : null);
         return dto;
+    }
+
+    private void validarAsignacion(Turno turno, Long idExcluido, Zona zonaAnterior) {
+        Users u = turno.getUser();
+        if (!Boolean.TRUE.equals(u.getEnabled())) {
+            throw new BusinessException("La usuaria " + u.getApodo() + " está deshabilitada y no puede recibir turnos.");
+        }
+        if (u.getFechaEgreso() != null && !turno.getFechaProgramada().isBefore(u.getFechaEgreso())) {
+            throw new BusinessException("La usuaria " + u.getApodo() + " egresa el " + u.getFechaEgreso() + " y no puede recibir turnos desde esa fecha.");
+        }
+        boolean participa = paS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
+                Boolean.TRUE.equals(p.getActiva()) && p.getTipoActividad().equalsIgnoreCase(turno.getTipoActividad()));
+        if (!participa) {
+            throw new BusinessException("La usuaria " + u.getApodo() + " no tiene participación activa en " + turno.getTipoActividad() + ".");
+        }
+        boolean repetido = tS.listarPorUsuario(u.getId()).stream().anyMatch(t ->
+                !t.getIdTurno().equals(idExcluido)
+                        && t.getFechaProgramada().equals(turno.getFechaProgramada())
+                        && t.getTipoActividad().equalsIgnoreCase(turno.getTipoActividad()));
+        if (repetido) {
+            throw new BusinessException("La usuaria " + u.getApodo() + " ya tiene un turno de " + turno.getTipoActividad() + " el " + turno.getFechaProgramada() + ".");
+        }
+        boolean zonaCambio = zonaAnterior == null || turno.getZona() == null || !zonaAnterior.getIdZona().equals(turno.getZona().getIdZona());
+        if (turno.getZona() != null && zonaCambio && !Boolean.TRUE.equals(turno.getZona().getActiva())) {
+            throw new BusinessException("La zona " + turno.getZona().getNombre() + " está inactiva.");
+        }
     }
 }

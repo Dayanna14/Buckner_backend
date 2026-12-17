@@ -29,6 +29,13 @@ public class Zona {
     @OneToMany(mappedBy = "zona", fetch = FetchType.LAZY)
     private List<Turno> turnos;
 
+    @Column(name = "esfuerzo_estimado")
+    private Double esfuerzoEstimado; // Valor relativo de esfuerzo físico
+
+    @Column(name = "agrupable")
+    private Boolean agrupable; // Si puede combinarse con otras zonas
+
+
     public Zona() {
     }
 
@@ -94,5 +101,21 @@ public class Zona {
 
     public void setTurnos(List<Turno> turnos) {
         this.turnos = turnos;
+    }
+
+    public Double getEsfuerzoEstimado() {
+        return esfuerzoEstimado;
+    }
+
+    public void setEsfuerzoEstimado(Double esfuerzoEstimado) {
+        this.esfuerzoEstimado = esfuerzoEstimado;
+    }
+
+    public Boolean getAgrupable() {
+        return agrupable;
+    }
+
+    public void setAgrupable(Boolean agrupable) {
+        this.agrupable = agrupable;
     }
 }

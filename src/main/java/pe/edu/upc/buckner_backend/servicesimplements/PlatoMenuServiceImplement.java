@@ -46,11 +46,16 @@ public class PlatoMenuServiceImplement implements IPlatoMenuService {
 
     @Override
     public List<PlatoMenu> listarPorMenu(Long idMenu) {
-        return pmR.findByMenu_IdMenu(idMenu);
+        return pmR.findByMenu_IdMenuSemanal(idMenu);
     }
 
     @Override
     public List<PlatoMenu> listarPorRangoFechas(LocalDate inicio, LocalDate fin) {
         return pmR.findByFechaBetween(inicio, fin);
+    }
+
+    @Override
+    public boolean versionUsadaEnMenus(Long idVersion) {
+        return pmR.existsByVersionReceta_IdVersion(idVersion);
     }
 }

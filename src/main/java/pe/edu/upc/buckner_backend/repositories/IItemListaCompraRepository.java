@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface IItemListaCompraRepository extends JpaRepository<ItemListaCompra, Long> {
     public List<ItemListaCompra> findByListaCompra_IdLista(Long idLista);
+    public boolean existsByListaCompra_IdListaAndProducto_IdProducto(Long idLista, Long idProducto);
+    public boolean existsByListaCompra_IdListaAndProducto_IdProductoAndIdItemNot(Long idLista, Long idProducto, Long idItem);
 }
