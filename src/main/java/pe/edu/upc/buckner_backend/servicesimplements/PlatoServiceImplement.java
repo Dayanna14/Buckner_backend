@@ -8,45 +8,48 @@ import pe.edu.upc.buckner_backend.repositories.IPlatoRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PlatoServiceImplement implements IPlatoService {
-    private final IPlatoRepository repo;
+    private final IPlatoRepository plR;
 
-    public PlatoServiceImplement(IPlatoRepository repo) {
-        this.repo = repo;
+    public PlatoServiceImplement(IPlatoRepository plR) {
+        this.plR = plR;
+    }
+
+    @Override
+    public void insert(Plato pl) {
+        plR.save(pl);
     }
 
     @Override
     public List<Plato> list() {
-        return repo.findAll();
+        return plR.findAll();
     }
 
     @Override
-    public Plato listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Plato no encontrado: " + id));
+    public void delete(Long id) {
+        plR.deleteById(id);
     }
 
     @Override
-    public Plato insert(Plato plato) {
-        return repo.save(plato);
+    public Optional<Plato> listId(Long id) {
+        return plR.findById(id);
     }
 
     @Override
-    public Plato update(Plato plato) {
-        listId(plato.getIdPlato());
-        return repo.save(plato);
+    public void update(Plato pl) {
+        plR.save(pl);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<Plato> obtenerPorProteina(String tipoProteina) {
+        return plR.findByTipoProteinaIgnoreCase(tipoProteina);
     }
 
     @Override
-    public List<Plato> listarPorProteina(String tipoProteina) {
-        return repo.findByTipoProteinaAndActivoTrue(tipoProteina);
+    public List<Plato> listarActivos() {
+        return plR.findByActivoTrue();
     }
 }

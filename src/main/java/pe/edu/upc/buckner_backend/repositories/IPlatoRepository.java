@@ -7,7 +7,7 @@ import pe.edu.upc.buckner_backend.entities.Plato;
 import java.util.List;
 
 @Repository
-public interface IPlatoRepository  extends JpaRepository<Plato, Integer> {
-    // Platos de un tipo para que la app arme el menú
-    List<Plato> findByTipoProteinaAndActivoTrue(String tipoProteina);
+public interface IPlatoRepository  extends JpaRepository<Plato, Long> {
+    public List<Plato> findByTipoProteinaIgnoreCase(String tipoProteina);
+    public List<Plato> findByActivoTrue();
 }

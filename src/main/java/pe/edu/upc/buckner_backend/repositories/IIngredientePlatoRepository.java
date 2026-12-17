@@ -7,7 +7,7 @@ import pe.edu.upc.buckner_backend.entities.IngredientePlato;
 import java.util.List;
 
 @Repository
-public interface IIngredientePlatoRepository  extends JpaRepository<IngredientePlato, Integer> {
+public interface IIngredientePlatoRepository  extends JpaRepository<IngredientePlato, Long> {
     // Receta de un plato
-    List<IngredientePlato> findByPlatoIdPlato(int idPlato);
+    public List<IngredientePlato> findByPlato_IdPlato(Long idPlato);
 }

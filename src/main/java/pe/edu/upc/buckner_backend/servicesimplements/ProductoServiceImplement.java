@@ -8,51 +8,43 @@ import pe.edu.upc.buckner_backend.repositories.IProductoRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ProductoServiceImplement implements IProductoService {
-    private final IProductoRepository repo;
+    private final IProductoRepository pR;
 
-    public ProductoServiceImplement(IProductoRepository repo) {
-        this.repo = repo;
+    public ProductoServiceImplement(IProductoRepository pR) {
+        this.pR = pR;
+    }
+
+    @Override
+    public void insert(Producto p) {
+        pR.save(p);
     }
 
     @Override
     public List<Producto> list() {
-        return repo.findAll();
+        return pR.findAll();
     }
 
     @Override
-    public Producto listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + id));
+    public void delete(Long id) {
+        pR.deleteById(id);
     }
 
     @Override
-    public Producto insert(Producto producto) {
-        return repo.save(producto);
+    public Optional<Producto> listId(Long id) {
+        return pR.findById(id);
     }
 
     @Override
-    public Producto update(Producto producto) {
-        listId(producto.getIdProducto());
-        return repo.save(producto);
+    public void update(Producto p) {
+        pR.save(p);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public Producto buscarPorCodigoBarras(String codigoBarras) {
-        return repo.findByCodigoBarras(codigoBarras)
-                .orElseThrow(() -> new ResourceNotFoundException("No hay producto con el código " + codigoBarras));
-    }
-
-    @Override
-    public List<Producto> porAcabarse() {
-        return repo.porAcabarse();
+    public List<Producto> obtenerPorCategoria(String categoria) {
+        return pR.findByCategoriaIgnoreCase(categoria);
     }
 }

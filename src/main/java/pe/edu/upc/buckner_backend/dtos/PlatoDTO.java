@@ -1,28 +1,28 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
-public class PlatoInsertDTO {
-    private int idPlato;
-    @NotBlank(message = "El campo nombre es obligatorio")
-    @Size(max = 80, message = "El campo nombre no puede tener más de 80 caracteres")
+public class PlatoDTO {
+    private Long idPlato;
+
+    @NotBlank(message = "El nombre del plato es obligatorio.")
     private String nombre;
-    @NotBlank(message = "El campo tipo proteina es obligatorio")
-    @Size(max = 20, message = "El campo tipo proteina no puede tener más de 20 caracteres")
+
+    @NotBlank(message = "El tipo de proteína es obligatorio.")
     private String tipoProteina;
-    @NotNull(message = "El campo activo es obligatorio")
+
+    @NotNull(message = "El estado activo es obligatorio.")
     private Boolean activo;
-    @NotNull(message = "El campo sugerido por ia es obligatorio")
+
+    @NotNull(message = "El indicador de IA es obligatorio.")
     private Boolean sugeridoPorIa;
 
-    public PlatoInsertDTO() {
-    }
-
-    public int getIdPlato() {
+    public Long getIdPlato() {
         return idPlato;
     }
 
-    public void setIdPlato(int idPlato) {
+    public void setIdPlato(Long idPlato) {
         this.idPlato = idPlato;
     }
 

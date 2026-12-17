@@ -3,16 +3,14 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.Producto;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IProductoService {
     // CRUD
-    List<Producto> list();
-    Producto listId(int id);
-    Producto insert(Producto producto);
-    Producto update(Producto producto);
-    void delete(int id);
-
-    // Consultas propias
-    Producto buscarPorCodigoBarras(String codigoBarras);
-    List<Producto> porAcabarse();
+    public void insert(Producto p);
+    public List<Producto> list();
+    public void delete(Long id);
+    public Optional<Producto> listId(Long id);
+    public void update(Producto p);
+    public List<Producto> obtenerPorCategoria(String categoria);
 }

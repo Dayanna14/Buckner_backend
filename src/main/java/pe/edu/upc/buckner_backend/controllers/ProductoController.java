@@ -6,78 +6,84 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.ProductoInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.ProductoListDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ProductoDTO;
 import pe.edu.upc.buckner_backend.entities.Producto;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
 
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/productos")
 public class ProductoController {
-    private final IProductoService service;
     private final ModelMapper modelMapper;
+    private final IProductoService pS;
 
-    public ProductoController(IProductoService service, ModelMapper modelMapper) {
-        this.service = service;
+    public ProductoController(ModelMapper modelMapper, IProductoService pS) {
         this.modelMapper = modelMapper;
+        this.pS = pS;
     }
 
-    // ===== CRUD =====
-
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ProductoListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, ProductoListDTO.class))
-                .collect(Collectors.toList());
+    public ResponseEntity<List<ProductoDTO>> listar() {
+        List<ProductoDTO> lista = pS.list()
+                .stream()
+                .map(p -> modelMapper.map(p, ProductoDTO.class))
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ProductoListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), ProductoListDTO.class);
+    public ResponseEntity<ProductoDTO> buscarId(@PathVariable Long id) {
+        Producto producto = pS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con el id: " + id));
+        return ResponseEntity.ok(modelMapper.map(producto, ProductoDTO.class));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<ProductoListDTO> insertar(@Valid @RequestBody ProductoInsertDTO dto) {
+    public ResponseEntity<ProductoDTO> registrar(@Valid @RequestBody ProductoDTO dto) {
         Producto producto = modelMapper.map(dto, Producto.class);
-        Producto guardado = service.insert(producto);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, ProductoListDTO.class));
+        pS.insert(producto);
+        ProductoDTO responseDTO = modelMapper.map(producto, ProductoDTO.class);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(producto.getIdProducto())
+                .toUri();
+
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ProductoListDTO modificar(@Valid @RequestBody ProductoInsertDTO dto) {
+    public ResponseEntity<ProductoDTO> actualizar(@Valid @RequestBody ProductoDTO dto) {
+        Producto existente = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con el id: " + dto.getIdProducto()));
+
         Producto producto = modelMapper.map(dto, Producto.class);
-        return modelMapper.map(service.update(producto), ProductoListDTO.class);
+        producto.setIdProducto(existente.getIdProducto());
+        pS.update(producto);
+
+        return ResponseEntity.ok(modelMapper.map(producto, ProductoDTO.class));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        Producto existente = pS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con el id: " + id));
+        pS.delete(existente.getIdProducto());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
-    @GetMapping("/codigo/{codigoBarras}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ProductoListDTO buscarPorCodigoBarras(@PathVariable String codigoBarras) {
-        return modelMapper.map(service.buscarPorCodigoBarras(codigoBarras), ProductoListDTO.class);
-    }
-
-    @GetMapping("/por-acabarse")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ProductoListDTO> porAcabarse() {
-        return service.porAcabarse().stream()
-                .map(x -> modelMapper.map(x, ProductoListDTO.class))
-                .collect(Collectors.toList());
+    @GetMapping("/categoria")
+    public ResponseEntity<List<ProductoDTO>> obtenerPorCategoria(@RequestParam String categoria) {
+        List<ProductoDTO> lista = pS.obtenerPorCategoria(categoria)
+                .stream()
+                .map(p -> modelMapper.map(p, ProductoDTO.class))
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 }
