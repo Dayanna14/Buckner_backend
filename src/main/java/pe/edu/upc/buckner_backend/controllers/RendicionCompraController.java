@@ -1,0 +1,136 @@
+package pe.edu.upc.buckner_backend.controllers;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.RendicionCompraDTO;
+import pe.edu.upc.buckner_backend.entities.ListaCompra;
+import pe.edu.upc.buckner_backend.entities.RendicionCompra;
+import pe.edu.upc.buckner_backend.entities.Users;
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IListaCompraService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IRendicionCompraService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/rendiciones-compra")
+public class RendicionCompraController {
+    private final IRendicionCompraService rcS;
+    private final IListaCompraService lcS;
+    private final IUsersService uS;
+
+    public RendicionCompraController(IRendicionCompraService rcS, IListaCompraService lcS, IUsersService uS) {
+        this.rcS = rcS;
+        this.lcS = lcS;
+        this.uS = uS;
+    }
+
+    @PostMapping
+    public ResponseEntity<RendicionCompraDTO> registrar(@Valid @RequestBody RendicionCompraDTO dto) {
+        ListaCompra lista = lcS.listId(dto.getIdLista())
+                .orElseThrow(() -> new ResourceNotFoundException("La lista de compra con id " + dto.getIdLista() + " no existe."));
+
+        Users revisadoPor = null;
+        if (dto.getIdRevisadoPor() != null) {
+            revisadoPor = uS.listId(dto.getIdRevisadoPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRevisadoPor() + " no existe."));
+        }
+
+        RendicionCompra x = new RendicionCompra();
+        x.setLista(lista);
+        x.setTotalRecibido(dto.getTotalRecibido());
+        x.setTotalGastado(dto.getTotalGastado());
+        x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
+        x.setRevisadoPor(revisadoPor);
+        x.setFechaRevision(dto.getFechaRevision());
+        if (x.getEstado() == null) {
+            x.setEstado("PENDIENTE");
+        }
+        x.setSaldoCalculado(x.getTotalRecibido().subtract(x.getTotalGastado()));
+
+        rcS.insert(x);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(x.getIdRendicion())
+                .toUri();
+
+        return ResponseEntity.created(location).body(mapToDTO(x));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<RendicionCompraDTO>> listar() {
+        return ResponseEntity.ok(rcS.list().stream().map(this::mapToDTO).toList());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<RendicionCompraDTO> buscarId(@PathVariable Long id) {
+        RendicionCompra x = rcS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La rendición de compra no existe."));
+        return ResponseEntity.ok(mapToDTO(x));
+    }
+
+    @GetMapping("/estado/{estado}")
+    public ResponseEntity<List<RendicionCompraDTO>> listarPorEstado(@PathVariable String estado) {
+        return ResponseEntity.ok(rcS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());
+    }
+
+    @PutMapping
+    public ResponseEntity<RendicionCompraDTO> actualizar(@Valid @RequestBody RendicionCompraDTO dto) {
+        RendicionCompra existente = rcS.listId(dto.getIdRendicion())
+                .orElseThrow(() -> new ResourceNotFoundException("La rendición de compra con id " + dto.getIdRendicion() + " no existe."));
+
+        ListaCompra lista = lcS.listId(dto.getIdLista())
+                .orElseThrow(() -> new ResourceNotFoundException("La lista de compra con id " + dto.getIdLista() + " no existe."));
+
+        Users revisadoPor = null;
+        if (dto.getIdRevisadoPor() != null) {
+            revisadoPor = uS.listId(dto.getIdRevisadoPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRevisadoPor() + " no existe."));
+        }
+
+        existente.setLista(lista);
+        existente.setTotalRecibido(dto.getTotalRecibido());
+        existente.setTotalGastado(dto.getTotalGastado());
+        existente.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
+        existente.setRevisadoPor(revisadoPor);
+        existente.setFechaRevision(dto.getFechaRevision());
+        if (existente.getEstado() == null) {
+            existente.setEstado("PENDIENTE");
+        }
+        existente.setSaldoCalculado(existente.getTotalRecibido().subtract(existente.getTotalGastado()));
+
+        rcS.update(existente);
+        return ResponseEntity.ok(mapToDTO(existente));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        RendicionCompra x = rcS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La rendición de compra no existe."));
+        rcS.delete(x.getIdRendicion());
+        return ResponseEntity.noContent().build();
+    }
+
+    private RendicionCompraDTO mapToDTO(RendicionCompra x) {
+        RendicionCompraDTO dto = new RendicionCompraDTO();
+        dto.setIdRendicion(x.getIdRendicion());
+        dto.setIdLista(x.getLista().getIdLista());
+        dto.setTotalRecibido(x.getTotalRecibido());
+        dto.setTotalGastado(x.getTotalGastado());
+        dto.setSaldoCalculado(x.getSaldoCalculado());
+        dto.setEstado(x.getEstado());
+        if (x.getRevisadoPor() != null) {
+            dto.setIdRevisadoPor(x.getRevisadoPor().getId());
+            dto.setApodoRevisadoPor(x.getRevisadoPor().getApodo());
+        }
+        dto.setFechaRevision(x.getFechaRevision());
+        return dto;
+    }
+}
