@@ -72,6 +72,10 @@ WHERE v.id_plato = pm.id_plato AND v.estado = 'VIGENTE' AND pm.id_version IS NUL
 SELECT * FROM plato_menu WHERE id_version IS NULL;
 ALTER TABLE plato_menu ALTER COLUMN id_version SET NOT NULL;
 
+-- 2.1f plato_menu ya no guarda id_plato: el plato se obtiene desde version_receta
+--      (así la versión siempre pertenece al plato correcto)
+ALTER TABLE plato_menu DROP COLUMN IF EXISTS id_plato;
+
 -- 2.1e Cantidades en numeric(10,3) también en columnas nuevas
 --      (por si se crearon como double en una corrida anterior)
 ALTER TABLE producto              ALTER COLUMN stock_minimo      TYPE numeric(10,3);

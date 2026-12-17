@@ -21,11 +21,7 @@ public class PlatoMenu {
     @JoinColumn(name = "id_menu", nullable = false)
     private MenuSemanal menu;
 
-    @ManyToOne
-    @JoinColumn(name = "id_plato", nullable = false)
-    private Plato plato;
-
-    // Versión exacta de la receta usada en este menú (historial de ingredientes)
+    // Versión exacta de la receta usada en este menú. El plato se obtiene desde la versión.
     @ManyToOne
     @JoinColumn(name = "id_version", nullable = false)
     private VersionReceta versionReceta;
@@ -33,12 +29,12 @@ public class PlatoMenu {
     public PlatoMenu() {
     }
 
-    public PlatoMenu(Long idPlatoMenu, LocalDate fecha, Boolean cambiadoPorDelegada, MenuSemanal menu, Plato plato) {
+    public PlatoMenu(Long idPlatoMenu, LocalDate fecha, Boolean cambiadoPorDelegada, MenuSemanal menu, VersionReceta versionReceta) {
         this.idPlatoMenu = idPlatoMenu;
         this.fecha = fecha;
         this.cambiadoPorDelegada = cambiadoPorDelegada;
         this.menu = menu;
-        this.plato = plato;
+        this.versionReceta = versionReceta;
     }
 
     public Long getIdPlatoMenu() {
@@ -71,14 +67,6 @@ public class PlatoMenu {
 
     public void setMenu(MenuSemanal menu) {
         this.menu = menu;
-    }
-
-    public Plato getPlato() {
-        return plato;
-    }
-
-    public void setPlato(Plato plato) {
-        this.plato = plato;
     }
 
     public VersionReceta getVersionReceta() {

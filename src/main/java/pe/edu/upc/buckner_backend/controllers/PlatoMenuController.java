@@ -54,7 +54,6 @@ public class PlatoMenuController {
         pm.setFecha(dto.getFecha());
         pm.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         pm.setMenu(menu);
-        pm.setPlato(plato);
         validarFechaEnMenu(dto.getFecha(), menu);
         pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
@@ -112,7 +111,6 @@ public class PlatoMenuController {
         existente.setFecha(dto.getFecha());
         existente.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         existente.setMenu(menu);
-        existente.setPlato(plato);
         validarFechaEnMenu(dto.getFecha(), menu);
         existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
 
@@ -158,9 +156,9 @@ public class PlatoMenuController {
         dto.setFecha(pm.getFecha());
         dto.setCambiadoPorDelegada(pm.getCambiadoPorDelegada());
         dto.setIdMenu(pm.getMenu().getIdMenuSemanal());
-        dto.setIdPlato(pm.getPlato().getIdPlato());
-        dto.setNombrePlato(pm.getPlato().getNombre());
-        dto.setTipoProteina(pm.getPlato().getTipoProteina());
+        dto.setIdPlato(pm.getVersionReceta().getPlato().getIdPlato());
+        dto.setNombrePlato(pm.getVersionReceta().getPlato().getNombre());
+        dto.setTipoProteina(pm.getVersionReceta().getPlato().getTipoProteina());
         dto.setIdVersion(pm.getVersionReceta().getIdVersion());
         dto.setNumeroVersion(pm.getVersionReceta().getVersion());
         return dto;
