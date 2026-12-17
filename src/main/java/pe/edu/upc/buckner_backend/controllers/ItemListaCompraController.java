@@ -45,6 +45,7 @@ public class ItemListaCompraController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto no existe!!."));
 
+        validarListaAbierta(lc);
         ItemListaCompra item = new ItemListaCompra();
         item.setCantidad(dto.getCantidad());
         item.setPrecioUnitario(dto.getPrecioUnitario());
@@ -95,12 +96,14 @@ public class ItemListaCompraController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un producto con el id: " + dto.getIdProducto()));
 
+        validarListaAbierta(existente.getListaCompra());
         existente.setCantidad(dto.getCantidad());
         existente.setPrecioUnitario(dto.getPrecioUnitario());
         existente.setEstado(dto.getEstado());
         existente.setListaCompra(lc);
         existente.setProducto(producto);
 
+        validarListaAbierta(lc);
         ilcS.update(existente);
 
         return ResponseEntity.ok(mapToDTO(existente));
@@ -110,6 +113,7 @@ public class ItemListaCompraController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         ItemListaCompra existente = ilcS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El item no existe!!."));
+        validarListaAbierta(existente.getListaCompra());
         ilcS.delete(existente.getIdItem());
         return ResponseEntity.noContent().build();
     }
@@ -125,5 +129,12 @@ public class ItemListaCompraController {
         dto.setNombreProducto(item.getProducto().getNombre());
         dto.setUnidadProducto(item.getProducto().getUnidad());
         return dto;
+    }
+
+    // Una lista cerrada ya no acepta productos nuevos ni cambios de cantidad o precio
+    private void validarListaAbierta(ListaCompra lista) {
+        if (Boolean.TRUE.equals(lista.getCerrada())) {
+            throw new BusinessException("La lista de compra " + lista.getIdLista() + " está cerrada y no se puede modificar.");
+        }
     }
 }

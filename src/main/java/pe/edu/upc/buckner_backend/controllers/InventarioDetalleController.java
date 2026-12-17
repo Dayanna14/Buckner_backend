@@ -45,6 +45,8 @@ public class InventarioDetalleController {
         x.setCantidadContada(dto.getCantidadContada());
         x.setDiferencia(x.getCantidadEstimada() == null ? null : x.getCantidadContada().subtract(x.getCantidadEstimada()));
 
+        validarInventarioAbierto(inventario);
+        validarProductoUnico(inventario.getIdInventario(), producto.getIdProducto(), null);
         idS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -84,12 +86,15 @@ public class InventarioDetalleController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto con id " + dto.getIdProducto() + " no existe."));
 
+        validarInventarioAbierto(existente.getInventario());
         existente.setInventario(inventario);
         existente.setProducto(producto);
         existente.setCantidadEstimada(dto.getCantidadEstimada());
         existente.setCantidadContada(dto.getCantidadContada());
         existente.setDiferencia(existente.getCantidadEstimada() == null ? null : existente.getCantidadContada().subtract(existente.getCantidadEstimada()));
 
+        validarInventarioAbierto(inventario);
+        validarProductoUnico(inventario.getIdInventario(), producto.getIdProducto(), existente.getIdDetalle());
         idS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -98,6 +103,7 @@ public class InventarioDetalleController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         InventarioDetalle x = idS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El detalle de inventario no existe."));
+        validarInventarioAbierto(x.getInventario());
         idS.delete(x.getIdDetalle());
         return ResponseEntity.noContent().build();
     }
@@ -111,5 +117,20 @@ public class InventarioDetalleController {
         dto.setCantidadContada(x.getCantidadContada());
         dto.setDiferencia(x.getDiferencia());
         return dto;
+    }
+
+    private void validarInventarioAbierto(InventarioMensual inv) {
+        if ("CERRADO".equals(inv.getEstado())) {
+            throw new BusinessException("El inventario " + inv.getMes() + " está CERRADO y no se puede modificar.");
+        }
+    }
+
+    // Un producto aparece una sola vez en cada inventario mensual
+    private void validarProductoUnico(Long idInventario, Long idProducto, Long idExcluido) {
+        boolean repetido = idS.listarPorInventario(idInventario).stream().anyMatch(d ->
+                !d.getIdDetalle().equals(idExcluido) && d.getProducto().getIdProducto().equals(idProducto));
+        if (repetido) {
+            throw new BusinessException("Ese producto ya está registrado en este inventario.");
+        }
     }
 }

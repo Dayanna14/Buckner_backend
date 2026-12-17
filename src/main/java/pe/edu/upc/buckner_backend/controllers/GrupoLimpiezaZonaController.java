@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.ICompatibilidadZonaService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,11 +22,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/grupos-limpieza-zonas")
 public class GrupoLimpiezaZonaController {
+    private final ICompatibilidadZonaService czS;
     private final IGrupoLimpiezaZonaService glzS;
     private final IGrupoLimpiezaService glS;
     private final IZonaService zS;
 
-    public GrupoLimpiezaZonaController(IGrupoLimpiezaZonaService glzS, IGrupoLimpiezaService glS, IZonaService zS) {
+    public GrupoLimpiezaZonaController(IGrupoLimpiezaZonaService glzS, IGrupoLimpiezaService glS, IZonaService zS, ICompatibilidadZonaService czS) {
+        this.czS = czS;
         this.glzS = glzS;
         this.glS = glS;
         this.zS = zS;
@@ -46,6 +50,7 @@ public class GrupoLimpiezaZonaController {
         x.setGrupo(grupo);
         x.setZona(zona);
 
+        validarCompatibilidad(grupo.getIdGrupo(), zona, null);
         glzS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -88,6 +93,7 @@ public class GrupoLimpiezaZonaController {
         existente.setGrupo(grupo);
         existente.setZona(zona);
 
+        validarCompatibilidad(grupo.getIdGrupo(), zona, existente.getIdGrupoZona());
         glzS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -106,5 +112,31 @@ public class GrupoLimpiezaZonaController {
         dto.setIdGrupo(x.getGrupo().getIdGrupo());
         dto.setIdZona(x.getZona().getIdZona());
         return dto;
+    }
+
+    // Una zona no agrupable va sola, y dos zonas marcadas como no permitidas no van en el mismo grupo
+    private void validarCompatibilidad(Long idGrupo, Zona nueva, Long idExcluido) {
+        List<Zona> actuales = glzS.listarPorGrupo(idGrupo).stream()
+                .filter(gz -> !gz.getIdGrupoZona().equals(idExcluido))
+                .map(GrupoLimpiezaZona::getZona)
+                .toList();
+        if (actuales.isEmpty()) {
+            return;
+        }
+        if (Boolean.FALSE.equals(nueva.getAgrupable())) {
+            throw new BusinessException("La zona " + nueva.getNombre() + " no se puede agrupar con otras zonas.");
+        }
+        for (Zona z : actuales) {
+            if (Boolean.FALSE.equals(z.getAgrupable())) {
+                throw new BusinessException("El grupo ya tiene la zona " + z.getNombre() + ", que no se puede agrupar.");
+            }
+            boolean prohibida = czS.listarPorZona(nueva.getIdZona()).stream().anyMatch(c ->
+                    c.getZonaDestino().getIdZona().equals(z.getIdZona()) && Boolean.FALSE.equals(c.getPermitida()))
+                    || czS.listarPorZona(z.getIdZona()).stream().anyMatch(c ->
+                    c.getZonaDestino().getIdZona().equals(nueva.getIdZona()) && Boolean.FALSE.equals(c.getPermitida()));
+            if (prohibida) {
+                throw new BusinessException("Las zonas " + nueva.getNombre() + " y " + z.getNombre() + " no son compatibles.");
+            }
+        }
     }
 }

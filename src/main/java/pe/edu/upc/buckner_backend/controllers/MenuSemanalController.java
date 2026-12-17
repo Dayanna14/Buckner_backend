@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,10 +20,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/menus-semanales")
 public class MenuSemanalController {
+    private final IPlatoMenuService pmS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS) {
+    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS, IPlatoMenuService pmS) {
+        this.pmS = pmS;
         this.msS = msS;
         this.uS = uS;
     }
@@ -56,6 +60,7 @@ public class MenuSemanalController {
             x.setPublicadoAutomatico(false);
         }
 
+        validarCruceDeMenus(x.getFechaInicio(), x.getFechaFin(), null);
         msS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -124,6 +129,10 @@ public class MenuSemanalController {
             existente.setPublicadoAutomatico(false);
         }
 
+        validarCruceDeMenus(existente.getFechaInicio(), existente.getFechaFin(), existente.getIdMenuSemanal());
+        if ("PUBLICADO".equals(existente.getEstado()) && pmS.listarPorMenu(existente.getIdMenuSemanal()).isEmpty()) {
+            throw new BusinessException("No se puede publicar un menú sin platos asignados.");
+        }
         msS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -151,5 +160,15 @@ public class MenuSemanalController {
         dto.setFechaPublicacion(x.getFechaPublicacion());
         dto.setPublicadoAutomatico(x.getPublicadoAutomatico());
         return dto;
+    }
+
+    // No puede haber dos menús semanales con fechas que se crucen
+    private void validarCruceDeMenus(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido) {
+        boolean cruce = msS.list().stream().anyMatch(m ->
+                !m.getIdMenuSemanal().equals(idExcluido)
+                        && !m.getFechaInicio().isAfter(fin) && !m.getFechaFin().isBefore(inicio));
+        if (cruce) {
+            throw new BusinessException("Ya existe un menú semanal que se cruza con las fechas " + inicio + " al " + fin + ".");
+        }
     }
 }

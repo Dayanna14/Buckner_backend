@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ public class ReporteMensualDTO {
     private Long idReporte;
 
     @NotBlank(message = "El campo mes es obligatorio.")
+    @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])", message = "El mes debe tener el formato AAAA-MM.")
     private String mes;
 
     private Integer version;

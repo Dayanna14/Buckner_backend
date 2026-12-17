@@ -173,6 +173,12 @@ public class RendicionCompraController {
         }
 
         BigDecimal saldo = r.getSaldoCalculado();
+        if (r.getMontoDevuelto() != null && r.getMontoDevuelto().compareTo(r.getTotalRecibido()) > 0) {
+            throw new BusinessException("La devolución no puede ser mayor que el dinero recibido (S/ " + r.getTotalRecibido() + ").");
+        }
+        if ("APROBADA".equals(r.getEstado()) && comprobantes.stream().anyMatch(c -> c.getConfirmadoPor() == null)) {
+            throw new BusinessException("No se puede aprobar: hay comprobantes pendientes de confirmación.");
+        }
         if (r.getMontoDevuelto() != null && saldo.signum() >= 0 && r.getMontoDevuelto().compareTo(saldo) > 0) {
             throw new BusinessException("El monto devuelto no puede ser mayor que el saldo (S/ " + saldo + ").");
         }

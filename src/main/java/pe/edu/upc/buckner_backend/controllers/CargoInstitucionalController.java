@@ -40,6 +40,7 @@ public class CargoInstitucionalController {
         x.setFechaInicio(dto.getFechaInicio());
         x.setFechaFin(dto.getFechaFin());
 
+        validarCruceDeCargos(x, null);
         ciS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -84,6 +85,7 @@ public class CargoInstitucionalController {
         existente.setFechaInicio(dto.getFechaInicio());
         existente.setFechaFin(dto.getFechaFin());
 
+        validarCruceDeCargos(existente, existente.getIdCargo());
         ciS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -105,5 +107,18 @@ public class CargoInstitucionalController {
         dto.setFechaInicio(x.getFechaInicio());
         dto.setFechaFin(x.getFechaFin());
         return dto;
+    }
+
+    // La misma usuaria no puede tener dos veces el mismo cargo en fechas que se cruzan
+    private void validarCruceDeCargos(CargoInstitucional c, Long idExcluido) {
+        java.time.LocalDate fin = c.getFechaFin() == null ? java.time.LocalDate.MAX : c.getFechaFin();
+        boolean cruce = ciS.listarPorUsuario(c.getUsuario().getId()).stream().anyMatch(o ->
+                !o.getIdCargo().equals(idExcluido)
+                        && o.getNombreCargo().equalsIgnoreCase(c.getNombreCargo())
+                        && !o.getFechaInicio().isAfter(fin)
+                        && (o.getFechaFin() == null || !o.getFechaFin().isBefore(c.getFechaInicio())));
+        if (cruce) {
+            throw new BusinessException("La usuaria ya tiene el cargo " + c.getNombreCargo() + " en fechas que se cruzan.");
+        }
     }
 }

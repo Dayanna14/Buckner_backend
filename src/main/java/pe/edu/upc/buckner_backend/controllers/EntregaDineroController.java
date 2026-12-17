@@ -52,6 +52,14 @@ public class EntregaDineroController {
             x.setFecha(LocalDateTime.now());
         }
 
+        // Evita registrar dos veces la misma entrega (misma lista, receptora, monto y día)
+        boolean duplicada = edS.listarPorLista(lista.getIdLista()).stream().anyMatch(e ->
+                e.getRecibidoPor().getId().equals(recibidoPor.getId())
+                        && e.getMonto().compareTo(x.getMonto()) == 0
+                        && e.getFecha().toLocalDate().equals(x.getFecha().toLocalDate()));
+        if (duplicada) {
+            throw new BusinessException("Esa entrega de dinero ya fue registrada hoy para la misma lista y receptora.");
+        }
         edS.insert(x);
 
         URI location = ServletUriComponentsBuilder

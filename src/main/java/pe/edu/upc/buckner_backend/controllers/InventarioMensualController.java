@@ -73,6 +73,10 @@ public class InventarioMensualController {
         InventarioMensual existente = imS.listId(dto.getIdInventario())
                 .orElseThrow(() -> new ResourceNotFoundException("El inventario mensual con id " + dto.getIdInventario() + " no existe."));
 
+        if ("CERRADO".equals(existente.getEstado())) {
+            throw new BusinessException("El inventario " + existente.getMes() + " está CERRADO y no se puede modificar.");
+        }
+
         Users registradoPor = uS.listId(dto.getIdRegistradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
 
@@ -92,6 +96,9 @@ public class InventarioMensualController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         InventarioMensual x = imS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El inventario mensual no existe."));
+        if ("CERRADO".equals(x.getEstado())) {
+            throw new BusinessException("El inventario " + x.getMes() + " está CERRADO y no se puede eliminar.");
+        }
         imS.delete(x.getIdInventario());
         return ResponseEntity.noContent().build();
     }

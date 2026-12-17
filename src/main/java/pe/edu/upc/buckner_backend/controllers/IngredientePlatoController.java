@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IVersionRecetaService;
 
 import pe.edu.upc.buckner_backend.entities.VersionReceta;
@@ -27,13 +29,15 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/ingredientes-plato")
 public class IngredientePlatoController {
+    private final IPlatoMenuService pmS;
     private final IVersionRecetaService vrS;
     private final IIngredientePlatoService ipS;
     private final IPlatoService plS;
     private final IProductoService pS;
     private final ModelMapper modelMapper;
 
-    public IngredientePlatoController(IIngredientePlatoService ipS, IPlatoService plS, IProductoService pS, ModelMapper modelMapper, IVersionRecetaService vrS) {
+    public IngredientePlatoController(IIngredientePlatoService ipS, IPlatoService plS, IProductoService pS, ModelMapper modelMapper, IVersionRecetaService vrS, IPlatoMenuService pmS) {
+        this.pmS = pmS;
         this.vrS = vrS;
         this.ipS = ipS;
         this.plS = plS;
@@ -153,6 +157,9 @@ public class IngredientePlatoController {
     private void validarVersionEditable(VersionReceta v) {
         if ("REEMPLAZADA".equals(v.getEstado())) {
             throw new BusinessException("La versión " + v.getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
+        if (pmS.versionUsadaEnMenus(v.getIdVersion())) {
+            throw new BusinessException("La versión " + v.getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
         }
     }
 

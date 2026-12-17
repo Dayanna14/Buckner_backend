@@ -73,6 +73,12 @@ public class ProductoController {
 
         Producto producto = modelMapper.map(dto, Producto.class);
         producto.setIdProducto(existente.getIdProducto());
+        // El stock cambia solo con movimientos de inventario (/api/movimientos-inventario)
+        if (existente.getStockEstimado() != null && dto.getStockEstimado() != null
+                && existente.getStockEstimado().compareTo(dto.getStockEstimado()) != 0) {
+            throw new BusinessException("El stock no se modifica directamente. Registra un movimiento de inventario (INGRESO, SALIDA o AJUSTE).");
+        }
+        producto.setStockEstimado(existente.getStockEstimado());
         pS.update(producto);
 
         return ResponseEntity.ok(modelMapper.map(producto, ProductoDTO.class));

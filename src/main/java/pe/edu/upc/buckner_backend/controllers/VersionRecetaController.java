@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,10 +20,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/versiones-receta")
 public class VersionRecetaController {
+    private final IPlatoMenuService pmS;
     private final IVersionRecetaService vrS;
     private final IPlatoService pS;
 
-    public VersionRecetaController(IVersionRecetaService vrS, IPlatoService pS) {
+    public VersionRecetaController(IVersionRecetaService vrS, IPlatoService pS, IPlatoMenuService pmS) {
+        this.pmS = pmS;
         this.vrS = vrS;
         this.pS = pS;
     }
@@ -98,6 +102,9 @@ public class VersionRecetaController {
         if (vrS.existeVersion(plato.getIdPlato(), existente.getVersion(), existente.getIdVersion())) {
             throw new BusinessException("El plato ya tiene una versión " + existente.getVersion() + ".");
         }
+        if (pmS.versionUsadaEnMenus(existente.getIdVersion())) {
+            throw new BusinessException("La versión " + existente.getVersion() + " ya se usó en menús y no se puede modificar. Crea una nueva versión.");
+        }
         vrS.update(existente);
         if ("VIGENTE".equals(existente.getEstado())) {
             vrS.reemplazarVigentes(plato.getIdPlato(), existente.getIdVersion());
@@ -111,6 +118,9 @@ public class VersionRecetaController {
                 .orElseThrow(() -> new ResourceNotFoundException("La versión de receta no existe."));
         if ("REEMPLAZADA".equals(x.getEstado())) {
             throw new BusinessException("Una versión REEMPLAZADA es histórica y no se puede eliminar.");
+        }
+        if (pmS.versionUsadaEnMenus(x.getIdVersion())) {
+            throw new BusinessException("La versión " + x.getVersion() + " ya se usó en menús y no se puede eliminar.");
         }
         vrS.delete(x.getIdVersion());
         return ResponseEntity.noContent().build();

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IExcepcionTurnoService;
+
 import pe.edu.upc.buckner_backend.entities.RevisionItem;
 
 import pe.edu.upc.buckner_backend.entities.ItemRevisionZona;
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/entregas-limpieza")
 public class EntregaLimpiezaController {
+    private final IExcepcionTurnoService etS;
     private final IRevisionItemService riS;
     private final IItemRevisionZonaService irzS;
     private final IEntregaLimpiezaService eS;
@@ -42,7 +45,8 @@ public class EntregaLimpiezaController {
     private final IUsersService uS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS) {
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS) {
+        this.etS = etS;
         this.riS = riS;
         this.irzS = irzS;
         this.eS = eS;
@@ -84,6 +88,15 @@ public class EntregaLimpiezaController {
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
         entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
 
+        // Entrega fuera de plazo: solo con una excepción APROBADA para ese turno
+        if (entrega.getFechaEntrega().toLocalDate().isAfter(turno.getFechaProgramada())) {
+            boolean autorizada = etS.listarPorTurno(turno.getIdTurno()).stream()
+                    .anyMatch(e -> "APROBADA".equals(e.getEstado()));
+            if (!autorizada) {
+                throw new BusinessException("El plazo del turno venció el " + turno.getFechaProgramada()
+                        + ". Para entregar después se necesita una excepción APROBADA.");
+            }
+        }
         eS.insert(entrega);
 
         EntregaLimpiezaDTO responseDTO = convertirADTO(entrega);
@@ -123,6 +136,10 @@ public class EntregaLimpiezaController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe una entrega de limpieza con el id: " + dto.getIdEntrega()
                 ));
+
+        if (entrega.getEstadoRevision() != null && entrega.getEstadoRevision().toUpperCase().startsWith("ACEPTADA")) {
+            throw new BusinessException("La entrega ya fue aceptada definitivamente y no se puede volver a revisar.");
+        }
 
         Turno turno = tS.listId(dto.getIdTurno())
                 .orElseThrow(() -> new ResourceNotFoundException(

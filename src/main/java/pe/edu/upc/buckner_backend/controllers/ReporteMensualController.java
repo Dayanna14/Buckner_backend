@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IGastoService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +21,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reportes-mensuales")
 public class ReporteMensualController {
+    private final IGastoService gS;
     private final IReporteMensualService rmS;
     private final IUsersService uS;
 
-    public ReporteMensualController(IReporteMensualService rmS, IUsersService uS) {
+    public ReporteMensualController(IReporteMensualService rmS, IUsersService uS, IGastoService gS) {
+        this.gS = gS;
         this.rmS = rmS;
         this.uS = uS;
     }
@@ -49,6 +53,10 @@ public class ReporteMensualController {
             x.setFechaGeneracion(LocalDateTime.now());
         }
 
+        if ("APROBADO".equals(x.getEstado())) {
+            throw new BusinessException("El reporte se aprueba en /api/aprobaciones-reporte.");
+        }
+        x.setTotalGastos(calcularTotal(x.getMes()));
         rmS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -82,6 +90,13 @@ public class ReporteMensualController {
         ReporteMensual existente = rmS.listId(dto.getIdReporte())
                 .orElseThrow(() -> new ResourceNotFoundException("El reporte mensual con id " + dto.getIdReporte() + " no existe."));
 
+        if ("APROBADO".equals(existente.getEstado())) {
+            throw new BusinessException("El reporte está APROBADO y no se puede modificar directamente.");
+        }
+        if ("APROBADO".equalsIgnoreCase(dto.getEstado())) {
+            throw new BusinessException("El reporte se aprueba en /api/aprobaciones-reporte.");
+        }
+
         Users generadoPor = uS.listId(dto.getIdGeneradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdGeneradoPor() + " no existe."));
 
@@ -101,6 +116,7 @@ public class ReporteMensualController {
             existente.setFechaGeneracion(LocalDateTime.now());
         }
 
+        existente.setTotalGastos(calcularTotal(existente.getMes()));
         rmS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -109,6 +125,9 @@ public class ReporteMensualController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         ReporteMensual x = rmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El reporte mensual no existe."));
+        if ("APROBADO".equals(x.getEstado())) {
+            throw new BusinessException("Un reporte APROBADO no se puede eliminar.");
+        }
         rmS.delete(x.getIdReporte());
         return ResponseEntity.noContent().build();
     }
@@ -124,5 +143,15 @@ public class ReporteMensualController {
         dto.setApodoGeneradoPor(x.getGeneradoPor().getApodo());
         dto.setFechaGeneracion(x.getFechaGeneracion());
         return dto;
+    }
+
+    // El total del reporte es la suma de los gastos del mes que no están anulados
+    private java.math.BigDecimal calcularTotal(String mes) {
+        java.time.LocalDate inicio = java.time.LocalDate.parse(mes + "-01");
+        java.time.LocalDate fin = inicio.withDayOfMonth(inicio.lengthOfMonth());
+        return gS.listarPorRango(inicio, fin).stream()
+                .filter(g -> !"ANULADO".equals(g.getEstado()))
+                .map(g -> g.getMonto())
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
     }
 }

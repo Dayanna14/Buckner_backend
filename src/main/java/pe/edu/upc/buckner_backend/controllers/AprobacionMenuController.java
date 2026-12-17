@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,11 +23,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/aprobaciones-menu")
 public class AprobacionMenuController {
+    private final IPeriodoDelegadaService pdS;
     private final IAprobacionMenuService amS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS) {
+    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS) {
+        this.pdS = pdS;
         this.amS = amS;
         this.msS = msS;
         this.uS = uS;
@@ -56,6 +60,7 @@ public class AprobacionMenuController {
             throw new BusinessException("El menú ya está PUBLICADO.");
         }
 
+        validarDelegadaEnPeriodo(registradoPor);
         amS.insert(x);
 
         // APROBADO deja el menú aprobado; DEVUELTO lo regresa a BORRADOR para corregirlo
@@ -108,6 +113,7 @@ public class AprobacionMenuController {
             existente.setFecha(LocalDateTime.now());
         }
 
+        validarDelegadaEnPeriodo(registradoPor);
         amS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -130,5 +136,22 @@ public class AprobacionMenuController {
         dto.setEstado(x.getEstado());
         dto.setObservacion(x.getObservacion());
         return dto;
+    }
+
+    // Si quien aprueba es DELEGADA (y no ADMIN), debe tener un período ACTIVA que incluya hoy
+    private void validarDelegadaEnPeriodo(Users u) {
+        if (u == null) {
+            return;
+        }
+        List<String> roles = u.getRoles().stream().map(r -> r.getRol().toUpperCase()).toList();
+        if (roles.contains("ADMIN") || !roles.contains("DELEGADA")) {
+            return;
+        }
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        boolean vigente = pdS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
+                "ACTIVA".equals(p.getEstado()) && !hoy.isBefore(p.getFechaInicio()) && !hoy.isAfter(p.getFechaFin()));
+        if (!vigente) {
+            throw new BusinessException(u.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
     }
 }

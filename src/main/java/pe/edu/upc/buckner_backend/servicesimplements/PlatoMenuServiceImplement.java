@@ -53,4 +53,9 @@ public class PlatoMenuServiceImplement implements IPlatoMenuService {
     public List<PlatoMenu> listarPorRangoFechas(LocalDate inicio, LocalDate fin) {
         return pmR.findByFechaBetween(inicio, fin);
     }
+
+    @Override
+    public boolean versionUsadaEnMenus(Long idVersion) {
+        return pmR.existsByVersionReceta_IdVersion(idVersion);
+    }
 }

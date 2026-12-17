@@ -48,6 +48,10 @@ public class EgresoController {
             x.setEstado("PROGRAMADO");
         }
 
+        if (usuario.getFechaIngreso() != null && (x.getFechaProgramada().isBefore(usuario.getFechaIngreso())
+                || (x.getFechaEfectiva() != null && x.getFechaEfectiva().isBefore(usuario.getFechaIngreso())))) {
+            throw new BusinessException("La fecha de egreso no puede ser anterior a la fecha de ingreso (" + usuario.getFechaIngreso() + ").");
+        }
         eS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -100,6 +104,10 @@ public class EgresoController {
             existente.setEstado("PROGRAMADO");
         }
 
+        if (usuario.getFechaIngreso() != null && (existente.getFechaProgramada().isBefore(usuario.getFechaIngreso())
+                || (existente.getFechaEfectiva() != null && existente.getFechaEfectiva().isBefore(usuario.getFechaIngreso())))) {
+            throw new BusinessException("La fecha de egreso no puede ser anterior a la fecha de ingreso (" + usuario.getFechaIngreso() + ").");
+        }
         eS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }

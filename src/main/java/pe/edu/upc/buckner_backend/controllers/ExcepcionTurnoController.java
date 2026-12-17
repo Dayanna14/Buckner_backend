@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,11 +23,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/excepciones-turno")
 public class ExcepcionTurnoController {
+    private final IPeriodoDelegadaService pdS;
     private final IExcepcionTurnoService etS;
     private final ITurnoService tS;
     private final IUsersService uS;
 
-    public ExcepcionTurnoController(IExcepcionTurnoService etS, ITurnoService tS, IUsersService uS) {
+    public ExcepcionTurnoController(IExcepcionTurnoService etS, ITurnoService tS, IUsersService uS, IPeriodoDelegadaService pdS) {
+        this.pdS = pdS;
         this.etS = etS;
         this.tS = tS;
         this.uS = uS;
@@ -62,6 +66,7 @@ public class ExcepcionTurnoController {
             x.setFechaRegistro(LocalDateTime.now());
         }
 
+        validarDelegadaEnPeriodo(autorizadoPor);
         etS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -128,6 +133,7 @@ public class ExcepcionTurnoController {
             existente.setFechaRegistro(LocalDateTime.now());
         }
 
+        validarDelegadaEnPeriodo(autorizadoPor);
         etS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -156,5 +162,22 @@ public class ExcepcionTurnoController {
         }
         dto.setFechaRegistro(x.getFechaRegistro());
         return dto;
+    }
+
+    // Si quien aprueba es DELEGADA (y no ADMIN), debe tener un período ACTIVA que incluya hoy
+    private void validarDelegadaEnPeriodo(Users u) {
+        if (u == null) {
+            return;
+        }
+        List<String> roles = u.getRoles().stream().map(r -> r.getRol().toUpperCase()).toList();
+        if (roles.contains("ADMIN") || !roles.contains("DELEGADA")) {
+            return;
+        }
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        boolean vigente = pdS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
+                "ACTIVA".equals(p.getEstado()) && !hoy.isBefore(p.getFechaInicio()) && !hoy.isAfter(p.getFechaFin()));
+        if (!vigente) {
+            throw new BusinessException(u.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
     }
 }

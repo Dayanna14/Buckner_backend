@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IReporteMensualService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,12 +26,14 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/gastos")
 public class GastoController {
+    private final IReporteMensualService rmS;
     private final IGastoService gS;
     private final ICategoriaGastoService cgS;
     private final IUsersService uS;
     private final IComprobanteService cS;
 
-    public GastoController(IGastoService gS, ICategoriaGastoService cgS, IUsersService uS, IComprobanteService cS) {
+    public GastoController(IGastoService gS, ICategoriaGastoService cgS, IUsersService uS, IComprobanteService cS, IReporteMensualService rmS) {
+        this.rmS = rmS;
         this.gS = gS;
         this.cgS = cgS;
         this.uS = uS;
@@ -62,6 +66,7 @@ public class GastoController {
             x.setEstado("REGISTRADO");
         }
 
+        validarMesAbierto(x.getFecha());
         gS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -113,6 +118,7 @@ public class GastoController {
                     .orElseThrow(() -> new ResourceNotFoundException("El comprobante con id " + dto.getIdComprobante() + " no existe."));
         }
 
+        validarMesAbierto(existente.getFecha());
         existente.setFecha(dto.getFecha());
         existente.setConcepto(dto.getConcepto());
         existente.setMonto(dto.getMonto());
@@ -124,6 +130,7 @@ public class GastoController {
             existente.setEstado("REGISTRADO");
         }
 
+        validarMesAbierto(existente.getFecha());
         gS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));
     }
@@ -132,6 +139,7 @@ public class GastoController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Gasto x = gS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El gasto no existe."));
+        validarMesAbierto(x.getFecha());
         gS.delete(x.getIdGasto());
         return ResponseEntity.noContent().build();
     }
@@ -150,5 +158,14 @@ public class GastoController {
             dto.setIdComprobante(x.getComprobante().getIdComprobante());
         }
         return dto;
+    }
+
+    // Los gastos de un mes con reporte APROBADO no se tocan: primero el reporte debe ser OBSERVADO (devuelto)
+    private void validarMesAbierto(java.time.LocalDate fecha) {
+        String mes = fecha.toString().substring(0, 7);
+        boolean aprobado = rmS.listarPorMes(mes).stream().anyMatch(r -> "APROBADO".equals(r.getEstado()));
+        if (aprobado) {
+            throw new BusinessException("El reporte de " + mes + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+        }
     }
 }
