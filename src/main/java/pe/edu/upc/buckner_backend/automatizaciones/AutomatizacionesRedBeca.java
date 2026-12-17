@@ -42,6 +42,10 @@ public class AutomatizacionesRedBeca {
     @Value("${redbeca.limpieza.horas-revision:24}")
     private int horasRevision;
 
+    // Días de anticipación con que se publica el menú aprobado (decisión de Dayana: 2 días antes)
+    @Value("${redbeca.menu.dias-antes-publicacion:2}")
+    private int diasAntesPublicacion;
+
     // Permite apagar la ejecución al iniciar (por ejemplo, en pruebas)
     @Value("${redbeca.automatizaciones.al-iniciar:true}")
     private boolean alIniciarActivo;
@@ -200,13 +204,13 @@ public class AutomatizacionesRedBeca {
         return r;
     }
 
-    // ==================== RN-60: publicar menús aprobados cuando empieza su semana ====================
+    // ==================== RN-60: publicar menús aprobados 2 días antes de que empiece su semana ====================
 
     public List<String> publicarMenusAprobados() {
         List<String> r = new ArrayList<>();
         LocalDate hoy = LocalDate.now(LIMA);
         for (MenuSemanal m : msS.listarPorEstado("APROBADO")) {
-            if (!m.getFechaInicio().isAfter(hoy)) {
+            if (!m.getFechaInicio().minusDays(diasAntesPublicacion).isAfter(hoy)) {
                 m.setEstado("PUBLICADO");
                 m.setPublicadoAutomatico(true);
                 m.setFechaPublicacion(LocalDateTime.now(LIMA));
@@ -315,22 +319,23 @@ public class AutomatizacionesRedBeca {
             r.add("No hay beneficiarias habilitadas para " + actividad + ": no se generó el turno.");
             return r;
         }
-        usuarias.sort(Comparator.comparing(Users::getFechaIngreso, Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(Users::getId));
-
-        // Se continúa desde la responsable de la semana anterior
-        int siguiente = 0;
-        Optional<Turno> previo = tS.listarPorRangoFechas(inicio.minusDays(7), inicio.minusDays(1)).stream()
-                .filter(t -> actividad.equalsIgnoreCase(t.getTipoActividad()))
-                .findFirst();
-        if (previo.isPresent()) {
-            Long idPrevia = previo.get().getUser().getId();
-            for (int i = 0; i < usuarias.size(); i++) {
-                if (usuarias.get(i).getId().equals(idPrevia)) {
-                    siguiente = (i + 1) % usuarias.size();
-                }
+        // Se sigue el orden que ya existe (por ejemplo, el de diciembre): le toca a quien hace más tiempo
+        // tuvo este turno. Quien nunca lo tuvo entra según su fecha de ingreso, es decir, después de las que ya rotaban.
+        Map<Long, LocalDate> ultimaVez = new HashMap<>();
+        for (Turno previo : tS.list()) {
+            if (actividad.equalsIgnoreCase(previo.getTipoActividad()) && previo.getUser() != null
+                    && previo.getFechaProgramada().isBefore(inicio)) {
+                ultimaVez.merge(previo.getUser().getId(), previo.getFechaProgramada(), (a, b) -> a.isAfter(b) ? a : b);
             }
         }
+        if (ultimaVez.isEmpty()) {
+            r.add("No se generó el turno de " + actividad + ": no hay turnos anteriores para seguir el orden. Registra las primeras semanas manualmente.");
+            return r;
+        }
+        usuarias.sort(Comparator.comparing((Users x) -> ultimaVez.getOrDefault(x.getId(),
+                        x.getFechaIngreso() != null ? x.getFechaIngreso() : inicio))
+                .thenComparing(Users::getId));
+        int siguiente = 0;
 
         Users u = usuarias.get(siguiente);
         Turno t = new Turno();
