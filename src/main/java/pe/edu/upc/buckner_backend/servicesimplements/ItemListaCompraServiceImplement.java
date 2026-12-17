@@ -8,45 +8,43 @@ import pe.edu.upc.buckner_backend.repositories.IItemListaCompraRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IItemListaCompraService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ItemListaCompraServiceImplement implements IItemListaCompraService {
-    private final IItemListaCompraRepository repo;
+    private final IItemListaCompraRepository ilcR;
 
-    public ItemListaCompraServiceImplement(IItemListaCompraRepository repo) {
-        this.repo = repo;
+    public ItemListaCompraServiceImplement(IItemListaCompraRepository ilcR) {
+        this.ilcR = ilcR;
+    }
+
+    @Override
+    public void insert(ItemListaCompra item) {
+        ilcR.save(item);
     }
 
     @Override
     public List<ItemListaCompra> list() {
-        return repo.findAll();
+        return ilcR.findAll();
     }
 
     @Override
-    public ItemListaCompra listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ItemListaCompra no encontrado: " + id));
+    public void delete(Long id) {
+        ilcR.deleteById(id);
     }
 
     @Override
-    public ItemListaCompra insert(ItemListaCompra itemListaCompra) {
-        return repo.save(itemListaCompra);
+    public Optional<ItemListaCompra> listId(Long id) {
+        return ilcR.findById(id);
     }
 
     @Override
-    public ItemListaCompra update(ItemListaCompra itemListaCompra) {
-        listId(itemListaCompra.getIdItem());
-        return repo.save(itemListaCompra);
+    public void update(ItemListaCompra item) {
+        ilcR.save(item);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public List<ItemListaCompra> listarPorLista(int idLista) {
-        return repo.findByListaIdLista(idLista);
+    public List<ItemListaCompra> listarPorLista(Long idLista) {
+        return ilcR.findByListaCompra_IdLista(idLista);
     }
 }

@@ -1,77 +1,121 @@
 package pe.edu.upc.buckner_backend.controllers;
 
 import jakarta.validation.Valid;
-import org.modelmapper.ModelMapper;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-import pe.edu.upc.buckner_backend.dtos.ItemListaCompraInsertDTO;
-import pe.edu.upc.buckner_backend.dtos.ItemListaCompraListDTO;
-import pe.edu.upc.buckner_backend.entities.ItemListaCompra;
-import pe.edu.upc.buckner_backend.servicesinterfaces.IItemListaCompraService;
 
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.dtos.ItemListaCompraDTO;
+
+import pe.edu.upc.buckner_backend.entities.ItemListaCompra;
+import pe.edu.upc.buckner_backend.entities.ListaCompra;
+import pe.edu.upc.buckner_backend.entities.Producto;
+import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IItemListaCompraService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IListaCompraService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
+
+import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/items-lista")
 public class ItemListaCompraController {
-    private final IItemListaCompraService service;
-    private final ModelMapper modelMapper;
+    private final IItemListaCompraService ilcS;
+    private final IListaCompraService lcS;
+    private final IProductoService pS;
 
-    public ItemListaCompraController(IItemListaCompraService service, ModelMapper modelMapper) {
-        this.service = service;
-        this.modelMapper = modelMapper;
-    }
-
-    // ===== CRUD =====
-
-    @GetMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ItemListaCompraListDTO> listar() {
-        return service.list().stream()
-                .map(x -> modelMapper.map(x, ItemListaCompraListDTO.class))
-                .collect(Collectors.toList());
-    }
-
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public ItemListaCompraListDTO listarId(@PathVariable int id) {
-        return modelMapper.map(service.listId(id), ItemListaCompraListDTO.class);
+    public ItemListaCompraController(IItemListaCompraService ilcS, IListaCompraService lcS, IProductoService pS) {
+        this.ilcS = ilcS;
+        this.lcS = lcS;
+        this.pS = pS;
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ResponseEntity<ItemListaCompraListDTO> insertar(@Valid @RequestBody ItemListaCompraInsertDTO dto) {
-        ItemListaCompra itemListaCompra = modelMapper.map(dto, ItemListaCompra.class);
-        ItemListaCompra guardado = service.insert(itemListaCompra);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(modelMapper.map(guardado, ItemListaCompraListDTO.class));
+    public ResponseEntity<ItemListaCompraDTO> registrar(@Valid @RequestBody ItemListaCompraDTO dto) {
+        ListaCompra lc = lcS.listId(dto.getIdLista())
+                .orElseThrow(() -> new ResourceNotFoundException("La lista de compra no existe!!."));
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("El producto no existe!!."));
+
+        ItemListaCompra item = new ItemListaCompra();
+        item.setCantidad(dto.getCantidad());
+        item.setPrecioUnitario(dto.getPrecioUnitario());
+        item.setEstado(dto.getEstado());
+        item.setListaCompra(lc);
+        item.setProducto(producto);
+
+        ilcS.insert(item);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(item.getIdItem())
+                .toUri();
+
+        return ResponseEntity.created(location).body(mapToDTO(item));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ItemListaCompraDTO>> listar() {
+        List<ItemListaCompraDTO> lista = ilcS.list()
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
+    }
+
+    @GetMapping("/lista/{idLista}")
+    public ResponseEntity<List<ItemListaCompraDTO>> listarPorLista(@PathVariable Long idLista) {
+        List<ItemListaCompraDTO> lista = ilcS.listarPorLista(idLista)
+                .stream()
+                .map(this::mapToDTO)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
-    public ItemListaCompraListDTO modificar(@Valid @RequestBody ItemListaCompraInsertDTO dto) {
-        ItemListaCompra itemListaCompra = modelMapper.map(dto, ItemListaCompra.class);
-        return modelMapper.map(service.update(itemListaCompra), ItemListaCompraListDTO.class);
+    public ResponseEntity<ItemListaCompraDTO> actualizar(@Valid @RequestBody ItemListaCompraDTO dto) {
+        ItemListaCompra existente = ilcS.listId(dto.getIdItem())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un item con el id: " + dto.getIdItem()));
+
+        ListaCompra lc = lcS.listId(dto.getIdLista())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una lista de compra con el id: " + dto.getIdLista()));
+
+        Producto producto = pS.listId(dto.getIdProducto())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un producto con el id: " + dto.getIdProducto()));
+
+        existente.setCantidad(dto.getCantidad());
+        existente.setPrecioUnitario(dto.getPrecioUnitario());
+        existente.setEstado(dto.getEstado());
+        existente.setListaCompra(lc);
+        existente.setProducto(producto);
+
+        ilcS.update(existente);
+
+        return ResponseEntity.ok(mapToDTO(existente));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<Void> eliminar(@PathVariable int id) {
-        service.delete(id);
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        ItemListaCompra existente = ilcS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("El item no existe!!."));
+        ilcS.delete(existente.getIdItem());
         return ResponseEntity.noContent().build();
     }
 
-    // ===== Consultas propias =====
-
-    @GetMapping("/lista/{idLista}")
-    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA','USUARIA')")
-    public List<ItemListaCompraListDTO> listarPorLista(@PathVariable int idLista) {
-        return service.listarPorLista(idLista).stream()
-                .map(x -> modelMapper.map(x, ItemListaCompraListDTO.class))
-                .collect(Collectors.toList());
+    private ItemListaCompraDTO mapToDTO(ItemListaCompra item) {
+        ItemListaCompraDTO dto = new ItemListaCompraDTO();
+        dto.setIdItem(item.getIdItem());
+        dto.setCantidad(item.getCantidad());
+        dto.setPrecioUnitario(item.getPrecioUnitario());
+        dto.setEstado(item.getEstado());
+        dto.setIdLista(item.getListaCompra().getIdLista());
+        dto.setIdProducto(item.getProducto().getIdProducto());
+        dto.setNombreProducto(item.getProducto().getNombre());
+        dto.setUnidadProducto(item.getProducto().getUnidad());
+        return dto;
     }
 }

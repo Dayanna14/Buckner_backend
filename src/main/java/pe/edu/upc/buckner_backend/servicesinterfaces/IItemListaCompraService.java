@@ -3,15 +3,14 @@ package pe.edu.upc.buckner_backend.servicesinterfaces;
 import pe.edu.upc.buckner_backend.entities.ItemListaCompra;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IItemListaCompraService {
     // CRUD
-    List<ItemListaCompra> list();
-    ItemListaCompra listId(int id);
-    ItemListaCompra insert(ItemListaCompra itemListaCompra);
-    ItemListaCompra update(ItemListaCompra itemListaCompra);
-    void delete(int id);
-
-    // Consultas propias
-    List<ItemListaCompra> listarPorLista(int idLista);
+    public void insert(ItemListaCompra item);
+    public List<ItemListaCompra> list();
+    public void delete(Long id);
+    public Optional<ItemListaCompra> listId(Long id);
+    public void update(ItemListaCompra item);
+    public List<ItemListaCompra> listarPorLista(Long idLista);
 }

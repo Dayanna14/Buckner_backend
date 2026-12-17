@@ -7,6 +7,6 @@ import pe.edu.upc.buckner_backend.entities.ItemListaCompra;
 import java.util.List;
 
 @Repository
-public interface IItemListaCompraRepository extends JpaRepository<ItemListaCompra, Integer> {
-    List<ItemListaCompra> findByListaIdLista(int idLista);
+public interface IItemListaCompraRepository extends JpaRepository<ItemListaCompra, Long> {
+    public List<ItemListaCompra> findByListaCompra_IdLista(Long idLista);
 }
