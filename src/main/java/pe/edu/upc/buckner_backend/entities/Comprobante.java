@@ -10,31 +10,25 @@ import java.time.LocalDate;
 public class Comprobante {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_comprobante")
-    private int idComprobante;
-
-    @ManyToOne
-    @JoinColumn(name = "id_lista", nullable = false)
-    private ListaCompra lista;
-
-    @ManyToOne
-    @JoinColumn(name = "id_usuario", nullable = false)
-    private Users usuario;
-
-    @Column(name = "serie", length = 10)
-    private String serie;
-
-    @Column(name = "numero", length = 15)
-    private String numero;
+    private Long idComprobante;
 
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
 
-    @Column(name = "monto_recibido", precision = 10, scale = 2)
-    private BigDecimal montoRecibido;
+    @Column(name = "serie", length = 20, nullable = false)
+    private String serie;
 
-    @Column(name = "total", nullable = false, precision = 10, scale = 2)
-    private BigDecimal total;
+    @Column(name = "numero", length = 30, nullable = false)
+    private String numero;
+
+    @Column(name = "total", nullable = false)
+    private Double total;
+
+    @Column(name = "monto_recibido")
+    private Double montoRecibido;
+
+    @Column(name = "vuelto_recibido")
+    private Double vueltoRecibido;
 
     @Column(name = "foto_url", length = 300)
     private String fotoUrl;
@@ -43,52 +37,51 @@ public class Comprobante {
     private Boolean leidoPorIa;
 
     @ManyToOne
+    @JoinColumn(name = "id_lista")
+    private ListaCompra listaCompra;
+
+    @ManyToOne
+    @JoinColumn(name = "id_usuario", nullable = false)
+    private Users usuario;
+
+    @ManyToOne
     @JoinColumn(name = "id_confirmado_por")
     private Users confirmadoPor;
-
-    @Column(name = "vuelto_recibido", nullable = false)
-    private Boolean vueltoRecibido;
 
     public Comprobante() {
     }
 
-    public Comprobante(int idComprobante, ListaCompra lista, String serie, Users usuario, String numero, LocalDate fecha, BigDecimal montoRecibido, BigDecimal total, String fotoUrl, Boolean leidoPorIa, Users confirmadoPor, Boolean vueltoRecibido) {
+    public Comprobante(Long idComprobante, LocalDate fecha, String serie, String numero, Double total,
+                       Double montoRecibido, Double vueltoRecibido, String fotoUrl, Boolean leidoPorIa,
+                       ListaCompra listaCompra, Users usuario, Users confirmadoPor) {
         this.idComprobante = idComprobante;
-        this.lista = lista;
-        this.serie = serie;
-        this.usuario = usuario;
-        this.numero = numero;
         this.fecha = fecha;
-        this.montoRecibido = montoRecibido;
+        this.serie = serie;
+        this.numero = numero;
         this.total = total;
+        this.montoRecibido = montoRecibido;
+        this.vueltoRecibido = vueltoRecibido;
         this.fotoUrl = fotoUrl;
         this.leidoPorIa = leidoPorIa;
+        this.listaCompra = listaCompra;
+        this.usuario = usuario;
         this.confirmadoPor = confirmadoPor;
-        this.vueltoRecibido = vueltoRecibido;
     }
 
-    public int getIdComprobante() {
+    public Long getIdComprobante() {
         return idComprobante;
     }
 
-    public void setIdComprobante(int idComprobante) {
+    public void setIdComprobante(Long idComprobante) {
         this.idComprobante = idComprobante;
     }
 
-    public ListaCompra getLista() {
-        return lista;
+    public LocalDate getFecha() {
+        return fecha;
     }
 
-    public void setLista(ListaCompra lista) {
-        this.lista = lista;
-    }
-
-    public Users getUsuario() {
-        return usuario;
-    }
-
-    public void setUsuario(Users usuario) {
-        this.usuario = usuario;
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
     }
 
     public String getSerie() {
@@ -107,28 +100,28 @@ public class Comprobante {
         this.numero = numero;
     }
 
-    public LocalDate getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
-    }
-
-    public BigDecimal getMontoRecibido() {
-        return montoRecibido;
-    }
-
-    public void setMontoRecibido(BigDecimal montoRecibido) {
-        this.montoRecibido = montoRecibido;
-    }
-
-    public BigDecimal getTotal() {
+    public Double getTotal() {
         return total;
     }
 
-    public void setTotal(BigDecimal total) {
+    public void setTotal(Double total) {
         this.total = total;
+    }
+
+    public Double getMontoRecibido() {
+        return montoRecibido;
+    }
+
+    public void setMontoRecibido(Double montoRecibido) {
+        this.montoRecibido = montoRecibido;
+    }
+
+    public Double getVueltoRecibido() {
+        return vueltoRecibido;
+    }
+
+    public void setVueltoRecibido(Double vueltoRecibido) {
+        this.vueltoRecibido = vueltoRecibido;
     }
 
     public String getFotoUrl() {
@@ -147,19 +140,27 @@ public class Comprobante {
         this.leidoPorIa = leidoPorIa;
     }
 
+    public ListaCompra getListaCompra() {
+        return listaCompra;
+    }
+
+    public void setListaCompra(ListaCompra listaCompra) {
+        this.listaCompra = listaCompra;
+    }
+
+    public Users getUsuario() {
+        return usuario;
+    }
+
+    public void setUsuario(Users usuario) {
+        this.usuario = usuario;
+    }
+
     public Users getConfirmadoPor() {
         return confirmadoPor;
     }
 
     public void setConfirmadoPor(Users confirmadoPor) {
         this.confirmadoPor = confirmadoPor;
-    }
-
-    public Boolean getVueltoRecibido() {
-        return vueltoRecibido;
-    }
-
-    public void setVueltoRecibido(Boolean vueltoRecibido) {
-        this.vueltoRecibido = vueltoRecibido;
     }
 }

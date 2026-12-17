@@ -9,55 +9,43 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IComprobanteService;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ComprobanteServiceImplement implements IComprobanteService {
-    private final IComprobanteRepository repo;
+    private final IComprobanteRepository cR;
 
-    public ComprobanteServiceImplement(IComprobanteRepository repo) {
-        this.repo = repo;
+    public ComprobanteServiceImplement(IComprobanteRepository cR) {
+        this.cR = cR;
+    }
+
+    @Override
+    public void insert(Comprobante c) {
+        cR.save(c);
     }
 
     @Override
     public List<Comprobante> list() {
-        return repo.findAll();
+        return cR.findAll();
     }
 
     @Override
-    public Comprobante listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Comprobante no encontrado: " + id));
+    public void delete(Long id) {
+        cR.deleteById(id);
     }
 
     @Override
-    public Comprobante insert(Comprobante comprobante) {
-        return repo.save(comprobante);
+    public Optional<Comprobante> listId(Long id) {
+        return cR.findById(id);
     }
 
     @Override
-    public Comprobante update(Comprobante comprobante) {
-        listId(comprobante.getIdComprobante());
-        return repo.save(comprobante);
+    public void update(Comprobante c) {
+        cR.save(c);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
-    }
-
-    @Override
-    public boolean existeFactura(String serie, String numero) {
-        return repo.existsBySerieAndNumero(serie, numero);
-    }
-
-    @Override
-    public List<Comprobante> vueltosPorRecibir() {
-        return repo.findByVueltoRecibidoFalse();
-    }
-
-    @Override
-    public List< Object[]> gastoPorMes(LocalDate inicio, LocalDate fin) {
-        return repo.gastoPorMes(inicio, fin);
+    public List<Comprobante> listarPorLista(Long idLista) {
+        return cR.findByListaCompra_IdLista(idLista);
     }
 }

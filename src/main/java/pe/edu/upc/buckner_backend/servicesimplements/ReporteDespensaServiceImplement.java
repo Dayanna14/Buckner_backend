@@ -7,40 +7,43 @@ import pe.edu.upc.buckner_backend.repositories.IReporteDespensaRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IReporteDespensaService;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ReporteDespensaServiceImplement implements IReporteDespensaService {
-    private final IReporteDespensaRepository repo;
+    private final IReporteDespensaRepository rdR;
 
-    public ReporteDespensaServiceImplement(IReporteDespensaRepository repo) {
-        this.repo = repo;
+    public ReporteDespensaServiceImplement(IReporteDespensaRepository rdR) {
+        this.rdR = rdR;
+    }
+
+    @Override
+    public void insert(ReporteDespensa rd) {
+        rdR.save(rd);
     }
 
     @Override
     public List<ReporteDespensa> list() {
-        return repo.findAll();
+        return rdR.findAll();
     }
 
     @Override
-    public ReporteDespensa listId(int id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ReporteDespensa no encontrado: " + id));
+    public void delete(Long id) {
+        rdR.deleteById(id);
     }
 
     @Override
-    public ReporteDespensa insert(ReporteDespensa reporteDespensa) {
-        return repo.save(reporteDespensa);
+    public Optional<ReporteDespensa> listId(Long id) {
+        return rdR.findById(id);
     }
 
     @Override
-    public ReporteDespensa update(ReporteDespensa reporteDespensa) {
-        listId(reporteDespensa.getIdReporte());
-        return repo.save(reporteDespensa);
+    public void update(ReporteDespensa rd) {
+        rdR.save(rd);
     }
 
     @Override
-    public void delete(int id) {
-        listId(id);
-        repo.deleteById(id);
+    public List<ReporteDespensa> listarPorTipo(String tipo) {
+        return rdR.findByTipoIgnoreCase(tipo);
     }
 }

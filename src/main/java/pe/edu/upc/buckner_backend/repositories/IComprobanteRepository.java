@@ -10,16 +10,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Repository
-public interface IComprobanteRepository extends JpaRepository<Comprobante, Integer> {
-    // Evita subir la misma factura dos veces
-    boolean existsBySerieAndNumero(String serie, String numero);
-
-    // Vueltos por recibir (solo admin)
-    List<Comprobante> findByVueltoRecibidoFalse();
-
-    // Reporte: gasto por mes y tipo de compra (solo admin)
-    @Query(value = "SELECT to_char(c.fecha, 'YYYY-MM') AS mes, l.tipo, SUM(c.total) AS gasto, COUNT(*) AS facturas " +
-            "FROM comprobante c JOIN lista_compra l ON l.id_lista = c.id_lista " +
-            "WHERE c.fecha BETWEEN :inicio AND :fin GROUP BY 1, 2 ORDER BY 1, 2", nativeQuery = true)
-    List< Object[]> gastoPorMes(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+public interface IComprobanteRepository extends JpaRepository<Comprobante, Long> {
+    public List<Comprobante> findByListaCompra_IdLista(Long idLista);
 }
