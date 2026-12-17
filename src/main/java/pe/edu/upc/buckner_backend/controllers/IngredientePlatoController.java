@@ -50,7 +50,6 @@ public class IngredientePlatoController {
 
         IngredientePlato ip = new IngredientePlato();
         ip.setCantidadPorPersona(dto.getCantidadPorPersona());
-        ip.setPlato(plato);
         ip.setProducto(producto);
         ip.setVersionReceta(resolverVersion(dto, plato));
         if (ipS.existeProductoEnVersion(ip.getVersionReceta().getIdVersion(), producto.getIdProducto(), null)) {
@@ -100,7 +99,6 @@ public class IngredientePlatoController {
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un producto con el id: " + dto.getIdProducto()));
 
         existente.setCantidadPorPersona(dto.getCantidadPorPersona());
-        existente.setPlato(plato);
         existente.setProducto(producto);
         existente.setVersionReceta(resolverVersion(dto, plato));
         if (ipS.existeProductoEnVersion(existente.getVersionReceta().getIdVersion(), producto.getIdProducto(), existente.getIdIngrediente())) {
@@ -150,12 +148,10 @@ public class IngredientePlatoController {
         IngredientePlatoDTO dto = new IngredientePlatoDTO();
         dto.setIdIngrediente(ip.getIdIngrediente());
         dto.setCantidadPorPersona(ip.getCantidadPorPersona());
-        dto.setIdPlato(ip.getPlato().getIdPlato());
+        dto.setIdPlato(ip.getVersionReceta().getPlato().getIdPlato());
         dto.setIdProducto(ip.getProducto().getIdProducto());
-        if (ip.getVersionReceta() != null) {
-            dto.setIdVersion(ip.getVersionReceta().getIdVersion());
-            dto.setNumeroVersion(ip.getVersionReceta().getVersion());
-        }
+        dto.setIdVersion(ip.getVersionReceta().getIdVersion());
+        dto.setNumeroVersion(ip.getVersionReceta().getVersion());
         dto.setNombreProducto(ip.getProducto().getNombre());
         dto.setUnidadProducto(ip.getProducto().getUnidad());
         return dto;

@@ -44,7 +44,7 @@ public class IngredientePlatoServiceImplement implements IIngredientePlatoServic
 
     @Override
     public List<IngredientePlato> listarPorPlato(Long idPlato) {
-        return ipR.findByPlato_IdPlato(idPlato);
+        return ipR.findByVersionReceta_Plato_IdPlatoAndVersionReceta_Estado(idPlato, "VIGENTE");
     }
 
     @Override

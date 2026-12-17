@@ -49,6 +49,16 @@ SET id_version = v.id_version
 FROM version_receta v
 WHERE v.id_plato = ip.id_plato AND v.version = 1 AND ip.id_version IS NULL;
 
+-- 2.1b El ingrediente ya no guarda el plato: se obtiene desde su versión.
+--      id_version pasa a ser obligatorio.
+ALTER TABLE ingrediente_plato DROP COLUMN IF EXISTS id_plato;
+ALTER TABLE ingrediente_plato ALTER COLUMN id_version SET NOT NULL;
+
+-- 2.1c Un plato no puede repetir el número de versión
+--      (Hibernate la crea al arrancar; esta línea es por si no la creó)
+ALTER TABLE version_receta DROP CONSTRAINT IF EXISTS uk_version_plato;
+ALTER TABLE version_receta ADD CONSTRAINT uk_version_plato UNIQUE (id_plato, version);
+
 -- 2.2 Reglas en las tablas nuevas
 ALTER TABLE movimiento_inventario ADD CONSTRAINT ck_mov_cantidad     CHECK (cantidad > 0);
 ALTER TABLE inventario_detalle    ADD CONSTRAINT ck_inv_contada      CHECK (cantidad_contada >= 0);

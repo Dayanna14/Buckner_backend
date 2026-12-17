@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "version_receta")
+@Table(name = "version_receta", uniqueConstraints = @UniqueConstraint(columnNames = {"id_plato", "version"}))
 public class VersionReceta {
 
     @Id

@@ -31,6 +31,10 @@ public class VersionRecetaController {
         Plato plato = pS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("El plato con id " + dto.getIdPlato() + " no existe."));
 
+        if (vrS.existeVersion(dto.getIdPlato(), dto.getVersion(), null)) {
+            throw new BusinessException("El plato ya tiene una versión " + dto.getVersion() + ".");
+        }
+
         VersionReceta x = new VersionReceta();
         x.setPlato(plato);
         x.setVersion(dto.getVersion());
@@ -41,6 +45,9 @@ public class VersionRecetaController {
         }
 
         vrS.insert(x);
+        if ("VIGENTE".equals(x.getEstado())) {
+            vrS.reemplazarVigentes(plato.getIdPlato(), x.getIdVersion());
+        }
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -84,7 +91,13 @@ public class VersionRecetaController {
             existente.setEstado("VIGENTE");
         }
 
+        if (vrS.existeVersion(plato.getIdPlato(), existente.getVersion(), existente.getIdVersion())) {
+            throw new BusinessException("El plato ya tiene una versión " + existente.getVersion() + ".");
+        }
         vrS.update(existente);
+        if ("VIGENTE".equals(existente.getEstado())) {
+            vrS.reemplazarVigentes(plato.getIdPlato(), existente.getIdVersion());
+        }
         return ResponseEntity.ok(mapToDTO(existente));
     }
 

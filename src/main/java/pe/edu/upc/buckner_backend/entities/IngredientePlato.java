@@ -14,25 +14,21 @@ public class IngredientePlato {
     private Double cantidadPorPersona;
 
     @ManyToOne
-    @JoinColumn(name = "idPlato", nullable = false)
-    private Plato plato;
-
-    @ManyToOne
     @JoinColumn(name = "idProducto", nullable = false)
     private Producto producto;
 
-    // Versión de la receta a la que pertenece el ingrediente (historial de recetas)
+    // Versión de la receta a la que pertenece el ingrediente. El plato se obtiene desde la versión.
     @ManyToOne
-    @JoinColumn(name = "id_version")
+    @JoinColumn(name = "id_version", nullable = false)
     private VersionReceta versionReceta;
 
     public IngredientePlato() {
     }
 
-    public IngredientePlato(Long idIngrediente, Double cantidadPorPersona, Plato plato, Producto producto) {
+    public IngredientePlato(Long idIngrediente, Double cantidadPorPersona, Producto producto, VersionReceta versionReceta) {
         this.idIngrediente = idIngrediente;
         this.cantidadPorPersona = cantidadPorPersona;
-        this.plato = plato;
+        this.versionReceta = versionReceta;
         this.producto = producto;
     }
 
@@ -50,14 +46,6 @@ public class IngredientePlato {
 
     public void setCantidadPorPersona(Double cantidadPorPersona) {
         this.cantidadPorPersona = cantidadPorPersona;
-    }
-
-    public Plato getPlato() {
-        return plato;
-    }
-
-    public void setPlato(Plato plato) {
-        this.plato = plato;
     }
 
     public Producto getProducto() {

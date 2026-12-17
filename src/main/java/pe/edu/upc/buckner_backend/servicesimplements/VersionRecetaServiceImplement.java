@@ -51,4 +51,22 @@ public class VersionRecetaServiceImplement implements IVersionRecetaService {
     public Optional<VersionReceta> obtenerVigente(Long idPlato) {
         return rR.findFirstByPlato_IdPlatoAndEstadoOrderByVersionDesc(idPlato, "VIGENTE");
     }
+
+    @Override
+    public boolean existeVersion(Long idPlato, Integer version, Long idExcluido) {
+        return idExcluido == null
+                ? rR.existsByPlato_IdPlatoAndVersion(idPlato, version)
+                : rR.existsByPlato_IdPlatoAndVersionAndIdVersionNot(idPlato, version, idExcluido);
+    }
+
+    // Deja una sola versión VIGENTE por plato: las demás pasan a REEMPLAZADA
+    @Override
+    public void reemplazarVigentes(Long idPlato, Long idExcluido) {
+        for (VersionReceta v : rR.findByPlato_IdPlatoAndEstado(idPlato, "VIGENTE")) {
+            if (!v.getIdVersion().equals(idExcluido)) {
+                v.setEstado("REEMPLAZADA");
+                rR.save(v);
+            }
+        }
+    }
 }
