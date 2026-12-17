@@ -34,7 +34,7 @@ public class ComprobanteDTO {
     private String fotoUrl;
 
     @NotNull(message = "El indicador leidoPorIa es obligatorio.")
-    private Boolean leidoPorIa;
+    private Boolean leidoPorIa = false;
 
     // Relaciones opcionales y obligatoria
     private Long idLista;

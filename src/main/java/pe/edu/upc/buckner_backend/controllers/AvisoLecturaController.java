@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.time.LocalDateTime;
+
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -41,7 +43,7 @@ public class AvisoLecturaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
 
         AvisoLectura al = new AvisoLectura();
-        al.setFechaLectura(dto.getFechaLectura());
+        al.setFechaLectura(dto.getFechaLectura() != null ? dto.getFechaLectura() : LocalDateTime.now());
         al.setAviso(aviso);
         al.setUsuario(usuario);
 
@@ -92,7 +94,9 @@ public class AvisoLecturaController {
         Users usuario = uR.findById(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
 
-        existente.setFechaLectura(dto.getFechaLectura());
+        if (dto.getFechaLectura() != null) {
+            existente.setFechaLectura(dto.getFechaLectura());
+        }
         existente.setAviso(aviso);
         existente.setUsuario(usuario);
 

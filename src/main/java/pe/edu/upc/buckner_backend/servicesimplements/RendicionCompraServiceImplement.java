@@ -46,4 +46,9 @@ public class RendicionCompraServiceImplement implements IRendicionCompraService 
     public List<RendicionCompra> listarPorEstado(String estado) {
         return rR.findByEstadoIgnoreCase(estado);
     }
+
+    @Override
+    public boolean existePorLista(Long idLista) {
+        return rR.existsByLista_IdLista(idLista);
+    }
 }

@@ -84,6 +84,13 @@ public class PlatoMenuController {
         return ResponseEntity.ok(lista);
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<PlatoMenuDTO> buscarId(@PathVariable Long id) {
+        PlatoMenu pm = pmS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe un plato del menú con el id: " + id));
+        return ResponseEntity.ok(mapToDTO(pm));
+    }
+
     @GetMapping("/menu/{idMenu}")
     public ResponseEntity<List<PlatoMenuDTO>> listarPorMenu(@PathVariable Long idMenu) {
         List<PlatoMenuDTO> lista = pmS.listarPorMenu(idMenu)

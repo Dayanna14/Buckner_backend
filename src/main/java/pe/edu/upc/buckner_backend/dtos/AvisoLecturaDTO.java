@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 public class AvisoLecturaDTO {
     private Long idLectura;
 
-    @NotNull(message = "La fecha de lectura es obligatoria.")
+    // Si no se envía, es el momento en que la usuaria marca el aviso como leído
     private LocalDateTime fechaLectura;
 
     @NotNull(message = "El id del aviso es obligatorio.")

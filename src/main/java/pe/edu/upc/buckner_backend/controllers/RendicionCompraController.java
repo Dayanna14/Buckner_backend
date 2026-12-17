@@ -49,6 +49,10 @@ public class RendicionCompraController {
         ListaCompra lista = lcS.listId(dto.getIdLista())
                 .orElseThrow(() -> new ResourceNotFoundException("La lista de compra con id " + dto.getIdLista() + " no existe."));
 
+        if (rcS.existePorLista(lista.getIdLista())) {
+            throw new BusinessException("La lista de compra " + lista.getIdLista() + " ya tiene una rendición. Edítala en lugar de crear otra.");
+        }
+
         Users revisadoPor = null;
         if (dto.getIdRevisadoPor() != null) {
             revisadoPor = uS.listId(dto.getIdRevisadoPor())
@@ -154,22 +158,19 @@ public class RendicionCompraController {
     private void validarCuadre(RendicionCompra r) {
         Long idLista = r.getLista().getIdLista();
 
+        // Si no hay entregas o comprobantes, la suma es 0 y los montos declarados deben ser 0
         List<EntregaDinero> entregas = edS.listarPorLista(idLista);
-        if (!entregas.isEmpty()) {
-            BigDecimal entregado = entregas.stream().map(EntregaDinero::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (entregado.compareTo(r.getTotalRecibido()) != 0) {
-                throw new BusinessException("El total recibido (S/ " + r.getTotalRecibido()
-                        + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
-            }
+        BigDecimal entregado = entregas.stream().map(EntregaDinero::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (entregado.compareTo(r.getTotalRecibido()) != 0) {
+            throw new BusinessException("El total recibido (S/ " + r.getTotalRecibido()
+                    + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
         }
 
         List<Comprobante> comprobantes = cS.listarPorLista(idLista);
-        if (!comprobantes.isEmpty()) {
-            BigDecimal gastado = comprobantes.stream().map(Comprobante::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (gastado.compareTo(r.getTotalGastado()) != 0) {
-                throw new BusinessException("El total gastado (S/ " + r.getTotalGastado()
-                        + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
-            }
+        BigDecimal gastado = comprobantes.stream().map(Comprobante::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (gastado.compareTo(r.getTotalGastado()) != 0) {
+            throw new BusinessException("El total gastado (S/ " + r.getTotalGastado()
+                    + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
         }
 
         BigDecimal saldo = r.getSaldoCalculado();

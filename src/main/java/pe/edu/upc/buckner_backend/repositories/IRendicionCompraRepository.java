@@ -9,4 +9,7 @@ import java.util.List;
 @Repository
 public interface IRendicionCompraRepository extends JpaRepository<RendicionCompra, Long> {
     public List<RendicionCompra> findByEstadoIgnoreCase(String estado);
+
+    // Para impedir dos rendiciones de la misma lista de compra
+    public boolean existsByLista_IdLista(Long idLista);
 }

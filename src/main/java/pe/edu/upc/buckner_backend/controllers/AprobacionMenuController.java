@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
@@ -25,13 +27,15 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/aprobaciones-menu")
 public class AprobacionMenuController {
+    private final IPlatoMenuService pmS;
     private final IRestriccionAlimentariaService raS;
     private final IPeriodoDelegadaService pdS;
     private final IAprobacionMenuService amS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS) {
+    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS, IPlatoMenuService pmS) {
+        this.pmS = pmS;
         this.raS = raS;
         this.pdS = pdS;
         this.amS = amS;
@@ -62,6 +66,9 @@ public class AprobacionMenuController {
         }
         if ("PUBLICADO".equals(menuSemanal.getEstado())) {
             throw new BusinessException("El menú ya está PUBLICADO.");
+        }
+        if ("APROBADO".equals(x.getEstado()) && pmS.listarPorMenu(menuSemanal.getIdMenuSemanal()).isEmpty()) {
+            throw new BusinessException("No se puede aprobar un menú sin platos asignados.");
         }
         if ("APROBADO".equals(x.getEstado()) && raS.contarPendientesPorMenu(menuSemanal.getIdMenuSemanal()) > 0) {
             throw new BusinessException("No se puede aprobar: hay restricciones alimentarias sin alternativa registrada.");
