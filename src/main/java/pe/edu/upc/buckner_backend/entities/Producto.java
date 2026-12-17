@@ -29,6 +29,13 @@ public class Producto {
     @Column(name = "codigoBarras", length = 50)
     private String codigoBarras;
 
+    @Column(name = "activo")
+    private Boolean activo; // Disponibilidad del producto
+
+    @Column(name = "stock_minimo")
+    private Double stockMinimo; // Umbral de reposición
+
+
     public Producto() {
     }
 
@@ -96,5 +103,21 @@ public class Producto {
 
     public void setCodigoBarras(String codigoBarras) {
         this.codigoBarras = codigoBarras;
+    }
+
+    public Boolean getActivo() {
+        return activo;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
+
+    public Double getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(Double stockMinimo) {
+        this.stockMinimo = stockMinimo;
     }
 }

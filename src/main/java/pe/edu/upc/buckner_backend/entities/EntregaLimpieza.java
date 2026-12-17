@@ -41,6 +41,19 @@ public class EntregaLimpieza {
     @OneToMany(mappedBy = "entrega", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<RevisionItem> revisionesItem;
 
+    @Column(name = "fecha_limite_revision")
+    private LocalDateTime fechaLimiteRevision;
+
+    @Column(name = "fecha_limite_correccion")
+    private LocalDateTime fechaLimiteCorreccion;
+
+    @Column(name = "tipo_aceptacion", length = 20)
+    private String tipoAceptacion; // EXPRESA o AUTOMATICA
+
+    @Column(name = "motivo_excepcion", length = 300)
+    private String motivoExcepcion; // Justificación de plazo excepcional
+
+
     public EntregaLimpieza() {
     }
 
@@ -134,5 +147,37 @@ public class EntregaLimpieza {
 
     public void setRevisionesItem(List<RevisionItem> revisionesItem) {
         this.revisionesItem = revisionesItem;
+    }
+
+    public LocalDateTime getFechaLimiteRevision() {
+        return fechaLimiteRevision;
+    }
+
+    public void setFechaLimiteRevision(LocalDateTime fechaLimiteRevision) {
+        this.fechaLimiteRevision = fechaLimiteRevision;
+    }
+
+    public LocalDateTime getFechaLimiteCorreccion() {
+        return fechaLimiteCorreccion;
+    }
+
+    public void setFechaLimiteCorreccion(LocalDateTime fechaLimiteCorreccion) {
+        this.fechaLimiteCorreccion = fechaLimiteCorreccion;
+    }
+
+    public String getTipoAceptacion() {
+        return tipoAceptacion;
+    }
+
+    public void setTipoAceptacion(String tipoAceptacion) {
+        this.tipoAceptacion = tipoAceptacion;
+    }
+
+    public String getMotivoExcepcion() {
+        return motivoExcepcion;
+    }
+
+    public void setMotivoExcepcion(String motivoExcepcion) {
+        this.motivoExcepcion = motivoExcepcion;
     }
 }

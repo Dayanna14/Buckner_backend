@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -28,6 +29,13 @@ public class Zona {
 
     @OneToMany(mappedBy = "zona", fetch = FetchType.LAZY)
     private List<Turno> turnos;
+
+    @Column(name = "esfuerzo_estimado", precision = 5, scale = 2)
+    private BigDecimal esfuerzoEstimado; // Valor relativo de esfuerzo físico
+
+    @Column(name = "agrupable")
+    private Boolean agrupable; // Si puede combinarse con otras zonas
+
 
     public Zona() {
     }
@@ -94,5 +102,21 @@ public class Zona {
 
     public void setTurnos(List<Turno> turnos) {
         this.turnos = turnos;
+    }
+
+    public BigDecimal getEsfuerzoEstimado() {
+        return esfuerzoEstimado;
+    }
+
+    public void setEsfuerzoEstimado(BigDecimal esfuerzoEstimado) {
+        this.esfuerzoEstimado = esfuerzoEstimado;
+    }
+
+    public Boolean getAgrupable() {
+        return agrupable;
+    }
+
+    public void setAgrupable(Boolean agrupable) {
+        this.agrupable = agrupable;
     }
 }

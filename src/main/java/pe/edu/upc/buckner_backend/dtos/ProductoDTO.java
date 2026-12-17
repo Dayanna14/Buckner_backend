@@ -25,6 +25,12 @@ public class ProductoDTO {
 
     private String codigoBarras;
 
+    private Boolean activo;
+
+    @PositiveOrZero(message = "El stock mínimo no puede ser negativo.")
+    private Double stockMinimo;
+
+
     public Long getIdProducto() {
         return idProducto;
     }
@@ -79,5 +85,21 @@ public class ProductoDTO {
 
     public void setCodigoBarras(String codigoBarras) {
         this.codigoBarras = codigoBarras;
+    }
+
+    public Boolean getActivo() {
+        return activo;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
+
+    public Double getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(Double stockMinimo) {
+        this.stockMinimo = stockMinimo;
     }
 }

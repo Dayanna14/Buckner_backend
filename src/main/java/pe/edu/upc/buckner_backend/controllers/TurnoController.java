@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.ContarDTO;
 import pe.edu.upc.buckner_backend.dtos.TurnoDTO;
+import pe.edu.upc.buckner_backend.entities.GrupoLimpieza;
 import pe.edu.upc.buckner_backend.entities.Turno;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.entities.Zona;
@@ -15,9 +16,11 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IGrupoLimpiezaService;
 
 @RestController
 @RequestMapping("/api/turnos")
@@ -26,8 +29,10 @@ public class TurnoController {
     private final IUsersService uS;
     private final IZonaService zS;
     private final ModelMapper modelMapper;
+    private final IGrupoLimpiezaService glS;
 
-    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper) {
+    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper, IGrupoLimpiezaService glS) {
+        this.glS = glS;
         this.tS = tS;
         this.uS = uS;
         this.zS = zS;
@@ -56,6 +61,9 @@ public class TurnoController {
         turno.setObservaciones(dto.getObservaciones());
         turno.setUser(user);
         turno.setZona(zona);
+        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
+        turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
         tS.insert(turno);
 
@@ -116,6 +124,9 @@ public class TurnoController {
         turno.setObservaciones(dto.getObservaciones());
         turno.setUser(user);
         turno.setZona(zona);
+        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
+        turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
         tS.update(turno);
 
@@ -178,12 +189,21 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
+    private GrupoLimpieza buscarGrupo(Long idGrupo) {
+        if (idGrupo == null) {
+            return null;
+        }
+        return glS.listId(idGrupo)
+                .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe con el id: " + idGrupo));
+    }
+
     private TurnoDTO convertirADTO(Turno turno) {
         TurnoDTO dto = modelMapper.map(turno, TurnoDTO.class);
         dto.setIdUsuario(turno.getUser().getId());
         if (turno.getZona() != null) {
             dto.setIdZona(turno.getZona().getIdZona());
         }
+        dto.setIdGrupoLimpieza(turno.getGrupoLimpieza() != null ? turno.getGrupoLimpieza().getIdGrupo() : null);
         return dto;
     }
 }

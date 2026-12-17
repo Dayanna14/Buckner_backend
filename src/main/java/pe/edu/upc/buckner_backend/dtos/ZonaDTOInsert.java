@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.math.BigDecimal;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -16,6 +17,11 @@ public class ZonaDTOInsert {
 
     @NotNull(message = "El estado activo es obligatorio.")
     private Boolean activa;
+
+    private BigDecimal esfuerzoEstimado;
+
+    private Boolean agrupable;
+
 
     public Long getIdZona() {
         return idZona;
@@ -55,5 +61,21 @@ public class ZonaDTOInsert {
 
     public void setActiva(Boolean activa) {
         this.activa = activa;
+    }
+
+    public BigDecimal getEsfuerzoEstimado() {
+        return esfuerzoEstimado;
+    }
+
+    public void setEsfuerzoEstimado(BigDecimal esfuerzoEstimado) {
+        this.esfuerzoEstimado = esfuerzoEstimado;
+    }
+
+    public Boolean getAgrupable() {
+        return agrupable;
+    }
+
+    public void setAgrupable(Boolean agrupable) {
+        this.agrupable = agrupable;
     }
 }

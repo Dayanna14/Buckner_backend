@@ -15,6 +15,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -67,6 +68,8 @@ public class PeriodoDelegadaController {
         periodo.setIdPeriodo(null);
         periodo.setEstado(dto.getEstado().toUpperCase());
         periodo.setUser(user);
+        periodo.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
+        periodo.setFechaRegistro(LocalDateTime.now());
 
         pS.insert(periodo);
 
@@ -95,12 +98,22 @@ public class PeriodoDelegadaController {
         existente.setEstado(dto.getEstado().toUpperCase());
         existente.setMotivoCambio(dto.getMotivoCambio());
         existente.setUser(user);
+        existente.setFechaFinEfectiva(dto.getFechaFinEfectiva());
+        existente.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
 
         pS.update(existente);
 
         PeriodoDelegadaDTO responseDTO = modelMapper.map(existente, PeriodoDelegadaDTO.class);
         responseDTO.setIdUsuario(user.getId());
         return ResponseEntity.ok(responseDTO);
+    }
+
+    private Users buscarRegistradora(Long idRegistradoPor) {
+        if (idRegistradoPor == null) {
+            return null;
+        }
+        return uS.listId(idRegistradoPor)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una usuaria con el id: " + idRegistradoPor));
     }
 
     @DeleteMapping("/{id}")

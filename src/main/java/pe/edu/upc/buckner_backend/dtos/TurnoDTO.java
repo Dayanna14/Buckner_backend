@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -23,6 +24,13 @@ public class TurnoDTO {
     private Long idUsuario;
 
     private Long idZona;
+
+    private Long idGrupoLimpieza;
+
+    private LocalDateTime fechaGeneracion;
+
+    private String origen;
+
 
     public Long getIdTurno() {
         return idTurno;
@@ -78,5 +86,29 @@ public class TurnoDTO {
 
     public void setIdZona(Long idZona) {
         this.idZona = idZona;
+    }
+
+    public Long getIdGrupoLimpieza() {
+        return idGrupoLimpieza;
+    }
+
+    public void setIdGrupoLimpieza(Long idGrupoLimpieza) {
+        this.idGrupoLimpieza = idGrupoLimpieza;
+    }
+
+    public LocalDateTime getFechaGeneracion() {
+        return fechaGeneracion;
+    }
+
+    public void setFechaGeneracion(LocalDateTime fechaGeneracion) {
+        this.fechaGeneracion = fechaGeneracion;
+    }
+
+    public String getOrigen() {
+        return origen;
+    }
+
+    public void setOrigen(String origen) {
+        this.origen = origen;
     }
 }

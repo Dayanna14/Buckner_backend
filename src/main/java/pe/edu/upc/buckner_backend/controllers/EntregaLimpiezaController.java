@@ -61,6 +61,10 @@ public class EntregaLimpiezaController {
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
+        entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
+        entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
+        entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
+        entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
 
         eS.insert(entrega);
 
@@ -127,6 +131,10 @@ public class EntregaLimpiezaController {
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
+        entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
+        entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
+        entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
+        entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
 
         eS.update(entrega);
 
