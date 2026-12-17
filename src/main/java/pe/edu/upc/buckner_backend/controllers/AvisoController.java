@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.time.LocalDateTime;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +36,7 @@ public class AvisoController {
         aviso.setTitulo(dto.getTitulo());
         aviso.setMensaje(dto.getMensaje());
         aviso.setTipo(dto.getTipo());
-        aviso.setFechaPublicacion(dto.getFechaPublicacion());
+        aviso.setFechaPublicacion(dto.getFechaPublicacion() != null ? dto.getFechaPublicacion() : LocalDateTime.now());
         aviso.setActivo(dto.getActivo());
         aviso.setUsuario(usuario);
 
@@ -87,7 +89,9 @@ public class AvisoController {
         existente.setTitulo(dto.getTitulo());
         existente.setMensaje(dto.getMensaje());
         existente.setTipo(dto.getTipo());
-        existente.setFechaPublicacion(dto.getFechaPublicacion());
+        if (dto.getFechaPublicacion() != null) {
+            existente.setFechaPublicacion(dto.getFechaPublicacion());
+        }
         existente.setActivo(dto.getActivo());
         existente.setUsuario(usuario);
 

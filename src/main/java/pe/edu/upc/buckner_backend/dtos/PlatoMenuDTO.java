@@ -13,7 +13,7 @@ public class PlatoMenuDTO {
     private LocalDate fecha;
 
     @NotNull(message = "El indicador de cambio por delegada es obligatorio.")
-    private Boolean cambiadoPorDelegada;
+    private Boolean cambiadoPorDelegada = false;
 
     @NotNull(message = "El id del menú es obligatorio.")
     private Long idMenu;

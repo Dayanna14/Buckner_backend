@@ -14,4 +14,6 @@ public interface IRendicionCompraService {
 
     // Métodos personalizados de RedBeca
     public List<RendicionCompra> listarPorEstado(String estado);
+
+    public boolean existePorLista(Long idLista);
 }

@@ -17,7 +17,7 @@ public class AvisoDTO {
     @NotBlank(message = "El tipo de aviso es obligatorio.")
     private String tipo;
 
-    @NotNull(message = "La fecha de publicación es obligatoria.")
+    // Si no se envía, se publica en el momento de registrarlo
     private LocalDateTime fechaPublicacion;
 
     @NotNull(message = "El indicador activo es obligatorio.")

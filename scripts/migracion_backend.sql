@@ -94,3 +94,12 @@ ALTER TABLE rendicion_compra      ADD CONSTRAINT ck_rendicion_montos CHECK (tota
 ALTER TABLE grupo_limpieza        ADD CONSTRAINT ck_grupo_fechas     CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio);
 ALTER TABLE cargo_institucional   ADD CONSTRAINT ck_cargo_fechas     CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio);
 ALTER TABLE menu_semanal          ADD CONSTRAINT ck_menu_fechas      CHECK (fecha_fin >= fecha_inicio);
+
+-- ============================================================
+-- PASO 3 (opcional): una sola rendición por lista de compra
+-- El backend ya lo impide para registros nuevos. Esta restricción lo asegura también en la base.
+-- 3.1 Revisar primero si hay listas con más de una rendición (debe salir vacío):
+SELECT id_lista, COUNT(*) AS rendiciones FROM rendicion_compra GROUP BY id_lista HAVING COUNT(*) > 1;
+-- 3.2 Si salen filas, decidir cuál rendición se conserva y corregir la otra antes de seguir.
+-- 3.3 Agregar la restricción:
+-- ALTER TABLE rendicion_compra ADD CONSTRAINT uk_rendicion_lista UNIQUE (id_lista);

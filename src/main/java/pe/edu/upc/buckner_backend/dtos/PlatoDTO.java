@@ -16,7 +16,7 @@ public class PlatoDTO {
     private Boolean activo;
 
     @NotNull(message = "El indicador de IA es obligatorio.")
-    private Boolean sugeridoPorIa;
+    private Boolean sugeridoPorIa = false;
 
     public Long getIdPlato() {
         return idPlato;
