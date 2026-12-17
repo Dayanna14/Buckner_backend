@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
+
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import jakarta.validation.Valid;
@@ -20,11 +22,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/menus-semanales")
 public class MenuSemanalController {
+    private final IRestriccionAlimentariaService raS;
     private final IPlatoMenuService pmS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS, IPlatoMenuService pmS) {
+    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS, IPlatoMenuService pmS, IRestriccionAlimentariaService raS) {
+        this.raS = raS;
         this.pmS = pmS;
         this.msS = msS;
         this.uS = uS;
@@ -132,6 +136,9 @@ public class MenuSemanalController {
         validarCruceDeMenus(existente.getFechaInicio(), existente.getFechaFin(), existente.getIdMenuSemanal());
         if ("PUBLICADO".equals(existente.getEstado()) && pmS.listarPorMenu(existente.getIdMenuSemanal()).isEmpty()) {
             throw new BusinessException("No se puede publicar un menú sin platos asignados.");
+        }
+        if ("PUBLICADO".equals(existente.getEstado()) && raS.contarPendientesPorMenu(existente.getIdMenuSemanal()) > 0) {
+            throw new BusinessException("No se puede publicar: hay restricciones alimentarias sin alternativa registrada.");
         }
         msS.update(existente);
         return ResponseEntity.ok(mapToDTO(existente));

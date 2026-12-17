@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
 
 import jakarta.validation.constraints.NotBlank;
@@ -33,6 +34,11 @@ public class GastoDTO {
     private String estado;
 
     private Long idComprobante;
+
+    @Size(max = 300, message = "La justificación no puede superar 300 caracteres.")
+    private String justificacion;
+
+    private Long idJustificacionAutorizadaPor;
 
     public Long getIdGasto() {
         return idGasto;
@@ -104,5 +110,21 @@ public class GastoDTO {
 
     public void setIdComprobante(Long idComprobante) {
         this.idComprobante = idComprobante;
+    }
+
+    public String getJustificacion() {
+        return justificacion;
+    }
+
+    public void setJustificacion(String justificacion) {
+        this.justificacion = justificacion;
+    }
+
+    public Long getIdJustificacionAutorizadaPor() {
+        return idJustificacionAutorizadaPor;
+    }
+
+    public void setIdJustificacionAutorizadaPor(Long idJustificacionAutorizadaPor) {
+        this.idJustificacionAutorizadaPor = idJustificacionAutorizadaPor;
     }
 }

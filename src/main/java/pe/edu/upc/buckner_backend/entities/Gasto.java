@@ -37,6 +37,14 @@ public class Gasto {
     @JoinColumn(name = "id_comprobante", nullable = true)
     private Comprobante comprobante;
 
+    // Si el gasto no tiene comprobante, se explica aquí y una responsable lo autoriza
+    @Column(name = "justificacion", length = 300)
+    private String justificacion;
+
+    @ManyToOne
+    @JoinColumn(name = "id_justificacion_autorizada_por", nullable = true)
+    private Users justificacionAutorizadaPor;
+
     public Gasto() {
     }
 
@@ -102,5 +110,21 @@ public class Gasto {
 
     public void setComprobante(Comprobante comprobante) {
         this.comprobante = comprobante;
+    }
+
+    public String getJustificacion() {
+        return justificacion;
+    }
+
+    public void setJustificacion(String justificacion) {
+        this.justificacion = justificacion;
+    }
+
+    public Users getJustificacionAutorizadaPor() {
+        return justificacionAutorizadaPor;
+    }
+
+    public void setJustificacionAutorizadaPor(Users justificacionAutorizadaPor) {
+        this.justificacionAutorizadaPor = justificacionAutorizadaPor;
     }
 }

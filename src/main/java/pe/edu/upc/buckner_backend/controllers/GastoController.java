@@ -62,6 +62,7 @@ public class GastoController {
         x.setRegistradoPor(registradoPor);
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setComprobante(comprobante);
+        asignarJustificacion(x, dto);
         if (x.getEstado() == null) {
             x.setEstado("REGISTRADO");
         }
@@ -126,6 +127,7 @@ public class GastoController {
         existente.setRegistradoPor(registradoPor);
         existente.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         existente.setComprobante(comprobante);
+        asignarJustificacion(existente, dto);
         if (existente.getEstado() == null) {
             existente.setEstado("REGISTRADO");
         }
@@ -157,6 +159,10 @@ public class GastoController {
         if (x.getComprobante() != null) {
             dto.setIdComprobante(x.getComprobante().getIdComprobante());
         }
+        dto.setJustificacion(x.getJustificacion());
+        if (x.getJustificacionAutorizadaPor() != null) {
+            dto.setIdJustificacionAutorizadaPor(x.getJustificacionAutorizadaPor().getId());
+        }
         return dto;
     }
 
@@ -166,6 +172,19 @@ public class GastoController {
         boolean aprobado = rmS.listarPorMes(mes).stream().anyMatch(r -> "APROBADO".equals(r.getEstado()));
         if (aprobado) {
             throw new BusinessException("El reporte de " + mes + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+        }
+    }
+
+    // Un gasto sin comprobante se puede registrar; para autorizar la excepción hace falta una justificación
+    private void asignarJustificacion(Gasto g, GastoDTO dto) {
+        g.setJustificacion(dto.getJustificacion());
+        g.setJustificacionAutorizadaPor(null);
+        if (dto.getIdJustificacionAutorizadaPor() != null) {
+            if (dto.getJustificacion() == null || dto.getJustificacion().isBlank()) {
+                throw new BusinessException("Para autorizar un gasto sin comprobante primero se escribe la justificación.");
+            }
+            g.setJustificacionAutorizadaPor(uS.listId(dto.getIdJustificacionAutorizadaPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdJustificacionAutorizadaPor() + " no existe.")));
         }
     }
 }

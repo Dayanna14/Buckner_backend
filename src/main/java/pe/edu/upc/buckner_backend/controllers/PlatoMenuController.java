@@ -1,10 +1,8 @@
 package pe.edu.upc.buckner_backend.controllers;
 
-import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoRestriccionService;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaService;
 
-import pe.edu.upc.buckner_backend.servicesinterfaces.IIngredientePlatoService;
 
 import pe.edu.upc.buckner_backend.exceptions.BusinessException;
 
@@ -37,18 +35,14 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 @RestController
 @RequestMapping("/api/platos-menu")
 public class PlatoMenuController {
-    private final IProductoRestriccionService prS;
     private final IRestriccionAlimentariaService raS;
-    private final IIngredientePlatoService ipS;
     private final IPlatoMenuService pmS;
     private final IMenuSemanalService mmS;
     private final IPlatoService plS;
     private final IVersionRecetaService vrS;
 
-    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS, IIngredientePlatoService ipS, IRestriccionAlimentariaService raS, IProductoRestriccionService prS) {
-        this.prS = prS;
+    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS, IRestriccionAlimentariaService raS) {
         this.raS = raS;
-        this.ipS = ipS;
         this.vrS = vrS;
         this.pmS = pmS;
         this.mmS = mmS;
@@ -69,7 +63,6 @@ public class PlatoMenuController {
         validarFechaEnMenu(dto.getFecha(), menu);
         validarMenuEditable(menu);
         pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
-        validarRestricciones(pm.getVersionReceta());
 
         pmS.insert(pm);
 
@@ -129,7 +122,6 @@ public class PlatoMenuController {
         validarFechaEnMenu(dto.getFecha(), menu);
         validarMenuEditable(menu);
         existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
-        validarRestricciones(existente.getVersionReceta());
 
         pmS.update(existente);
 
@@ -189,22 +181,10 @@ public class PlatoMenuController {
         dto.setTipoProteina(pm.getVersionReceta().getPlato().getTipoProteina());
         dto.setIdVersion(pm.getVersionReceta().getIdVersion());
         dto.setNumeroVersion(pm.getVersionReceta().getVersion());
+        // Advertencias: usuarias con una restricción incompatible que aún no tiene alternativa registrada
+        dto.setAdvertencias(raS.listarPendientesPorPlatoMenu(pm.getIdPlatoMenu()).stream()
+                .map(r -> r.getUser().getApodo() + " (" + r.getDescripcion() + "): registra una alternativa en /api/atenciones-restriccion")
+                .toList());
         return dto;
-    }
-
-    // Ningún ingrediente del plato puede chocar con una restricción alimentaria activa de una usuaria habilitada
-    private void validarRestricciones(VersionReceta version) {
-        java.util.Set<Long> productos = ipS.listarPorVersion(version.getIdVersion()).stream()
-                .map(i -> i.getProducto().getIdProducto())
-                .collect(java.util.stream.Collectors.toSet());
-        for (var restriccion : raS.listarTodasActivas()) {
-            for (var pr : prS.listarPorRestriccion(restriccion.getIdRestriccion())) {
-                if (productos.contains(pr.getProducto().getIdProducto())) {
-                    throw new BusinessException("El plato contiene " + pr.getProducto().getNombre()
-                            + ", incompatible con la restricción \"" + restriccion.getDescripcion()
-                            + "\" de " + restriccion.getUser().getApodo() + ".");
-                }
-            }
-        }
     }
 }

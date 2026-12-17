@@ -15,4 +15,7 @@ public interface IRestriccionAlimentariaService {
     // Métodos personalizados de RedBeca
     public List<RestriccionAlimentaria> listarActivasPorUsuario(Long idUsuario);
     public List<RestriccionAlimentaria> listarTodasActivas();
+
+    public List<RestriccionAlimentaria> listarPendientesPorPlatoMenu(Long idPlatoMenu);
+    public long contarPendientesPorMenu(Long idMenu);
 }

@@ -70,6 +70,13 @@ public class AprobacionReporteController {
             if (pendientes) {
                 throw new BusinessException("No se puede aprobar: hay gastos de " + reporte.getMes() + " con comprobantes sin confirmar.");
             }
+            // Un gasto sin comprobante necesita una justificación autorizada
+            boolean sinSustento = gS.listarPorRango(inicio, fin).stream().anyMatch(g ->
+                    !"ANULADO".equals(g.getEstado()) && g.getComprobante() == null && g.getJustificacionAutorizadaPor() == null);
+            if (sinSustento) {
+                throw new BusinessException("No se puede aprobar: hay gastos de " + reporte.getMes()
+                        + " sin comprobante ni justificación autorizada.");
+            }
         }
         arS.insert(x);
 
