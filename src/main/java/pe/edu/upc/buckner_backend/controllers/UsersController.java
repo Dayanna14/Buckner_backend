@@ -1,6 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
 import pe.edu.upc.buckner_backend.dtos.CambioPasswordDTO;
+import pe.edu.upc.buckner_backend.dtos.PreferenciasDTO;
 
 import pe.edu.upc.buckner_backend.dtos.LoginResponseDTO;
 
@@ -194,6 +195,25 @@ public class UsersController {
         UserDetails detalles = userDetailsService.loadUserByUsername(yo.getUsername());
         List<String> roles = detalles.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList();
         return ResponseEntity.ok(new LoginResponseDTO(jwtTokenService.generateToken(detalles, false), yo.getUsername(), roles, false));
+    }
+
+    // La usuaria cambia sus propias preferencias desde "Mi perfil" (solo las suyas)
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/mis-preferencias")
+    public ResponseEntity<UsersDTOList> cambiarMisPreferencias(@Valid @RequestBody PreferenciasDTO dto) {
+        Users yo = usuariaActual.obtener()
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la usuaria de la sesión."));
+
+        if (!Boolean.TRUE.equals(yo.getEnabled())) {
+            throw new BusinessException("Tu cuenta no está activa.");
+        }
+
+        yo.setAceptaNotificaciones(dto.getAceptaNotificaciones());
+        yo.setAceptaCorreo(dto.getAceptaCorreo());
+        uS.update(yo);   // la contraseña ya está cifrada: no se vuelve a cifrar
+
+        UsersDTOList responseDTO = modelMapper.map(yo, UsersDTOList.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     // ADMIN pone una contraseña temporal (por ejemplo, si una usuaria la olvidó)
