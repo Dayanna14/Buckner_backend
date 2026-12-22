@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Aviso;
@@ -51,5 +52,10 @@ public class AvisoServiceImplement implements IAvisoService {
     @Override
     public List<Aviso> listarPorTipo(String tipo) {
         return aR.findByTipoIgnoreCase(tipo);
+    }
+
+    @Override
+    public List<Aviso> buscar(LocalDate inicio, LocalDate fin, Long idAutora, boolean incluirRetirados) {
+        return aR.buscar(inicio, fin, idAutora, incluirRetirados);
     }
 }

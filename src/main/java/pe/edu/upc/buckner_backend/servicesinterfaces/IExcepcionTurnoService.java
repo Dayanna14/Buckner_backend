@@ -17,4 +17,6 @@ public interface IExcepcionTurnoService {
     public List<ExcepcionTurno> listarPorEstado(String estado);
 
     public boolean tieneExcepcionAprobada(Long idTurno);
+
+    public List<ExcepcionTurno> listarSustitucionesAprobadas(Long idTurno);
 }

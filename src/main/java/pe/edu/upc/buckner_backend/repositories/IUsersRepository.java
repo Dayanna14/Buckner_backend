@@ -74,4 +74,11 @@ public interface IUsersRepository extends JpaRepository<Users, Long> {
     public boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
 
     public boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+    // RN-31: beneficiarias habilitadas para una actividad en una fecha (cuenta activa, participación activa y sin egreso)
+    @Query(value = "SELECT COUNT(DISTINCT u.id) FROM users u " +
+            "JOIN participacion_actividad p ON p.id_usuario = u.id " +
+            "WHERE u.enabled = true AND p.activa = true AND UPPER(p.tipo_actividad) = UPPER(:actividad) " +
+            "AND (u.fecha_egreso IS NULL OR u.fecha_egreso > :fecha)", nativeQuery = true)
+    public int contarHabilitadas(@Param("actividad") String actividad, @Param("fecha") LocalDate fecha);
 }

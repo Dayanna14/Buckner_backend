@@ -1,5 +1,9 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.dtos.IntervencionEntregaDTO;
+import pe.edu.upc.buckner_backend.entities.HistorialEntrega;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IHistorialEntregaService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.INotificacionService;
 import pe.edu.upc.buckner_backend.securities.UsuariaActual;
 
 import pe.edu.upc.buckner_backend.entities.Zona;
@@ -58,9 +62,17 @@ public class EntregaLimpiezaController {
     private final IEntregaLimpiezaService eS;
     private final ITurnoService tS;
     private final IUsersService uS;
+    private final INotificacionService nS;
+    private final IHistorialEntregaService heS;
     private final ModelMapper modelMapper;
 
-    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS, IGrupoLimpiezaZonaService glzS, UsuariaActual usuariaActual) {
+    // RN-46: días que tiene la responsable para corregir una entrega rechazada
+    @Value("${redbeca.limpieza.dias-correccion:7}")
+    private int diasCorreccion;
+
+    public EntregaLimpiezaController(IEntregaLimpiezaService eS, ITurnoService tS, IUsersService uS, ModelMapper modelMapper, IItemRevisionZonaService irzS, IRevisionItemService riS, IExcepcionTurnoService etS, IGrupoLimpiezaZonaService glzS, UsuariaActual usuariaActual, INotificacionService nS, IHistorialEntregaService heS) {
+        this.nS = nS;
+        this.heS = heS;
         this.usuariaActual = usuariaActual;
         this.glzS = glzS;
         this.etS = etS;
@@ -119,7 +131,14 @@ public class EntregaLimpiezaController {
             }
         }
         usuariaActual.exigir(turno.getUser(), "Solo la responsable del turno puede registrar su entrega.");
+        entrega.setIntento(1);
         eS.insert(entrega);
+
+        // CA-HU030-01 / RF-40: la receptora recibe una notificación de la entrega
+        if (revisora != null) {
+            nS.notificar(revisora, "ENTREGA", turno.getUser().getApodo() + " registró la entrega de limpieza "
+                    + entrega.getIdEntrega() + ". Está pendiente de tu revisión.", entrega.getIdEntrega());
+        }
 
         EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
 
@@ -182,16 +201,27 @@ public class EntregaLimpiezaController {
         if (dto.getFechaEntrega() != null) {
             entrega.setFechaEntrega(dto.getFechaEntrega());
         }
-        // Según asignación: el resultado de la revisión lo registra la receptora; la evidencia, la responsable
-        boolean cambiaEstado = dto.getEstadoRevision() != null && !dto.getEstadoRevision().equalsIgnoreCase(entrega.getEstadoRevision());
-        if (cambiaEstado) {
+        String estadoAnterior = entrega.getEstadoRevision() == null ? "PENDIENTE" : entrega.getEstadoRevision().toUpperCase();
+        String estadoNuevo = dto.getEstadoRevision() == null ? estadoAnterior : dto.getEstadoRevision().toUpperCase();
+        boolean cambiaEstado = !estadoNuevo.equals(estadoAnterior);
+        // CA-HU028-03: la responsable corrige y pide una nueva revisión (de RECHAZADA vuelve a PENDIENTE)
+        boolean nuevaRevision = "RECHAZADA".equals(estadoAnterior) && "PENDIENTE".equals(estadoNuevo);
+
+        // Según asignación: el resultado de la revisión lo registra la receptora; la evidencia y las correcciones, la responsable
+        if (cambiaEstado && !nuevaRevision) {
             usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede aceptar o rechazar esta entrega.");
         } else {
             usuariaActual.exigir(entrega.getTurno().getUser(), "Solo la responsable del turno puede modificar su entrega.");
         }
-        if (dto.getEstadoRevision() != null) {
-            entrega.setEstadoRevision(dto.getEstadoRevision());
+        if (nuevaRevision && entrega.getFechaLimiteCorreccion() != null && LocalDateTime.now().isAfter(entrega.getFechaLimiteCorreccion())) {
+            throw new BusinessException("Venció el plazo de corrección (" + entrega.getFechaLimiteCorreccion().toLocalDate()
+                    + "). El equipo técnico debe intervenir para dar un nuevo plazo.");
         }
+        // RN-43: todo rechazo debe incluir sus observaciones
+        if (cambiaEstado && "RECHAZADA".equals(estadoNuevo) && (dto.getObservacionRevision() == null || dto.getObservacionRevision().isBlank())) {
+            throw new BusinessException("Para rechazar una entrega se deben escribir las observaciones.");
+        }
+        entrega.setEstadoRevision(estadoNuevo);
         entrega.setObservacionRevision(dto.getObservacionRevision());
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
@@ -202,10 +232,29 @@ public class EntregaLimpiezaController {
         if (revisora != null && revisora.getId().equals(turno.getUser().getId())) {
             throw new BusinessException("La usuaria del turno no puede revisar su propia entrega.");
         }
-        entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
-        entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
+        if (dto.getFechaLimiteRevision() != null) {
+            entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
+        }
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
         entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
+
+        // RN-46 / CA-HU028-05: el plazo de corrección lo calcula el servidor desde el rechazo (7 días)
+        if (cambiaEstado && "RECHAZADA".equals(estadoNuevo)) {
+            if (entrega.getFechaRevision() == null) {
+                entrega.setFechaRevision(LocalDateTime.now());
+            }
+            entrega.setFechaLimiteCorreccion(LocalDateTime.now().plusDays(diasCorreccion));
+        }
+        // CA-HU028-03 y 04: nueva revisión, nuevo intento y nuevo plazo para revisar
+        if (nuevaRevision) {
+            entrega.setIntento((entrega.getIntento() == null ? 1 : entrega.getIntento()) + 1);
+            entrega.setFechaEntrega(LocalDateTime.now());
+            entrega.setFechaLimiteRevision(LocalDateTime.now().plusHours(horasRevision));
+            entrega.setFechaRevision(null);
+        }
+        if (cambiaEstado && "ACEPTADA".equals(estadoNuevo) && entrega.getTipoAceptacion() == null) {
+            entrega.setTipoAceptacion("EXPRESA");
+        }
 
         // Solo se acepta si todos los ítems obligatorios de la zona (o de las zonas del grupo) están cumplidos
         if ("ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
@@ -218,6 +267,83 @@ public class EntregaLimpiezaController {
             }
         }
         eS.update(entrega);
+
+        if (cambiaEstado) {
+            // RN-49 / CA-HU028-08: se conservan los intentos y las revisiones
+            Users quien = usuariaActual.obtener().orElse(entrega.getTurno().getUser());
+            HistorialEntrega historial = new HistorialEntrega();
+            historial.setEntrega(entrega);
+            historial.setEstadoAnterior(estadoAnterior);
+            historial.setEstadoNuevo(estadoNuevo);
+            historial.setObservacion(nuevaRevision ? "Nueva revisión solicitada (intento " + entrega.getIntento() + ")" : entrega.getObservacionRevision());
+            historial.setUsuario(quien);
+            historial.setFecha(LocalDateTime.now());
+            heS.insert(historial);
+
+            Users responsable = entrega.getTurno().getUser();
+            if ("ACEPTADA".equals(estadoNuevo)) {
+                // CA-HU030-02
+                nS.notificar(responsable, "ENTREGA", "Tu entrega de limpieza " + entrega.getIdEntrega() + " fue aceptada.", entrega.getIdEntrega());
+            } else if ("RECHAZADA".equals(estadoNuevo)) {
+                // CA-HU030-03 / RF-118: la responsable recibe las observaciones y su plazo
+                nS.notificar(responsable, "ENTREGA", "Tu entrega de limpieza " + entrega.getIdEntrega() + " fue rechazada. Observaciones: "
+                        + entrega.getObservacionRevision() + ". Tienes hasta el " + entrega.getFechaLimiteCorreccion().toLocalDate() + " para corregir.", entrega.getIdEntrega());
+                // CA-HU030-04 / RN-47: el equipo técnico se entera desde el primer rechazo
+                for (Users admin : uS.buscarPorRolYEstado("ADMIN", true)) {
+                    nS.notificar(admin, "RECHAZO_LIMPIEZA", "Se rechazó la entrega de limpieza " + entrega.getIdEntrega() + " de "
+                            + responsable.getApodo() + " (intento " + entrega.getIntento() + "). Observaciones: " + entrega.getObservacionRevision(), entrega.getIdEntrega());
+                }
+            } else if (nuevaRevision && entrega.getRevisora() != null) {
+                // CA-HU030-05: la receptora sabe que hay una nueva revisión pendiente
+                nS.notificar(entrega.getRevisora(), "ENTREGA", responsable.getApodo() + " corrigió la entrega de limpieza " + entrega.getIdEntrega()
+                        + " (intento " + entrega.getIntento() + "). Está pendiente de tu revisión.", entrega.getIdEntrega());
+            }
+        }
+
+        EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
+        return ResponseEntity.ok(responseDTO);
+    }
+
+    // HU-031 / RN-50: el equipo técnico interviene en una entrega rechazada y su decisión queda registrada
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PutMapping("/intervencion")
+    public ResponseEntity<EntregaLimpiezaDTO> intervenir(@Valid @RequestBody IntervencionEntregaDTO dto) {
+        EntregaLimpieza entrega = eS.listId(dto.getIdEntrega())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una entrega de limpieza con el id: " + dto.getIdEntrega()));
+        Users admin = usuariaActual.obtener()
+                .orElseThrow(() -> new BusinessException("No se identificó a la administradora que interviene."));
+
+        String decision = dto.getDecision().toUpperCase();
+        String estadoAnterior = entrega.getEstadoRevision() == null ? "PENDIENTE" : entrega.getEstadoRevision().toUpperCase();
+        if (estadoAnterior.startsWith("ACEPTADA")) {
+            throw new BusinessException("La entrega ya fue aceptada: no necesita intervención.");
+        }
+        if (decision.equals("ACEPTAR")) {
+            entrega.setEstadoRevision("ACEPTADA");
+            entrega.setTipoAceptacion("EQUIPO_TECNICO");
+            entrega.setFechaRevision(LocalDateTime.now());
+        } else if (decision.equals("NUEVA_CORRECCION")) {
+            // CA-HU031-04 / RN-51: se da un nuevo plazo y la entrega sigue en seguimiento
+            int dias = dto.getDiasAdicionales() != null ? dto.getDiasAdicionales() : diasCorreccion;
+            entrega.setEstadoRevision("RECHAZADA");
+            entrega.setFechaLimiteCorreccion(LocalDateTime.now().plusDays(dias));
+        } else if (!decision.equals("MANTENER_RECHAZO")) {
+            throw new BusinessException("La decisión debe ser ACEPTAR, NUEVA_CORRECCION o MANTENER_RECHAZO.");
+        }
+        eS.update(entrega);
+
+        // CA-HU031-03, 05, 07 y 09: queda la decisión, el motivo, quién la tomó y cuándo, sin borrar lo anterior
+        HistorialEntrega historial = new HistorialEntrega();
+        historial.setEntrega(entrega);
+        historial.setEstadoAnterior(estadoAnterior);
+        historial.setEstadoNuevo(entrega.getEstadoRevision());
+        historial.setObservacion("Intervención del equipo técnico (" + decision + "): " + dto.getObservacion());
+        historial.setUsuario(admin);
+        historial.setFecha(LocalDateTime.now());
+        heS.insert(historial);
+
+        nS.notificar(entrega.getTurno().getUser(), "ENTREGA", "El equipo técnico revisó tu entrega de limpieza " + entrega.getIdEntrega()
+                + ": " + dto.getObservacion(), entrega.getIdEntrega());
 
         EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
         return ResponseEntity.ok(responseDTO);

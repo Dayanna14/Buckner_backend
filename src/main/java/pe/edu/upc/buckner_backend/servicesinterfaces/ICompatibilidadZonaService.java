@@ -14,4 +14,6 @@ public interface ICompatibilidadZonaService {
 
     // Métodos personalizados de RedBeca
     public List<CompatibilidadZona> listarPorZona(Long idZona);
+
+    public boolean sonIncompatibles(Long idA, Long idB);
 }

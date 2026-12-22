@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.time.LocalDate;
+import pe.edu.upc.buckner_backend.dtos.PendienteEgresoDTO;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
@@ -138,5 +140,26 @@ public class EgresoController {
                 .orElseThrow(() -> new ResourceNotFoundException("El egreso no existe."));
         eS.delete(x.getIdEgreso());
         return ResponseEntity.noContent().build();
+    }
+
+    // HU-098: responsabilidades de la beneficiaria que egresa. Los turnos se muestran desde 30 días antes de la salida
+    // para distinguir los cumplidos, los pendientes y los reasignados (con sustituta en /api/excepciones-turno)
+    @GetMapping("/{id}/pendientes")
+    public ResponseEntity<List<PendienteEgresoDTO>> pendientes(@PathVariable Long id) {
+        Egreso egreso = eS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el egreso con el id: " + id));
+        List<PendienteEgresoDTO> lista = eS.pendientesDeUsuaria(egreso.getUsuario().getId(), egreso.getFechaProgramada().minusDays(30))
+                .stream()
+                .map(item -> {
+                    PendienteEgresoDTO dto = new PendienteEgresoDTO();
+                    dto.setTipo((String) item[0]);
+                    dto.setId(((Number) item[1]).longValue());
+                    dto.setDetalle((String) item[2]);
+                    dto.setFecha((LocalDate) item[3]);
+                    dto.setEstado((String) item[4]);
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
     }
 }

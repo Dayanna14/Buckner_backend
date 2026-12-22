@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.GrupoLimpieza;
 
 import java.util.List;
@@ -14,4 +15,6 @@ public interface IGrupoLimpiezaService {
 
     // Métodos personalizados de RedBeca
     public List<GrupoLimpieza> listarVigentes();
+
+    public List<GrupoLimpieza> vigentesEn(LocalDate fecha);
 }

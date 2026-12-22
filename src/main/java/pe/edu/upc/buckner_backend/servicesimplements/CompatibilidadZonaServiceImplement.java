@@ -46,4 +46,9 @@ public class CompatibilidadZonaServiceImplement implements ICompatibilidadZonaSe
     public List<CompatibilidadZona> listarPorZona(Long idZona) {
         return czR.findByZonaOrigen_IdZona(idZona);
     }
+
+    @Override
+    public boolean sonIncompatibles(Long idA, Long idB) {
+        return czR.sonIncompatibles(idA, idB);
+    }
 }

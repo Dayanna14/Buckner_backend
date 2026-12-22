@@ -38,4 +38,7 @@ public interface ITurnoRepository extends JpaRepository<Turno, Long> {
 
     // La usuaria no puede tener dos turnos de la misma actividad el mismo día
     public boolean existsByUser_IdAndFechaProgramadaAndTipoActividadIgnoreCaseAndIdTurnoNot(Long idUsuario, LocalDate fecha, String tipoActividad, Long idTurno);
+
+    // RF-108 / HU-072: turnos pendientes que vencen entre dos fechas (para los recordatorios)
+    public List<Turno> findByEstadoIgnoreCaseAndFechaProgramadaBetween(String estado, LocalDate desde, LocalDate hasta);
 }

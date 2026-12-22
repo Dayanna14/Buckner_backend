@@ -52,4 +52,9 @@ public class MenuSemanalServiceImplement implements IMenuSemanalService {
     public boolean existeCruce(LocalDate inicio, LocalDate fin, Long idExcluido) {
         return msR.existsByFechaInicioLessThanEqualAndFechaFinGreaterThanEqualAndIdMenuSemanalNot(fin, inicio, idExcluido == null ? -1L : idExcluido);
     }
+
+    @Override
+    public List<MenuSemanal> buscar(String mes, String plato) {
+        return msR.buscar(mes, plato);
+    }
 }

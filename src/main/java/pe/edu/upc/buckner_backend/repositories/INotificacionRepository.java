@@ -9,4 +9,7 @@ import java.util.List;
 @Repository
 public interface INotificacionRepository extends JpaRepository<Notificacion, Long> {
     public List<Notificacion> findByUsuario_IdAndLeidaFalseOrderByFechaDesc(Long idUsuario);
+
+    // Evita mensajes duplicados cuando un proceso se ejecuta dos veces (CA-HU030-08, CA-HU041-06, CA-HU072-07)
+    public boolean existsByUsuario_IdAndTipoAndIdEvento(Long idUsuario, String tipo, Long idEvento);
 }

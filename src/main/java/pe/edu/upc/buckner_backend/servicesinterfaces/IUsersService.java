@@ -31,4 +31,6 @@ public interface IUsersService {
 
     public boolean existeUsername(String username, Long idExcluido);
     public boolean existeEmail(String email, Long idExcluido);
+
+    public int contarHabilitadas(String actividad, LocalDate fecha);
 }

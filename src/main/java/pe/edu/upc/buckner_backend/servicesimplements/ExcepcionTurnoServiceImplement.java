@@ -56,4 +56,9 @@ public class ExcepcionTurnoServiceImplement implements IExcepcionTurnoService {
     public boolean tieneExcepcionAprobada(Long idTurno) {
         return etR.existsByTurno_IdTurnoAndEstado(idTurno, "APROBADA");
     }
+
+    @Override
+    public List<ExcepcionTurno> listarSustitucionesAprobadas(Long idTurno) {
+        return etR.findByTurno_IdTurnoAndEstadoAndSustitutaIsNotNull(idTurno, "APROBADA");
+    }
 }

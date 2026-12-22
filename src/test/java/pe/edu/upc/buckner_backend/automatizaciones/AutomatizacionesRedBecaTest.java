@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 // Pruebas unitarias de las tareas automáticas (sin base de datos: los servicios son simulados con Mockito)
@@ -35,6 +35,8 @@ class AutomatizacionesRedBecaTest {
     private IGrupoLimpiezaZonaService glzS;
     private IUsersService uS;
     private IParticipacionActividadService paS;
+    private IEgresoService egS;
+    private IExcepcionTurnoService etS;
     private AutomatizacionesRedBeca auto;
 
     private Users luna, sofia, cami;
@@ -54,7 +56,10 @@ class AutomatizacionesRedBecaTest {
         glzS = mock(IGrupoLimpiezaZonaService.class);
         uS = mock(IUsersService.class);
         paS = mock(IParticipacionActividadService.class);
-        auto = new AutomatizacionesRedBeca(eS, riS, heS, nS, pdS, rS, msS, tS, glS, glzS, uS, paS);
+        egS = mock(IEgresoService.class);
+        etS = mock(IExcepcionTurnoService.class);
+        auto = new AutomatizacionesRedBeca(eS, riS, heS, nS, pdS, rS, msS, tS, glS, glzS, uS, paS, egS, etS);
+        ReflectionTestUtils.setField(auto, "diasRecordatorio", 1);
         ReflectionTestUtils.setField(auto, "horasRevision", 24);
 
         luna = usuaria(1L, "Luna", "2025-01-10");
@@ -291,5 +296,87 @@ class AutomatizacionesRedBecaTest {
         e.setTurno(turno(cami, null));
         e.setRevisora(sofia);
         return e;
+    }
+
+    // ==================== Correcciones, recordatorios y egresos ====================
+
+    @Test
+    @DisplayName("CA-HU028-06: recordatorio a la responsable un día antes de que venza su corrección (sin duplicar)")
+    void recordatorioDeCorreccion() {
+        EntregaLimpieza e = entrega(luna);
+        when(eS.listarCorreccionesPorVencer(any(), any())).thenReturn(List.of(e));
+        when(eS.listarCorreccionesVencidas(any())).thenReturn(List.of());
+        auto.revisarCorrecciones();
+        verify(nS).notificar(eq(luna), eq("RECORDATORIO_CORRECCION"), anyString(), eq(5L));
+        when(nS.existeNotificacion(1L, "RECORDATORIO_CORRECCION", 5L)).thenReturn(true);
+        auto.revisarCorrecciones();
+        verify(nS, times(1)).notificar(eq(luna), eq("RECORDATORIO_CORRECCION"), anyString(), eq(5L));
+    }
+
+    @Test
+    @DisplayName("CA-HU028-07: corrección vencida, se alerta al equipo técnico")
+    void correccionVencidaAvisaAlEquipo() {
+        Users rocio = usuaria(9L, "Rocío", "2024-01-01");
+        when(eS.listarCorreccionesPorVencer(any(), any())).thenReturn(List.of());
+        when(eS.listarCorreccionesVencidas(any())).thenReturn(List.of(entrega(luna)));
+        when(uS.buscarPorRolYEstado("ADMIN", true)).thenReturn(List.of(rocio));
+        auto.revisarCorrecciones();
+        verify(nS).notificar(eq(rocio), eq("CORRECCION_VENCIDA"), anyString(), eq(5L));
+    }
+
+    @Test
+    @DisplayName("CA-HU072-08 y 06: el recordatorio va a la sustituta aprobada y no a cuentas desactivadas")
+    void recordatorioDeTurno() {
+        Turno t1 = turno(20L, luna);
+        Turno t2 = turno(21L, sofia);
+        sofia.setEnabled(false);
+        ExcepcionTurno ex = new ExcepcionTurno();
+        ex.setSustituta(cami);
+        when(tS.listarPendientesEntre(any(), any())).thenReturn(List.of(t1, t2));
+        when(etS.listarSustitucionesAprobadas(20L)).thenReturn(List.of(ex));
+        when(etS.listarSustitucionesAprobadas(21L)).thenReturn(List.of());
+        auto.recordarTurnos();
+        verify(nS).notificar(eq(cami), eq("RECORDATORIO"), anyString(), eq(20L));
+        verify(nS, never()).notificar(eq(luna), anyString(), anyString(), any());
+        verify(nS, never()).notificar(eq(sofia), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("CA-HU095-01 y 02: el egreso confirmado se ejecuta, desactiva la cuenta y avisa al equipo técnico")
+    void ejecutaEgreso() {
+        Users rocio = usuaria(9L, "Rocío", "2024-01-01");
+        Egreso eg = new Egreso();
+        eg.setIdEgreso(30L);
+        eg.setUsuario(luna);
+        eg.setEstado("CONFIRMADO");
+        eg.setFechaProgramada(LocalDate.now(AutomatizacionesRedBeca.LIMA));
+        when(egS.listarPorEjecutar(any())).thenReturn(List.of(eg));
+        when(egS.pendientesDeUsuaria(eq(1L), any())).thenReturn(new ArrayList<>(List.<Object[]>of(new Object[]{"TURNO", 1L, "x", LocalDate.now(), "PENDIENTE"})));
+        when(uS.buscarPorRolYEstado("ADMIN", true)).thenReturn(List.of(rocio));
+        auto.ejecutarEgresos();
+        assertEquals("EJECUTADO", eg.getEstado());
+        assertFalse(luna.getEnabled());
+        assertNotNull(luna.getFechaEgreso());
+        verify(uS).update(luna);
+        verify(nS).notificar(eq(rocio), eq("EGRESO"), contains("1 responsabilidades pendientes"), eq(30L));
+    }
+
+    private EntregaLimpieza entrega(Users duena) {
+        EntregaLimpieza e = new EntregaLimpieza();
+        e.setIdEntrega(5L);
+        e.setEstadoRevision("RECHAZADA");
+        e.setFechaLimiteCorreccion(LocalDateTime.now().plusHours(12));
+        e.setTurno(turno(40L, duena));
+        return e;
+    }
+
+    private Turno turno(Long id, Users u) {
+        Turno t = new Turno();
+        t.setIdTurno(id);
+        t.setUser(u);
+        t.setTipoActividad("BASURA");
+        t.setEstado("PENDIENTE");
+        t.setFechaProgramada(LocalDate.now(AutomatizacionesRedBeca.LIMA).plusDays(1));
+        return t;
     }
 }

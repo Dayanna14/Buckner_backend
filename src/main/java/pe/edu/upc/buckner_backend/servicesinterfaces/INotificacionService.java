@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.entities.Notificacion;
 
 import java.util.List;
@@ -14,4 +15,7 @@ public interface INotificacionService {
 
     // Métodos personalizados de RedBeca
     public List<Notificacion> listarNoLeidas(Long idUsuario);
+
+    public boolean existeNotificacion(Long idUsuario, String tipo, Long idEvento);
+    public void notificar(Users usuario, String tipo, String mensaje, Long idEvento);
 }

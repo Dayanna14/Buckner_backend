@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.GrupoLimpieza;
 import pe.edu.upc.buckner_backend.repositories.IGrupoLimpiezaRepository;
@@ -45,5 +46,10 @@ public class GrupoLimpiezaServiceImplement implements IGrupoLimpiezaService {
     @Override
     public List<GrupoLimpieza> listarVigentes() {
         return glR.findByFechaFinIsNullOrderByNombreAsc();
+    }
+
+    @Override
+    public List<GrupoLimpieza> vigentesEn(LocalDate fecha) {
+        return glR.vigentesEn(fecha);
     }
 }

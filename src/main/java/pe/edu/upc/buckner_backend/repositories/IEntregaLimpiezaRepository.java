@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.repositories;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,4 +45,10 @@ public interface IEntregaLimpiezaRepository extends JpaRepository<EntregaLimpiez
             "LEFT JOIN zona z ON z.id_zona = t.id_zona LEFT JOIN grupo_limpieza g ON g.id_grupo = t.id_grupo_limpieza " +
             "WHERE h.estado_nuevo = 'RECHAZADA' GROUP BY area ORDER BY COUNT(h.id_historial) DESC", nativeQuery = true)
     public List<Object[]> contarRechazosPorArea();
+
+    // RN-46: entregas rechazadas cuyo plazo de corrección vence en el rango indicado
+    public List<EntregaLimpieza> findByEstadoRevisionIgnoreCaseAndFechaLimiteCorreccionBetween(String estado, LocalDateTime desde, LocalDateTime hasta);
+
+    // CA-HU028-07: entregas rechazadas con el plazo de corrección ya vencido
+    public List<EntregaLimpieza> findByEstadoRevisionIgnoreCaseAndFechaLimiteCorreccionBefore(String estado, LocalDateTime fecha);
 }

@@ -53,6 +53,9 @@ public class EntregaLimpieza {
     @Column(name = "motivo_excepcion", length = 300)
     private String motivoExcepcion; // Justificación de plazo excepcional
 
+    @Column(name = "intento")
+    private Integer intento = 1; // CA-HU028-04: aumenta cada vez que se pide una nueva revisión
+
 
     public EntregaLimpieza() {
     }
@@ -179,5 +182,13 @@ public class EntregaLimpieza {
 
     public void setMotivoExcepcion(String motivoExcepcion) {
         this.motivoExcepcion = motivoExcepcion;
+    }
+
+    public Integer getIntento() {
+        return intento;
+    }
+
+    public void setIntento(Integer intento) {
+        this.intento = intento;
     }
 }
