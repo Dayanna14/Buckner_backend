@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class InventarioMensualServiceImplement implements IInventarioMensualService {
 
-    private final IInventarioMensualRepository rR;
+    private final IInventarioMensualRepository imR;
 
-    public InventarioMensualServiceImplement(IInventarioMensualRepository rR) {
-        this.rR = rR;
+    public InventarioMensualServiceImplement(IInventarioMensualRepository imR) {
+        this.imR = imR;
     }
 
     @Override
     public void insert(InventarioMensual inventarioMensual) {
-        rR.save(inventarioMensual);
+        imR.save(inventarioMensual);
     }
 
     @Override
     public List<InventarioMensual> list() {
-        return rR.findAll();
+        return imR.findAll();
     }
 
     @Override
     public void update(InventarioMensual inventarioMensual) {
-        rR.save(inventarioMensual);
+        imR.save(inventarioMensual);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        imR.deleteById(id);
     }
 
     @Override
     public Optional<InventarioMensual> listId(Long id) {
-        return rR.findById(id);
+        return imR.findById(id);
     }
 
     @Override
     public List<InventarioMensual> listarPorMes(String mes) {
-        return rR.findByMes(mes);
+        return imR.findByMes(mes);
     }
 }

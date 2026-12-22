@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -21,10 +22,12 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/seguimientos-induccion")
 public class SeguimientoInduccionController {
+    private final ModelMapper modelMapper;
     private final ISeguimientoInduccionService siS;
     private final IUsersService uS;
 
-    public SeguimientoInduccionController(ISeguimientoInduccionService siS, IUsersService uS) {
+    public SeguimientoInduccionController(ISeguimientoInduccionService siS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.siS = siS;
         this.uS = uS;
     }
@@ -40,11 +43,9 @@ public class SeguimientoInduccionController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
         }
 
-        SeguimientoInduccion x = new SeguimientoInduccion();
+        SeguimientoInduccion x = modelMapper.map(dto, SeguimientoInduccion.class);
+        x.setIdSeguimiento(null); // el front envía id 0 al registrar
         x.setUsuario(usuario);
-        x.setFecha(dto.getFecha());
-        x.setActividad(dto.getActividad());
-        x.setObservacion(dto.getObservacion());
         x.setRegistradoPor(registradoPor);
 
         siS.insert(x);
@@ -55,13 +56,19 @@ public class SeguimientoInduccionController {
                 .buildAndExpand(x.getIdSeguimiento())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        SeguimientoInduccionDTO responseDTO = modelMapper.map(x, SeguimientoInduccionDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping
     public ResponseEntity<List<SeguimientoInduccionDTO>> listar() {
-        return ResponseEntity.ok(siS.list().stream().map(this::mapToDTO).toList());
+        List<SeguimientoInduccionDTO> lista = siS.list()
+                .stream()
+                .map(seguimientoInduccion -> modelMapper.map(seguimientoInduccion, SeguimientoInduccionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
@@ -69,13 +76,19 @@ public class SeguimientoInduccionController {
     public ResponseEntity<SeguimientoInduccionDTO> buscarId(@PathVariable Long id) {
         SeguimientoInduccion x = siS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El seguimiento de inducción no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        SeguimientoInduccionDTO responseDTO = modelMapper.map(x, SeguimientoInduccionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<SeguimientoInduccionDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
-        return ResponseEntity.ok(siS.listarPorUsuario(idUsuario).stream().map(this::mapToDTO).toList());
+        List<SeguimientoInduccionDTO> lista = siS.listarPorUsuario(idUsuario)
+                .stream()
+                .map(seguimientoInduccion -> modelMapper.map(seguimientoInduccion, SeguimientoInduccionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -99,7 +112,8 @@ public class SeguimientoInduccionController {
         existente.setRegistradoPor(registradoPor);
 
         siS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        SeguimientoInduccionDTO responseDTO = modelMapper.map(existente, SeguimientoInduccionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -108,20 +122,5 @@ public class SeguimientoInduccionController {
                 .orElseThrow(() -> new ResourceNotFoundException("El seguimiento de inducción no existe."));
         siS.delete(x.getIdSeguimiento());
         return ResponseEntity.noContent().build();
-    }
-
-    private SeguimientoInduccionDTO mapToDTO(SeguimientoInduccion x) {
-        SeguimientoInduccionDTO dto = new SeguimientoInduccionDTO();
-        dto.setIdSeguimiento(x.getIdSeguimiento());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setFecha(x.getFecha());
-        dto.setActividad(x.getActividad());
-        dto.setObservacion(x.getObservacion());
-        if (x.getRegistradoPor() != null) {
-            dto.setIdRegistradoPor(x.getRegistradoPor().getId());
-            dto.setApodoRegistradoPor(x.getRegistradoPor().getApodo());
-        }
-        return dto;
     }
 }

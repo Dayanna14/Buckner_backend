@@ -7,6 +7,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IGastoService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -28,13 +29,15 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/aprobaciones-reporte")
 public class AprobacionReporteController {
+    private final ModelMapper modelMapper;
     private final IGastoService gS;
     private final IPeriodoDelegadaService pdS;
     private final IAprobacionReporteService arS;
     private final IReporteMensualService rmS;
     private final IUsersService uS;
 
-    public AprobacionReporteController(IAprobacionReporteService arS, IReporteMensualService rmS, IUsersService uS, IPeriodoDelegadaService pdS, IGastoService gS) {
+    public AprobacionReporteController(IAprobacionReporteService arS, IReporteMensualService rmS, IUsersService uS, IPeriodoDelegadaService pdS, IGastoService gS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.gS = gS;
         this.pdS = pdS;
         this.arS = arS;
@@ -50,17 +53,18 @@ public class AprobacionReporteController {
         Users aprobadoPor = uS.listId(dto.getIdAprobadoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdAprobadoPor() + " no existe."));
 
-        AprobacionReporte x = new AprobacionReporte();
+        AprobacionReporte x = modelMapper.map(dto, AprobacionReporte.class);
+        x.setIdAprobacionReporte(null); // el front envía id 0 al registrar
         x.setReporte(reporte);
         x.setAprobadoPor(aprobadoPor);
-        x.setFecha(dto.getFecha());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
-        x.setObservacion(dto.getObservacion());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
 
-        validarDelegadaEnPeriodo(aprobadoPor);
+        if (aprobadoPor != null && pdS.delegadaFueraDePeriodo(aprobadoPor.getId())) {
+            throw new BusinessException(aprobadoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         if (!"APROBADO".equals(x.getEstado()) && !"OBSERVADO".equals(x.getEstado())) {
             throw new BusinessException("El estado de la aprobación debe ser APROBADO u OBSERVADO.");
         }
@@ -68,15 +72,11 @@ public class AprobacionReporteController {
             java.time.LocalDate inicio = java.time.LocalDate.parse(reporte.getMes() + "-01");
             java.time.LocalDate fin = inicio.withDayOfMonth(inicio.lengthOfMonth());
             // Un gasto está pendiente de revisión si su comprobante todavía no fue confirmado
-            boolean pendientes = gS.listarPorRango(inicio, fin).stream().anyMatch(g ->
-                    !"ANULADO".equals(g.getEstado()) && g.getComprobante() != null && g.getComprobante().getConfirmadoPor() == null);
-            if (pendientes) {
+            if (gS.existenSinConfirmar(inicio, fin)) {
                 throw new BusinessException("No se puede aprobar: hay gastos de " + reporte.getMes() + " con comprobantes sin confirmar.");
             }
             // Un gasto sin comprobante necesita una justificación autorizada
-            boolean sinSustento = gS.listarPorRango(inicio, fin).stream().anyMatch(g ->
-                    !"ANULADO".equals(g.getEstado()) && g.getComprobante() == null && g.getJustificacionAutorizadaPor() == null);
-            if (sinSustento) {
+            if (gS.existenSinSustento(inicio, fin)) {
                 throw new BusinessException("No se puede aprobar: hay gastos de " + reporte.getMes()
                         + " sin comprobante ni justificación autorizada.");
             }
@@ -93,24 +93,24 @@ public class AprobacionReporteController {
                 .buildAndExpand(x.getIdAprobacionReporte())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        return ResponseEntity.created(location).body(modelMapper.map(x, AprobacionReporteDTO.class));
     }
 
     @GetMapping
     public ResponseEntity<List<AprobacionReporteDTO>> listar() {
-        return ResponseEntity.ok(arS.list().stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(arS.list().stream().map(aprobacionReporte -> modelMapper.map(aprobacionReporte, AprobacionReporteDTO.class)).toList());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<AprobacionReporteDTO> buscarId(@PathVariable Long id) {
         AprobacionReporte x = arS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La aprobación del reporte no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        return ResponseEntity.ok(modelMapper.map(x, AprobacionReporteDTO.class));
     }
 
     @GetMapping("/reporte/{idReporte}")
     public ResponseEntity<List<AprobacionReporteDTO>> listarPorReporte(@PathVariable Long idReporte) {
-        return ResponseEntity.ok(arS.listarPorReporte(idReporte).stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(arS.listarPorReporte(idReporte).stream().map(aprobacionReporte -> modelMapper.map(aprobacionReporte, AprobacionReporteDTO.class)).toList());
     }
 
     @PutMapping
@@ -133,9 +133,11 @@ public class AprobacionReporteController {
             existente.setFecha(LocalDateTime.now());
         }
 
-        validarDelegadaEnPeriodo(aprobadoPor);
+        if (aprobadoPor != null && pdS.delegadaFueraDePeriodo(aprobadoPor.getId())) {
+            throw new BusinessException(aprobadoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         arS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, AprobacionReporteDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -146,32 +148,5 @@ public class AprobacionReporteController {
         return ResponseEntity.noContent().build();
     }
 
-    private AprobacionReporteDTO mapToDTO(AprobacionReporte x) {
-        AprobacionReporteDTO dto = new AprobacionReporteDTO();
-        dto.setIdAprobacionReporte(x.getIdAprobacionReporte());
-        dto.setIdReporte(x.getReporte().getIdReporte());
-        dto.setIdAprobadoPor(x.getAprobadoPor().getId());
-        dto.setApodoAprobadoPor(x.getAprobadoPor().getApodo());
-        dto.setFecha(x.getFecha());
-        dto.setEstado(x.getEstado());
-        dto.setObservacion(x.getObservacion());
-        return dto;
-    }
 
-    // Si quien aprueba es DELEGADA (y no ADMIN), debe tener un período ACTIVA que incluya hoy
-    private void validarDelegadaEnPeriodo(Users u) {
-        if (u == null) {
-            return;
-        }
-        List<String> roles = u.getRoles().stream().map(r -> r.getRol().toUpperCase()).toList();
-        if (roles.contains("ADMIN") || !roles.contains("DELEGADA")) {
-            return;
-        }
-        java.time.LocalDate hoy = java.time.LocalDate.now();
-        boolean vigente = pdS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
-                "ACTIVA".equals(p.getEstado()) && !hoy.isBefore(p.getFechaInicio()) && !hoy.isAfter(p.getFechaFin()));
-        if (!vigente) {
-            throw new BusinessException(u.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
-        }
-    }
 }

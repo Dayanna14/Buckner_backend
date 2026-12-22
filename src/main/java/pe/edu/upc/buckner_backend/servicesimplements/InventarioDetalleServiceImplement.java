@@ -11,39 +11,44 @@ import java.util.Optional;
 @Service
 public class InventarioDetalleServiceImplement implements IInventarioDetalleService {
 
-    private final IInventarioDetalleRepository rR;
+    private final IInventarioDetalleRepository idR;
 
-    public InventarioDetalleServiceImplement(IInventarioDetalleRepository rR) {
-        this.rR = rR;
+    public InventarioDetalleServiceImplement(IInventarioDetalleRepository idR) {
+        this.idR = idR;
     }
 
     @Override
     public void insert(InventarioDetalle inventarioDetalle) {
-        rR.save(inventarioDetalle);
+        idR.save(inventarioDetalle);
     }
 
     @Override
     public List<InventarioDetalle> list() {
-        return rR.findAll();
+        return idR.findAll();
     }
 
     @Override
     public void update(InventarioDetalle inventarioDetalle) {
-        rR.save(inventarioDetalle);
+        idR.save(inventarioDetalle);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        idR.deleteById(id);
     }
 
     @Override
     public Optional<InventarioDetalle> listId(Long id) {
-        return rR.findById(id);
+        return idR.findById(id);
     }
 
     @Override
     public List<InventarioDetalle> listarPorInventario(Long idInventario) {
-        return rR.findByInventario_IdInventario(idInventario);
+        return idR.findByInventario_IdInventario(idInventario);
+    }
+
+    @Override
+    public boolean existeProducto(Long idInventario, Long idProducto, Long idExcluido) {
+        return idR.existsByInventario_IdInventarioAndProducto_IdProductoAndIdDetalleNot(idInventario, idProducto, idExcluido == null ? -1L : idExcluido);
     }
 }

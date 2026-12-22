@@ -1,18 +1,15 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-// Reporte: turnos de limpieza que fueron rechazados 2 veces o más
-public class DesacuerdoLimpiezaDTO {
-    private int idTurno;
+// Rechazos de limpieza por turno (frontend: /api/reportes/desacuerdos-limpieza)
+public class RechazoTurnoDTO {
+    private Long idTurno;
     private Long rechazos;
 
-    public DesacuerdoLimpiezaDTO() {
-    }
-
-    public int getIdTurno() {
+    public Long getIdTurno() {
         return idTurno;
     }
 
-    public void setIdTurno(int idTurno) {
+    public void setIdTurno(Long idTurno) {
         this.idTurno = idTurno;
     }
 

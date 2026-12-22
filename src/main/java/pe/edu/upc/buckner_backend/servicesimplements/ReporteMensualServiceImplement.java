@@ -11,39 +11,44 @@ import java.util.Optional;
 @Service
 public class ReporteMensualServiceImplement implements IReporteMensualService {
 
-    private final IReporteMensualRepository rR;
+    private final IReporteMensualRepository rmR;
 
-    public ReporteMensualServiceImplement(IReporteMensualRepository rR) {
-        this.rR = rR;
+    public ReporteMensualServiceImplement(IReporteMensualRepository rmR) {
+        this.rmR = rmR;
     }
 
     @Override
     public void insert(ReporteMensual reporteMensual) {
-        rR.save(reporteMensual);
+        rmR.save(reporteMensual);
     }
 
     @Override
     public List<ReporteMensual> list() {
-        return rR.findAll();
+        return rmR.findAll();
     }
 
     @Override
     public void update(ReporteMensual reporteMensual) {
-        rR.save(reporteMensual);
+        rmR.save(reporteMensual);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        rmR.deleteById(id);
     }
 
     @Override
     public Optional<ReporteMensual> listId(Long id) {
-        return rR.findById(id);
+        return rmR.findById(id);
     }
 
     @Override
     public List<ReporteMensual> listarPorMes(String mes) {
-        return rR.findByMesOrderByVersionDesc(mes);
+        return rmR.findByMesOrderByVersionDesc(mes);
+    }
+
+    @Override
+    public boolean mesAprobado(String mes) {
+        return rmR.existsByMesAndEstado(mes, "APROBADO");
     }
 }

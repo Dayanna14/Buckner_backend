@@ -54,6 +54,7 @@ public class ProductoController {
             throw new BusinessException("Ya existe un producto con el nombre " + dto.getNombre() + ".");
         }
         Producto producto = modelMapper.map(dto, Producto.class);
+        producto.setIdProducto(null); // el front envía id 0 al registrar
         pS.insert(producto);
         ProductoDTO responseDTO = modelMapper.map(producto, ProductoDTO.class);
 
@@ -91,7 +92,9 @@ public class ProductoController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Producto existente = pS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el producto con el id: " + id));
-        pS.delete(existente.getIdProducto());
+        // Desactivación lógica (tabla 7.15): el producto se conserva para recetas, compras e inventarios
+        existente.setActivo(false);
+        pS.update(existente);
         return ResponseEntity.noContent().build();
     }
 

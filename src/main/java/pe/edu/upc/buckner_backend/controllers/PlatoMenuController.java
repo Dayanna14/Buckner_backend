@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.PlatoMenuDTO;
+import pe.edu.upc.buckner_backend.dtos.RestriccionPendienteDTO;
 import pe.edu.upc.buckner_backend.entities.MenuSemanal;
 import pe.edu.upc.buckner_backend.entities.Plato;
 import pe.edu.upc.buckner_backend.entities.PlatoMenu;
@@ -36,13 +37,15 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoService;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/platos-menu")
 public class PlatoMenuController {
+    private final ModelMapper modelMapper;
     private final IRestriccionAlimentariaService raS;
     private final IPlatoMenuService pmS;
     private final IMenuSemanalService mmS;
     private final IPlatoService plS;
     private final IVersionRecetaService vrS;
 
-    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS, IRestriccionAlimentariaService raS) {
+    public PlatoMenuController(IPlatoMenuService pmS, IMenuSemanalService mmS, IPlatoService plS, IVersionRecetaService vrS, IRestriccionAlimentariaService raS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.raS = raS;
         this.vrS = vrS;
         this.pmS = pmS;
@@ -57,13 +60,36 @@ public class PlatoMenuController {
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("El plato no existe!!."));
 
+        // Aquí no se usa modelMapper.map(dto, PlatoMenu.class): ModelMapper confunde idVersion del DTO
+        // con menu.version y lanza un error de ambigüedad, por eso se arma campo por campo
         PlatoMenu pm = new PlatoMenu();
         pm.setFecha(dto.getFecha());
         pm.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         pm.setMenu(menu);
-        validarFechaEnMenu(dto.getFecha(), menu);
-        validarMenuEditable(menu);
-        pm.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
+        if (dto.getFecha().isBefore(menu.getFechaInicio()) || dto.getFecha().isAfter(menu.getFechaFin())) {
+            throw new BusinessException("La fecha " + dto.getFecha() + " no está dentro del menú semanal ("
+                    + menu.getFechaInicio() + " al " + menu.getFechaFin() + ").");
+        }
+        if ("APROBADO".equals(menu.getEstado()) || "PUBLICADO".equals(menu.getEstado())) {
+            throw new BusinessException("El menú está " + menu.getEstado() + " y no se puede modificar sin autorización.");
+        }
+        // Usa la versión indicada (debe ser de ese plato y estar VIGENTE) o la VIGENTE del plato
+        VersionReceta version;
+        if (dto.getIdVersion() != null) {
+            version = vrS.listId(dto.getIdVersion())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
+            if (!version.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+            if (!"VIGENTE".equals(version.getEstado())) {
+                throw new BusinessException("La versión " + version.getVersion() + " no está VIGENTE. Usa la versión vigente del plato.");
+            }
+        } else {
+            version = vrS.obtenerVigente(plato.getIdPlato())
+                    .orElseThrow(() -> new BusinessException("El plato " + plato.getNombre()
+                            + " no tiene una receta VIGENTE. Registra primero sus ingredientes."));
+        }
+        pm.setVersionReceta(version);
 
         pmS.insert(pm);
 
@@ -73,7 +99,7 @@ public class PlatoMenuController {
                 .buildAndExpand(pm.getIdPlatoMenu())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(pm));
+        return ResponseEntity.created(location).body(modelMapper.map(pm, PlatoMenuDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -81,7 +107,7 @@ public class PlatoMenuController {
     public ResponseEntity<List<PlatoMenuDTO>> listar() {
         List<PlatoMenuDTO> lista = pmS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(platoMenu -> modelMapper.map(platoMenu, PlatoMenuDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -91,7 +117,7 @@ public class PlatoMenuController {
     public ResponseEntity<PlatoMenuDTO> buscarId(@PathVariable Long id) {
         PlatoMenu pm = pmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato del menú con el id: " + id));
-        return ResponseEntity.ok(mapToDTO(pm));
+        return ResponseEntity.ok(modelMapper.map(pm, PlatoMenuDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -99,7 +125,7 @@ public class PlatoMenuController {
     public ResponseEntity<List<PlatoMenuDTO>> listarPorMenu(@PathVariable Long idMenu) {
         List<PlatoMenuDTO> lista = pmS.listarPorMenu(idMenu)
                 .stream()
-                .map(this::mapToDTO)
+                .map(platoMenu -> modelMapper.map(platoMenu, PlatoMenuDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -111,7 +137,7 @@ public class PlatoMenuController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
         List<PlatoMenuDTO> lista = pmS.listarPorRangoFechas(inicio, fin)
                 .stream()
-                .map(this::mapToDTO)
+                .map(platoMenu -> modelMapper.map(platoMenu, PlatoMenuDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -127,76 +153,68 @@ public class PlatoMenuController {
         Plato plato = plS.listId(dto.getIdPlato())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un plato con el id: " + dto.getIdPlato()));
 
-        validarMenuEditable(existente.getMenu());
+        if ("APROBADO".equals(existente.getMenu().getEstado()) || "PUBLICADO".equals(existente.getMenu().getEstado())) {
+            throw new BusinessException("El menú está " + existente.getMenu().getEstado() + " y no se puede modificar sin autorización.");
+        }
         existente.setFecha(dto.getFecha());
         existente.setCambiadoPorDelegada(dto.getCambiadoPorDelegada());
         existente.setMenu(menu);
-        validarFechaEnMenu(dto.getFecha(), menu);
-        validarMenuEditable(menu);
-        existente.setVersionReceta(resolverVersion(dto.getIdVersion(), plato));
+        if (dto.getFecha().isBefore(menu.getFechaInicio()) || dto.getFecha().isAfter(menu.getFechaFin())) {
+            throw new BusinessException("La fecha " + dto.getFecha() + " no está dentro del menú semanal ("
+                    + menu.getFechaInicio() + " al " + menu.getFechaFin() + ").");
+        }
+        if ("APROBADO".equals(menu.getEstado()) || "PUBLICADO".equals(menu.getEstado())) {
+            throw new BusinessException("El menú está " + menu.getEstado() + " y no se puede modificar sin autorización.");
+        }
+        // Usa la versión indicada (debe ser de ese plato y estar VIGENTE) o la VIGENTE del plato
+        VersionReceta version;
+        if (dto.getIdVersion() != null) {
+            version = vrS.listId(dto.getIdVersion())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
+            if (!version.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+            if (!"VIGENTE".equals(version.getEstado())) {
+                throw new BusinessException("La versión " + version.getVersion() + " no está VIGENTE. Usa la versión vigente del plato.");
+            }
+        } else {
+            version = vrS.obtenerVigente(plato.getIdPlato())
+                    .orElseThrow(() -> new BusinessException("El plato " + plato.getNombre()
+                            + " no tiene una receta VIGENTE. Registra primero sus ingredientes."));
+        }
+        existente.setVersionReceta(version);
 
         pmS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, PlatoMenuDTO.class));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         PlatoMenu existente = pmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El registro de plato en menú no existe!!."));
-        validarMenuEditable(existente.getMenu());
+        if ("APROBADO".equals(existente.getMenu().getEstado()) || "PUBLICADO".equals(existente.getMenu().getEstado())) {
+            throw new BusinessException("El menú está " + existente.getMenu().getEstado() + " y no se puede modificar sin autorización.");
+        }
         pmS.delete(existente.getIdPlatoMenu());
         return ResponseEntity.noContent().build();
     }
 
-    // No se cambian platos de un menú APROBADO o PUBLICADO sin que antes lo devuelvan
-    private void validarMenuEditable(MenuSemanal menu) {
-        if ("APROBADO".equals(menu.getEstado()) || "PUBLICADO".equals(menu.getEstado())) {
-            throw new BusinessException("El menú está " + menu.getEstado() + " y no se puede modificar sin autorización.");
-        }
-    }
+    // RN-56 / HU-036: restricciones de los platos del menú que aún no tienen alternativa registrada
+    @GetMapping("/restricciones-pendientes/{idMenu}")
+    public ResponseEntity<List<RestriccionPendienteDTO>> restriccionesPendientes(@PathVariable Long idMenu) {
+        List<RestriccionPendienteDTO> lista = raS.restriccionesPendientesPorMenu(idMenu)
+                .stream()
+                .map(item -> {
+                    RestriccionPendienteDTO dto = new RestriccionPendienteDTO();
+                    dto.setIdPlatoMenu(((Number) item[0]).longValue());
+                    dto.setFecha((LocalDate) item[1]);
+                    dto.setPlato((String) item[2]);
+                    dto.setApodo((String) item[3]);
+                    dto.setRestriccion((String) item[4]);
+                    return dto;
+                }).toList();
 
-    // El plato debe caer dentro de la semana del menú
-    private void validarFechaEnMenu(LocalDate fecha, MenuSemanal menu) {
-        if (fecha.isBefore(menu.getFechaInicio()) || fecha.isAfter(menu.getFechaFin())) {
-            throw new BusinessException("La fecha " + fecha + " no está dentro del menú semanal ("
-                    + menu.getFechaInicio() + " al " + menu.getFechaFin() + ").");
-        }
-    }
-
-    // Usa la versión indicada (debe ser de ese plato) o la VIGENTE del plato
-    private VersionReceta resolverVersion(Long idVersion, Plato plato) {
-        if (idVersion != null) {
-            VersionReceta v = vrS.listId(idVersion)
-                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + idVersion));
-            if (!v.getPlato().getIdPlato().equals(plato.getIdPlato())) {
-                throw new BusinessException("La versión de receta no pertenece a ese plato.");
-            }
-            if (!"VIGENTE".equals(v.getEstado())) {
-                throw new BusinessException("La versión " + v.getVersion() + " no está VIGENTE. Usa la versión vigente del plato.");
-            }
-            return v;
-        }
-        return vrS.obtenerVigente(plato.getIdPlato())
-                .orElseThrow(() -> new BusinessException("El plato " + plato.getNombre()
-                        + " no tiene una receta VIGENTE. Registra primero sus ingredientes."));
-    }
-
-    private PlatoMenuDTO mapToDTO(PlatoMenu pm) {
-        PlatoMenuDTO dto = new PlatoMenuDTO();
-        dto.setIdPlatoMenu(pm.getIdPlatoMenu());
-        dto.setFecha(pm.getFecha());
-        dto.setCambiadoPorDelegada(pm.getCambiadoPorDelegada());
-        dto.setIdMenu(pm.getMenu().getIdMenuSemanal());
-        dto.setIdPlato(pm.getVersionReceta().getPlato().getIdPlato());
-        dto.setNombrePlato(pm.getVersionReceta().getPlato().getNombre());
-        dto.setTipoProteina(pm.getVersionReceta().getPlato().getTipoProteina());
-        dto.setIdVersion(pm.getVersionReceta().getIdVersion());
-        dto.setNumeroVersion(pm.getVersionReceta().getVersion());
-        // Advertencias: usuarias con una restricción incompatible que aún no tiene alternativa registrada
-        dto.setAdvertencias(raS.listarPendientesPorPlatoMenu(pm.getIdPlatoMenu()).stream()
-                .map(r -> r.getUser().getApodo() + " (" + r.getDescripcion() + "): registra una alternativa en /api/atenciones-restriccion")
-                .toList());
-        return dto;
+        return ResponseEntity.ok(lista);
     }
 }

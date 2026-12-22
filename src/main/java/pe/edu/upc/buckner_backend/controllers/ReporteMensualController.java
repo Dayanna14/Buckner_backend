@@ -5,6 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IGastoService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -24,11 +25,13 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/reportes-mensuales")
 public class ReporteMensualController {
+    private final ModelMapper modelMapper;
     private final IGastoService gS;
     private final IReporteMensualService rmS;
     private final IUsersService uS;
 
-    public ReporteMensualController(IReporteMensualService rmS, IUsersService uS, IGastoService gS) {
+    public ReporteMensualController(IReporteMensualService rmS, IUsersService uS, IGastoService gS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.gS = gS;
         this.rmS = rmS;
         this.uS = uS;
@@ -39,13 +42,10 @@ public class ReporteMensualController {
         Users generadoPor = uS.listId(dto.getIdGeneradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdGeneradoPor() + " no existe."));
 
-        ReporteMensual x = new ReporteMensual();
-        x.setMes(dto.getMes());
-        x.setVersion(dto.getVersion());
-        x.setTotalGastos(dto.getTotalGastos());
+        ReporteMensual x = modelMapper.map(dto, ReporteMensual.class);
+        x.setIdReporte(null); // el front envía id 0 al registrar
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setGeneradoPor(generadoPor);
-        x.setFechaGeneracion(dto.getFechaGeneracion());
         if (x.getEstado() == null) {
             x.setEstado("BORRADOR");
         }
@@ -59,7 +59,9 @@ public class ReporteMensualController {
         if ("APROBADO".equals(x.getEstado())) {
             throw new BusinessException("El reporte se aprueba en /api/aprobaciones-reporte.");
         }
-        x.setTotalGastos(calcularTotal(x.getMes()));
+        // El total del reporte es la suma de los gastos del mes que no están anulados
+        java.time.LocalDate inicio = java.time.LocalDate.parse(x.getMes() + "-01");
+        x.setTotalGastos(gS.sumarPorRango(inicio, inicio.withDayOfMonth(inicio.lengthOfMonth())));
         rmS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -68,24 +70,36 @@ public class ReporteMensualController {
                 .buildAndExpand(x.getIdReporte())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        ReporteMensualDTO responseDTO = modelMapper.map(x, ReporteMensualDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<ReporteMensualDTO>> listar() {
-        return ResponseEntity.ok(rmS.list().stream().map(this::mapToDTO).toList());
+        List<ReporteMensualDTO> lista = rmS.list()
+                .stream()
+                .map(reporteMensual -> modelMapper.map(reporteMensual, ReporteMensualDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ReporteMensualDTO> buscarId(@PathVariable Long id) {
         ReporteMensual x = rmS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El reporte mensual no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        ReporteMensualDTO responseDTO = modelMapper.map(x, ReporteMensualDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/mes/{mes}")
     public ResponseEntity<List<ReporteMensualDTO>> listarPorMes(@PathVariable String mes) {
-        return ResponseEntity.ok(rmS.listarPorMes(mes).stream().map(this::mapToDTO).toList());
+        List<ReporteMensualDTO> lista = rmS.listarPorMes(mes)
+                .stream()
+                .map(reporteMensual -> modelMapper.map(reporteMensual, ReporteMensualDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -119,9 +133,12 @@ public class ReporteMensualController {
             existente.setFechaGeneracion(LocalDateTime.now());
         }
 
-        existente.setTotalGastos(calcularTotal(existente.getMes()));
+        // El total del reporte es la suma de los gastos del mes que no están anulados
+        java.time.LocalDate inicio = java.time.LocalDate.parse(existente.getMes() + "-01");
+        existente.setTotalGastos(gS.sumarPorRango(inicio, inicio.withDayOfMonth(inicio.lengthOfMonth())));
         rmS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        ReporteMensualDTO responseDTO = modelMapper.map(existente, ReporteMensualDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -133,28 +150,5 @@ public class ReporteMensualController {
         }
         rmS.delete(x.getIdReporte());
         return ResponseEntity.noContent().build();
-    }
-
-    private ReporteMensualDTO mapToDTO(ReporteMensual x) {
-        ReporteMensualDTO dto = new ReporteMensualDTO();
-        dto.setIdReporte(x.getIdReporte());
-        dto.setMes(x.getMes());
-        dto.setVersion(x.getVersion());
-        dto.setTotalGastos(x.getTotalGastos());
-        dto.setEstado(x.getEstado());
-        dto.setIdGeneradoPor(x.getGeneradoPor().getId());
-        dto.setApodoGeneradoPor(x.getGeneradoPor().getApodo());
-        dto.setFechaGeneracion(x.getFechaGeneracion());
-        return dto;
-    }
-
-    // El total del reporte es la suma de los gastos del mes que no están anulados
-    private java.math.BigDecimal calcularTotal(String mes) {
-        java.time.LocalDate inicio = java.time.LocalDate.parse(mes + "-01");
-        java.time.LocalDate fin = inicio.withDayOfMonth(inicio.lengthOfMonth());
-        return gS.listarPorRango(inicio, fin).stream()
-                .filter(g -> !"ANULADO".equals(g.getEstado()))
-                .map(g -> g.getMonto())
-                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
     }
 }

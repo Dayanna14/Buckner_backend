@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -21,10 +22,12 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/compatibilidades-zona")
 public class CompatibilidadZonaController {
+    private final ModelMapper modelMapper;
     private final ICompatibilidadZonaService czS;
     private final IZonaService zS;
 
-    public CompatibilidadZonaController(ICompatibilidadZonaService czS, IZonaService zS) {
+    public CompatibilidadZonaController(ICompatibilidadZonaService czS, IZonaService zS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.czS = czS;
         this.zS = zS;
     }
@@ -41,10 +44,10 @@ public class CompatibilidadZonaController {
         Zona zonaDestino = zS.listId(dto.getIdZonaDestino())
                 .orElseThrow(() -> new ResourceNotFoundException("La zona con id " + dto.getIdZonaDestino() + " no existe."));
 
-        CompatibilidadZona x = new CompatibilidadZona();
+        CompatibilidadZona x = modelMapper.map(dto, CompatibilidadZona.class);
+        x.setIdCompatibilidad(null); // el front envía id 0 al registrar
         x.setZonaOrigen(zonaOrigen);
         x.setZonaDestino(zonaDestino);
-        x.setPermitida(dto.getPermitida());
 
         czS.insert(x);
 
@@ -54,13 +57,19 @@ public class CompatibilidadZonaController {
                 .buildAndExpand(x.getIdCompatibilidad())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        CompatibilidadZonaDTO responseDTO = modelMapper.map(x, CompatibilidadZonaDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<CompatibilidadZonaDTO>> listar() {
-        return ResponseEntity.ok(czS.list().stream().map(this::mapToDTO).toList());
+        List<CompatibilidadZonaDTO> lista = czS.list()
+                .stream()
+                .map(compatibilidadZona -> modelMapper.map(compatibilidadZona, CompatibilidadZonaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -68,13 +77,19 @@ public class CompatibilidadZonaController {
     public ResponseEntity<CompatibilidadZonaDTO> buscarId(@PathVariable Long id) {
         CompatibilidadZona x = czS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La compatibilidad de zonas no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        CompatibilidadZonaDTO responseDTO = modelMapper.map(x, CompatibilidadZonaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/zona/{idZona}")
     public ResponseEntity<List<CompatibilidadZonaDTO>> listarPorZona(@PathVariable Long idZona) {
-        return ResponseEntity.ok(czS.listarPorZona(idZona).stream().map(this::mapToDTO).toList());
+        List<CompatibilidadZonaDTO> lista = czS.listarPorZona(idZona)
+                .stream()
+                .map(compatibilidadZona -> modelMapper.map(compatibilidadZona, CompatibilidadZonaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -97,7 +112,8 @@ public class CompatibilidadZonaController {
         existente.setPermitida(dto.getPermitida());
 
         czS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        CompatibilidadZonaDTO responseDTO = modelMapper.map(existente, CompatibilidadZonaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -106,14 +122,5 @@ public class CompatibilidadZonaController {
                 .orElseThrow(() -> new ResourceNotFoundException("La compatibilidad de zonas no existe."));
         czS.delete(x.getIdCompatibilidad());
         return ResponseEntity.noContent().build();
-    }
-
-    private CompatibilidadZonaDTO mapToDTO(CompatibilidadZona x) {
-        CompatibilidadZonaDTO dto = new CompatibilidadZonaDTO();
-        dto.setIdCompatibilidad(x.getIdCompatibilidad());
-        dto.setIdZonaOrigen(x.getZonaOrigen().getIdZona());
-        dto.setIdZonaDestino(x.getZonaDestino().getIdZona());
-        dto.setPermitida(x.getPermitida());
-        return dto;
     }
 }

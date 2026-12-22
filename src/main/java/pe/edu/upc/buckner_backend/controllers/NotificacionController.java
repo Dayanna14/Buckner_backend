@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -22,10 +23,12 @@ import java.util.List;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/notificaciones")
 public class NotificacionController {
+    private final ModelMapper modelMapper;
     private final INotificacionService nS;
     private final IUsersService uS;
 
-    public NotificacionController(INotificacionService nS, IUsersService uS) {
+    public NotificacionController(INotificacionService nS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.nS = nS;
         this.uS = uS;
     }
@@ -35,13 +38,10 @@ public class NotificacionController {
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
-        Notificacion x = new Notificacion();
+        Notificacion x = modelMapper.map(dto, Notificacion.class);
+        x.setIdNotificacion(null); // el front envía id 0 al registrar
         x.setUsuario(usuario);
         x.setTipo(dto.getTipo() == null ? null : dto.getTipo().toUpperCase());
-        x.setMensaje(dto.getMensaje());
-        x.setFecha(dto.getFecha());
-        x.setLeida(dto.getLeida());
-        x.setIdEvento(dto.getIdEvento());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
@@ -57,24 +57,36 @@ public class NotificacionController {
                 .buildAndExpand(x.getIdNotificacion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        NotificacionDTO responseDTO = modelMapper.map(x, NotificacionDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<NotificacionDTO>> listar() {
-        return ResponseEntity.ok(nS.list().stream().map(this::mapToDTO).toList());
+        List<NotificacionDTO> lista = nS.list()
+                .stream()
+                .map(notificacion -> modelMapper.map(notificacion, NotificacionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<NotificacionDTO> buscarId(@PathVariable Long id) {
         Notificacion x = nS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La notificación no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        NotificacionDTO responseDTO = modelMapper.map(x, NotificacionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/usuario/{idUsuario}/no-leidas")
     public ResponseEntity<List<NotificacionDTO>> listarNoLeidas(@PathVariable Long idUsuario) {
-        return ResponseEntity.ok(nS.listarNoLeidas(idUsuario).stream().map(this::mapToDTO).toList());
+        List<NotificacionDTO> lista = nS.listarNoLeidas(idUsuario)
+                .stream()
+                .map(notificacion -> modelMapper.map(notificacion, NotificacionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping("/{id}/leida")
@@ -83,7 +95,8 @@ public class NotificacionController {
                 .orElseThrow(() -> new ResourceNotFoundException("La notificación no existe."));
         x.setLeida(true);
         nS.update(x);
-        return ResponseEntity.ok(mapToDTO(x));
+        NotificacionDTO responseDTO = modelMapper.map(x, NotificacionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PutMapping
@@ -108,7 +121,8 @@ public class NotificacionController {
         }
 
         nS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        NotificacionDTO responseDTO = modelMapper.map(existente, NotificacionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -117,18 +131,5 @@ public class NotificacionController {
                 .orElseThrow(() -> new ResourceNotFoundException("La notificación no existe."));
         nS.delete(x.getIdNotificacion());
         return ResponseEntity.noContent().build();
-    }
-
-    private NotificacionDTO mapToDTO(Notificacion x) {
-        NotificacionDTO dto = new NotificacionDTO();
-        dto.setIdNotificacion(x.getIdNotificacion());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setTipo(x.getTipo());
-        dto.setMensaje(x.getMensaje());
-        dto.setFecha(x.getFecha());
-        dto.setLeida(x.getLeida());
-        dto.setIdEvento(x.getIdEvento());
-        return dto;
     }
 }

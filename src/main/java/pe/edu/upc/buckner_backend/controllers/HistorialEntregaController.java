@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -24,11 +25,13 @@ import java.util.List;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/historial-entregas")
 public class HistorialEntregaController {
+    private final ModelMapper modelMapper;
     private final IHistorialEntregaService heS;
     private final IEntregaLimpiezaService elS;
     private final IUsersService uS;
 
-    public HistorialEntregaController(IHistorialEntregaService heS, IEntregaLimpiezaService elS, IUsersService uS) {
+    public HistorialEntregaController(IHistorialEntregaService heS, IEntregaLimpiezaService elS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.heS = heS;
         this.elS = elS;
         this.uS = uS;
@@ -42,13 +45,12 @@ public class HistorialEntregaController {
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
-        HistorialEntrega x = new HistorialEntrega();
+        HistorialEntrega x = modelMapper.map(dto, HistorialEntrega.class);
+        x.setIdHistorial(null); // el front envía id 0 al registrar
         x.setEntrega(entrega);
         x.setEstadoAnterior(dto.getEstadoAnterior() == null ? null : dto.getEstadoAnterior().toUpperCase());
         x.setEstadoNuevo(dto.getEstadoNuevo() == null ? null : dto.getEstadoNuevo().toUpperCase());
-        x.setObservacion(dto.getObservacion());
         x.setUsuario(usuario);
-        x.setFecha(dto.getFecha());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
@@ -61,24 +63,36 @@ public class HistorialEntregaController {
                 .buildAndExpand(x.getIdHistorial())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        HistorialEntregaDTO responseDTO = modelMapper.map(x, HistorialEntregaDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<HistorialEntregaDTO>> listar() {
-        return ResponseEntity.ok(heS.list().stream().map(this::mapToDTO).toList());
+        List<HistorialEntregaDTO> lista = heS.list()
+                .stream()
+                .map(historialEntrega -> modelMapper.map(historialEntrega, HistorialEntregaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<HistorialEntregaDTO> buscarId(@PathVariable Long id) {
         HistorialEntrega x = heS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El historial de entrega no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        HistorialEntregaDTO responseDTO = modelMapper.map(x, HistorialEntregaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/entrega/{idEntrega}")
     public ResponseEntity<List<HistorialEntregaDTO>> listarPorEntrega(@PathVariable Long idEntrega) {
-        return ResponseEntity.ok(heS.listarPorEntrega(idEntrega).stream().map(this::mapToDTO).toList());
+        List<HistorialEntregaDTO> lista = heS.listarPorEntrega(idEntrega)
+                .stream()
+                .map(historialEntrega -> modelMapper.map(historialEntrega, HistorialEntregaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -103,7 +117,8 @@ public class HistorialEntregaController {
         }
 
         heS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        HistorialEntregaDTO responseDTO = modelMapper.map(existente, HistorialEntregaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -112,18 +127,5 @@ public class HistorialEntregaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El historial de entrega no existe."));
         heS.delete(x.getIdHistorial());
         return ResponseEntity.noContent().build();
-    }
-
-    private HistorialEntregaDTO mapToDTO(HistorialEntrega x) {
-        HistorialEntregaDTO dto = new HistorialEntregaDTO();
-        dto.setIdHistorial(x.getIdHistorial());
-        dto.setIdEntrega(x.getEntrega().getIdEntrega());
-        dto.setEstadoAnterior(x.getEstadoAnterior());
-        dto.setEstadoNuevo(x.getEstadoNuevo());
-        dto.setObservacion(x.getObservacion());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setFecha(x.getFecha());
-        return dto;
     }
 }

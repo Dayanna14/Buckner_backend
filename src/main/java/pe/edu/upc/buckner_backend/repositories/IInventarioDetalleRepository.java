@@ -9,4 +9,7 @@ import java.util.List;
 @Repository
 public interface IInventarioDetalleRepository extends JpaRepository<InventarioDetalle, Long> {
     public List<InventarioDetalle> findByInventario_IdInventario(Long idInventario);
+
+    // Un producto aparece una sola vez en cada inventario mensual
+    public boolean existsByInventario_IdInventarioAndProducto_IdProductoAndIdDetalleNot(Long idInventario, Long idProducto, Long idDetalle);
 }

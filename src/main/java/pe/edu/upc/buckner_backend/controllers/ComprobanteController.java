@@ -14,8 +14,8 @@ import pe.edu.upc.buckner_backend.entities.Comprobante;
 import pe.edu.upc.buckner_backend.entities.ListaCompra;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.repositories.IUsersRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IComprobanteService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IListaCompraService;
 
 import java.net.URI;
@@ -26,19 +26,21 @@ import java.util.stream.Collectors;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/comprobantes")
 public class ComprobanteController {
+    private final ModelMapper modelMapper;
     private final IComprobanteService cS;
     private final IListaCompraService lcS;
-    private final IUsersRepository uR;
+    private final IUsersService uS;
 
-    public ComprobanteController(IComprobanteService cS, IListaCompraService lcS, IUsersRepository uR) {
+    public ComprobanteController(IComprobanteService cS, IListaCompraService lcS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.cS = cS;
         this.lcS = lcS;
-        this.uR = uR;
+        this.uS = uS;
     }
 
     @PostMapping
     public ResponseEntity<ComprobanteDTO> registrar(@Valid @RequestBody ComprobanteDTO dto) {
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
 
         ListaCompra lc = null;
@@ -49,20 +51,15 @@ public class ComprobanteController {
 
         Users confirmadoPor = null;
         if (dto.getIdConfirmadoPor() != null) {
-            confirmadoPor = uR.findById(dto.getIdConfirmadoPor())
+            confirmadoPor = uS.listId(dto.getIdConfirmadoPor())
                     .orElseThrow(() -> new ResourceNotFoundException("El usuario que confirma no existe!!."));
         }
 
-        validarSerieNumero(dto.getSerie(), dto.getNumero(), null);
-        Comprobante c = new Comprobante();
-        c.setFecha(dto.getFecha());
-        c.setSerie(dto.getSerie());
-        c.setNumero(dto.getNumero());
-        c.setTotal(dto.getTotal());
-        c.setMontoRecibido(dto.getMontoRecibido());
-        c.setVueltoRecibido(dto.getVueltoRecibido());
-        c.setFotoUrl(dto.getFotoUrl());
-        c.setLeidoPorIa(dto.getLeidoPorIa());
+        if (cS.existeSerieNumero(dto.getSerie(), dto.getNumero(), null)) {
+            throw new BusinessException("Ya existe un comprobante con serie " + dto.getSerie() + " y número " + dto.getNumero() + ".");
+        }
+        Comprobante c = modelMapper.map(dto, Comprobante.class);
+        c.setIdComprobante(null); // el front envía id 0 al registrar
         c.setListaCompra(lc);
         c.setUsuario(usuario);
         c.setConfirmadoPor(confirmadoPor);
@@ -75,14 +72,15 @@ public class ComprobanteController {
                 .buildAndExpand(c.getIdComprobante())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(c));
+        ComprobanteDTO responseDTO = modelMapper.map(c, ComprobanteDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<ComprobanteDTO>> listar() {
         List<ComprobanteDTO> lista = cS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(comprobante -> modelMapper.map(comprobante, ComprobanteDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -91,7 +89,7 @@ public class ComprobanteController {
     public ResponseEntity<List<ComprobanteDTO>> listarPorLista(@PathVariable Long idLista) {
         List<ComprobanteDTO> lista = cS.listarPorLista(idLista)
                 .stream()
-                .map(this::mapToDTO)
+                .map(comprobante -> modelMapper.map(comprobante, ComprobanteDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -101,7 +99,7 @@ public class ComprobanteController {
         Comprobante existente = cS.listId(dto.getIdComprobante())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un comprobante con el id: " + dto.getIdComprobante()));
 
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
 
         ListaCompra lc = null;
@@ -112,11 +110,13 @@ public class ComprobanteController {
 
         Users confirmadoPor = null;
         if (dto.getIdConfirmadoPor() != null) {
-            confirmadoPor = uR.findById(dto.getIdConfirmadoPor())
+            confirmadoPor = uS.listId(dto.getIdConfirmadoPor())
                     .orElseThrow(() -> new ResourceNotFoundException("No existe el usuario que confirma con el id: " + dto.getIdConfirmadoPor()));
         }
 
-        validarSerieNumero(dto.getSerie(), dto.getNumero(), existente.getIdComprobante());
+        if (cS.existeSerieNumero(dto.getSerie(), dto.getNumero(), existente.getIdComprobante())) {
+            throw new BusinessException("Ya existe un comprobante con serie " + dto.getSerie() + " y número " + dto.getNumero() + ".");
+        }
         existente.setFecha(dto.getFecha());
         existente.setSerie(dto.getSerie());
         existente.setNumero(dto.getNumero());
@@ -131,7 +131,8 @@ public class ComprobanteController {
 
         cS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        ComprobanteDTO responseDTO = modelMapper.map(existente, ComprobanteDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -142,36 +143,5 @@ public class ComprobanteController {
         return ResponseEntity.noContent().build();
     }
 
-    private ComprobanteDTO mapToDTO(Comprobante c) {
-        ComprobanteDTO dto = new ComprobanteDTO();
-        dto.setIdComprobante(c.getIdComprobante());
-        dto.setFecha(c.getFecha());
-        dto.setSerie(c.getSerie());
-        dto.setNumero(c.getNumero());
-        dto.setTotal(c.getTotal());
-        dto.setMontoRecibido(c.getMontoRecibido());
-        dto.setVueltoRecibido(c.getVueltoRecibido());
-        dto.setFotoUrl(c.getFotoUrl());
-        dto.setLeidoPorIa(c.getLeidoPorIa());
-        dto.setIdUsuario(c.getUsuario().getId());
-        dto.setApodoUsuario(c.getUsuario().getApodo());
-        if (c.getListaCompra() != null) {
-            dto.setIdLista(c.getListaCompra().getIdLista());
-        }
-        if (c.getConfirmadoPor() != null) {
-            dto.setIdConfirmadoPor(c.getConfirmadoPor().getId());
-            dto.setApodoConfirmadoPor(c.getConfirmadoPor().getApodo());
-        }
-        return dto;
-    }
 
-    // No se registran dos comprobantes con la misma serie y número
-    private void validarSerieNumero(String serie, String numero, Long idExcluido) {
-        boolean repetido = cS.list().stream().anyMatch(c ->
-                !c.getIdComprobante().equals(idExcluido)
-                        && c.getSerie().equalsIgnoreCase(serie) && c.getNumero().equalsIgnoreCase(numero));
-        if (repetido) {
-            throw new BusinessException("Ya existe un comprobante con serie " + serie + " y número " + numero + ".");
-        }
-    }
 }

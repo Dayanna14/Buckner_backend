@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.MenuSemanal;
 
 import java.util.List;
@@ -14,4 +15,6 @@ public interface IMenuSemanalService {
 
     // Métodos personalizados de RedBeca
     public List<MenuSemanal> listarPorEstado(String estado);
+
+    public boolean existeCruce(LocalDate inicio, LocalDate fin, Long idExcluido);
 }

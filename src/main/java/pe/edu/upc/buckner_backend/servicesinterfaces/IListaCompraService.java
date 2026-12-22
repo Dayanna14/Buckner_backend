@@ -13,4 +13,6 @@ public interface IListaCompraService {
     public Optional<ListaCompra> listId(Long id);
     public void update(ListaCompra lc);
     public List<ListaCompra> listarPorEstado(Boolean cerrada);
+
+    public List<Object[]> calcularCompra(Long idMenu, int personas);
 }

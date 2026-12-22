@@ -18,4 +18,6 @@ public interface IPeriodoDelegadaService {
     public boolean existeEstado(String estado);
     public List<Object[]> contarPeriodosPorUsuaria();
     public boolean existeCruce(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido);
+
+    public boolean delegadaFueraDePeriodo(Long idUsuario);
 }

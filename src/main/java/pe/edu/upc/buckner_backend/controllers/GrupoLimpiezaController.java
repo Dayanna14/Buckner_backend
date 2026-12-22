@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -19,9 +20,11 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/grupos-limpieza")
 public class GrupoLimpiezaController {
+    private final ModelMapper modelMapper;
     private final IGrupoLimpiezaService glS;
 
-    public GrupoLimpiezaController(IGrupoLimpiezaService glS) {
+    public GrupoLimpiezaController(IGrupoLimpiezaService glS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.glS = glS;
     }
 
@@ -30,11 +33,8 @@ public class GrupoLimpiezaController {
         if (dto.getFechaFin() != null && dto.getFechaFin().isBefore(dto.getFechaInicio())) {
             throw new BusinessException("La fecha de fin no puede ser anterior a la fecha de inicio.");
         }
-        GrupoLimpieza x = new GrupoLimpieza();
-        x.setNombre(dto.getNombre());
-        x.setFechaInicio(dto.getFechaInicio());
-        x.setFechaFin(dto.getFechaFin());
-        x.setEsfuerzoTotal(dto.getEsfuerzoTotal());
+        GrupoLimpieza x = modelMapper.map(dto, GrupoLimpieza.class);
+        x.setIdGrupo(null); // el front envía id 0 al registrar
 
         glS.insert(x);
 
@@ -44,13 +44,19 @@ public class GrupoLimpiezaController {
                 .buildAndExpand(x.getIdGrupo())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        GrupoLimpiezaDTO responseDTO = modelMapper.map(x, GrupoLimpiezaDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<GrupoLimpiezaDTO>> listar() {
-        return ResponseEntity.ok(glS.list().stream().map(this::mapToDTO).toList());
+        List<GrupoLimpiezaDTO> lista = glS.list()
+                .stream()
+                .map(grupoLimpieza -> modelMapper.map(grupoLimpieza, GrupoLimpiezaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -58,13 +64,19 @@ public class GrupoLimpiezaController {
     public ResponseEntity<GrupoLimpiezaDTO> buscarId(@PathVariable Long id) {
         GrupoLimpieza x = glS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        GrupoLimpiezaDTO responseDTO = modelMapper.map(x, GrupoLimpiezaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/vigentes")
     public ResponseEntity<List<GrupoLimpiezaDTO>> listarVigentes() {
-        return ResponseEntity.ok(glS.listarVigentes().stream().map(this::mapToDTO).toList());
+        List<GrupoLimpiezaDTO> lista = glS.listarVigentes()
+                .stream()
+                .map(grupoLimpieza -> modelMapper.map(grupoLimpieza, GrupoLimpiezaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -81,7 +93,8 @@ public class GrupoLimpiezaController {
         existente.setEsfuerzoTotal(dto.getEsfuerzoTotal());
 
         glS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        GrupoLimpiezaDTO responseDTO = modelMapper.map(existente, GrupoLimpiezaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -90,15 +103,5 @@ public class GrupoLimpiezaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe."));
         glS.delete(x.getIdGrupo());
         return ResponseEntity.noContent().build();
-    }
-
-    private GrupoLimpiezaDTO mapToDTO(GrupoLimpieza x) {
-        GrupoLimpiezaDTO dto = new GrupoLimpiezaDTO();
-        dto.setIdGrupo(x.getIdGrupo());
-        dto.setNombre(x.getNombre());
-        dto.setFechaInicio(x.getFechaInicio());
-        dto.setFechaFin(x.getFechaFin());
-        dto.setEsfuerzoTotal(x.getEsfuerzoTotal());
-        return dto;
     }
 }

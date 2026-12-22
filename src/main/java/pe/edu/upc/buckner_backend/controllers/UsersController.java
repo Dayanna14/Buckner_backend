@@ -1,6 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
 import pe.edu.upc.buckner_backend.dtos.CambioPasswordDTO;
+import pe.edu.upc.buckner_backend.dtos.PreferenciasDTO;
 
 import pe.edu.upc.buckner_backend.dtos.LoginResponseDTO;
 
@@ -94,7 +95,7 @@ public class UsersController {
             throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
         }
 
-        if (uS.list().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+        if (uS.existeEmail(dto.getEmail(), null)) {
             throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
         }
 
@@ -138,12 +139,10 @@ public class UsersController {
         Users existente = uS.listId(dto.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + dto.getId()));
 
-        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
-                && u.getUsername().equalsIgnoreCase(dto.getUsername()))) {
+        if (uS.existeUsername(dto.getUsername(), existente.getId())) {
             throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
         }
-        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
-                && u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+        if (uS.existeEmail(dto.getEmail(), existente.getId())) {
             throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
         }
 
@@ -196,6 +195,25 @@ public class UsersController {
         return ResponseEntity.ok(new LoginResponseDTO(jwtTokenService.generateToken(detalles, false), yo.getUsername(), roles, false));
     }
 
+    // La usuaria cambia sus propias preferencias desde "Mi perfil" (solo las suyas)
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/mis-preferencias")
+    public ResponseEntity<UsersDTOList> cambiarMisPreferencias(@Valid @RequestBody PreferenciasDTO dto) {
+        Users yo = usuariaActual.obtener()
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la usuaria de la sesión."));
+
+        if (!Boolean.TRUE.equals(yo.getEnabled())) {
+            throw new BusinessException("Tu cuenta no está activa.");
+        }
+
+        yo.setAceptaNotificaciones(dto.getAceptaNotificaciones());
+        yo.setAceptaCorreo(dto.getAceptaCorreo());
+        uS.update(yo);   // la contraseña ya está cifrada: no se vuelve a cifrar
+
+        UsersDTOList responseDTO = modelMapper.map(yo, UsersDTOList.class);
+        return ResponseEntity.ok(responseDTO);
+    }
+
     // ADMIN pone una contraseña temporal (por ejemplo, si una usuaria la olvidó)
     @PutMapping("/{id}/restablecer-contrasena")
     public ResponseEntity<Void> restablecerPassword(@PathVariable Long id, @Valid @RequestBody CambioPasswordDTO dto) {
@@ -226,6 +244,19 @@ public class UsersController {
     @GetMapping("/activas")
     public ResponseEntity<List<UsersDTOList>> listarBeneficiariasActivas() {
         List<UsersDTOList> lista = uS.listarBeneficiariasActivas()
+                .stream()
+                .map(user -> modelMapper.map(user, UsersDTOList.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    // RF-08 / HU-004: buscar por rol (ADMIN, DELEGADA, USUARIA) y estado (true = activa). Ambos opcionales.
+    @GetMapping("/buscar")
+    public ResponseEntity<List<UsersDTOList>> buscarPorRolYEstado(@RequestParam(required = false) String rol,
+                                                                 @RequestParam(required = false) Boolean enabled) {
+        String rolBuscado = rol == null || rol.isBlank() ? null : rol.trim().toUpperCase();
+        List<UsersDTOList> lista = uS.buscarPorRolYEstado(rolBuscado, enabled)
                 .stream()
                 .map(user -> modelMapper.map(user, UsersDTOList.class))
                 .toList();

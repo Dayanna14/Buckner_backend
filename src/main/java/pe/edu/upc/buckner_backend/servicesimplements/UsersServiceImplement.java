@@ -92,4 +92,29 @@ public class UsersServiceImplement implements IUsersService {
     public List<Users> listarEgresosVencidos(LocalDate fecha) {
         return uR.findByEnabledTrueAndFechaEgresoLessThanEqual(fecha);
     }
+
+    @Override
+    public List<Users> buscarPorRolYEstado(String rol, Boolean enabled) {
+        return uR.buscarPorRolYEstado(rol, enabled);
+    }
+
+    @Override
+    public List<Object[]> proximosEgresos(LocalDate hasta) {
+        return uR.proximosEgresos(hasta);
+    }
+
+    @Override
+    public List<Object[]> ingresosYEgresos(LocalDate inicio, LocalDate fin) {
+        return uR.ingresosYEgresos(inicio, fin);
+    }
+
+    @Override
+    public boolean existeUsername(String username, Long idExcluido) {
+        return uR.existsByUsernameIgnoreCaseAndIdNot(username, idExcluido == null ? -1L : idExcluido);
+    }
+
+    @Override
+    public boolean existeEmail(String email, Long idExcluido) {
+        return uR.existsByEmailIgnoreCaseAndIdNot(email, idExcluido == null ? -1L : idExcluido);
+    }
 }

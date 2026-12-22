@@ -5,6 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -26,12 +27,14 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/excepciones-turno")
 public class ExcepcionTurnoController {
+    private final ModelMapper modelMapper;
     private final IPeriodoDelegadaService pdS;
     private final IExcepcionTurnoService etS;
     private final ITurnoService tS;
     private final IUsersService uS;
 
-    public ExcepcionTurnoController(IExcepcionTurnoService etS, ITurnoService tS, IUsersService uS, IPeriodoDelegadaService pdS) {
+    public ExcepcionTurnoController(IExcepcionTurnoService etS, ITurnoService tS, IUsersService uS, IPeriodoDelegadaService pdS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.pdS = pdS;
         this.etS = etS;
         this.tS = tS;
@@ -55,13 +58,12 @@ public class ExcepcionTurnoController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdAutorizadoPor() + " no existe."));
         }
 
-        ExcepcionTurno x = new ExcepcionTurno();
+        ExcepcionTurno x = modelMapper.map(dto, ExcepcionTurno.class);
+        x.setIdExcepcion(null); // el front envía id 0 al registrar
         x.setTurno(turno);
         x.setSustituta(sustituta);
-        x.setMotivo(dto.getMotivo());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setAutorizadoPor(autorizadoPor);
-        x.setFechaRegistro(dto.getFechaRegistro());
         if (x.getEstado() == null) {
             x.setEstado("PENDIENTE");
         }
@@ -69,7 +71,9 @@ public class ExcepcionTurnoController {
             x.setFechaRegistro(LocalDateTime.now());
         }
 
-        validarDelegadaEnPeriodo(autorizadoPor);
+        if (autorizadoPor != null && pdS.delegadaFueraDePeriodo(autorizadoPor.getId())) {
+            throw new BusinessException(autorizadoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         etS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -78,13 +82,19 @@ public class ExcepcionTurnoController {
                 .buildAndExpand(x.getIdExcepcion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        ExcepcionTurnoDTO responseDTO = modelMapper.map(x, ExcepcionTurnoDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ExcepcionTurnoDTO>> listar() {
-        return ResponseEntity.ok(etS.list().stream().map(this::mapToDTO).toList());
+        List<ExcepcionTurnoDTO> lista = etS.list()
+                .stream()
+                .map(excepcionTurno -> modelMapper.map(excepcionTurno, ExcepcionTurnoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -92,19 +102,30 @@ public class ExcepcionTurnoController {
     public ResponseEntity<ExcepcionTurnoDTO> buscarId(@PathVariable Long id) {
         ExcepcionTurno x = etS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La excepción de turno no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        ExcepcionTurnoDTO responseDTO = modelMapper.map(x, ExcepcionTurnoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/turno/{idTurno}")
     public ResponseEntity<List<ExcepcionTurnoDTO>> listarPorTurno(@PathVariable Long idTurno) {
-        return ResponseEntity.ok(etS.listarPorTurno(idTurno).stream().map(this::mapToDTO).toList());
+        List<ExcepcionTurnoDTO> lista = etS.listarPorTurno(idTurno)
+                .stream()
+                .map(excepcionTurno -> modelMapper.map(excepcionTurno, ExcepcionTurnoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<ExcepcionTurnoDTO>> listarPorEstado(@PathVariable String estado) {
-        return ResponseEntity.ok(etS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());
+        List<ExcepcionTurnoDTO> lista = etS.listarPorEstado(estado)
+                .stream()
+                .map(excepcionTurno -> modelMapper.map(excepcionTurno, ExcepcionTurnoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -140,9 +161,12 @@ public class ExcepcionTurnoController {
             existente.setFechaRegistro(LocalDateTime.now());
         }
 
-        validarDelegadaEnPeriodo(autorizadoPor);
+        if (autorizadoPor != null && pdS.delegadaFueraDePeriodo(autorizadoPor.getId())) {
+            throw new BusinessException(autorizadoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         etS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        ExcepcionTurnoDTO responseDTO = modelMapper.map(existente, ExcepcionTurnoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -153,38 +177,5 @@ public class ExcepcionTurnoController {
         return ResponseEntity.noContent().build();
     }
 
-    private ExcepcionTurnoDTO mapToDTO(ExcepcionTurno x) {
-        ExcepcionTurnoDTO dto = new ExcepcionTurnoDTO();
-        dto.setIdExcepcion(x.getIdExcepcion());
-        dto.setIdTurno(x.getTurno().getIdTurno());
-        if (x.getSustituta() != null) {
-            dto.setIdSustituta(x.getSustituta().getId());
-            dto.setApodoSustituta(x.getSustituta().getApodo());
-        }
-        dto.setMotivo(x.getMotivo());
-        dto.setEstado(x.getEstado());
-        if (x.getAutorizadoPor() != null) {
-            dto.setIdAutorizadoPor(x.getAutorizadoPor().getId());
-            dto.setApodoAutorizadoPor(x.getAutorizadoPor().getApodo());
-        }
-        dto.setFechaRegistro(x.getFechaRegistro());
-        return dto;
-    }
 
-    // Si quien aprueba es DELEGADA (y no ADMIN), debe tener un período ACTIVA que incluya hoy
-    private void validarDelegadaEnPeriodo(Users u) {
-        if (u == null) {
-            return;
-        }
-        List<String> roles = u.getRoles().stream().map(r -> r.getRol().toUpperCase()).toList();
-        if (roles.contains("ADMIN") || !roles.contains("DELEGADA")) {
-            return;
-        }
-        java.time.LocalDate hoy = java.time.LocalDate.now();
-        boolean vigente = pdS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
-                "ACTIVA".equals(p.getEstado()) && !hoy.isBefore(p.getFechaInicio()) && !hoy.isAfter(p.getFechaFin()));
-        if (!vigente) {
-            throw new BusinessException(u.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
-        }
-    }
 }

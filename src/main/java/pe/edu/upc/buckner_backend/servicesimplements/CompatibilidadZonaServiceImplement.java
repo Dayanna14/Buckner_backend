@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class CompatibilidadZonaServiceImplement implements ICompatibilidadZonaService {
 
-    private final ICompatibilidadZonaRepository rR;
+    private final ICompatibilidadZonaRepository czR;
 
-    public CompatibilidadZonaServiceImplement(ICompatibilidadZonaRepository rR) {
-        this.rR = rR;
+    public CompatibilidadZonaServiceImplement(ICompatibilidadZonaRepository czR) {
+        this.czR = czR;
     }
 
     @Override
     public void insert(CompatibilidadZona compatibilidadZona) {
-        rR.save(compatibilidadZona);
+        czR.save(compatibilidadZona);
     }
 
     @Override
     public List<CompatibilidadZona> list() {
-        return rR.findAll();
+        return czR.findAll();
     }
 
     @Override
     public void update(CompatibilidadZona compatibilidadZona) {
-        rR.save(compatibilidadZona);
+        czR.save(compatibilidadZona);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        czR.deleteById(id);
     }
 
     @Override
     public Optional<CompatibilidadZona> listId(Long id) {
-        return rR.findById(id);
+        return czR.findById(id);
     }
 
     @Override
     public List<CompatibilidadZona> listarPorZona(Long idZona) {
-        return rR.findByZonaOrigen_IdZona(idZona);
+        return czR.findByZonaOrigen_IdZona(idZona);
     }
 }

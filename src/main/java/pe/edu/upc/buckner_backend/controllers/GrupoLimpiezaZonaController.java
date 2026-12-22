@@ -5,6 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import pe.edu.upc.buckner_backend.servicesinterfaces.ICompatibilidadZonaService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -25,12 +26,14 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/grupos-limpieza-zonas")
 public class GrupoLimpiezaZonaController {
+    private final ModelMapper modelMapper;
     private final ICompatibilidadZonaService czS;
     private final IGrupoLimpiezaZonaService glzS;
     private final IGrupoLimpiezaService glS;
     private final IZonaService zS;
 
-    public GrupoLimpiezaZonaController(IGrupoLimpiezaZonaService glzS, IGrupoLimpiezaService glS, IZonaService zS, ICompatibilidadZonaService czS) {
+    public GrupoLimpiezaZonaController(IGrupoLimpiezaZonaService glzS, IGrupoLimpiezaService glS, IZonaService zS, ICompatibilidadZonaService czS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.czS = czS;
         this.glzS = glzS;
         this.glS = glS;
@@ -49,11 +52,25 @@ public class GrupoLimpiezaZonaController {
         Zona zona = zS.listId(dto.getIdZona())
                 .orElseThrow(() -> new ResourceNotFoundException("La zona con id " + dto.getIdZona() + " no existe."));
 
-        GrupoLimpiezaZona x = new GrupoLimpiezaZona();
+        GrupoLimpiezaZona x = modelMapper.map(dto, GrupoLimpiezaZona.class);
+        x.setIdGrupoZona(null); // el front envía id 0 al registrar
         x.setGrupo(grupo);
         x.setZona(zona);
 
-        validarCompatibilidad(grupo.getIdGrupo(), zona, null);
+        // Una zona no agrupable va sola, y dos zonas marcadas como no permitidas no van en el mismo grupo
+        if (glzS.grupoTieneOtrasZonas(grupo.getIdGrupo(), null)) {
+            if (Boolean.FALSE.equals(zona.getAgrupable())) {
+                throw new BusinessException("La zona " + zona.getNombre() + " no se puede agrupar con otras zonas.");
+            }
+            List<String> noAgrupables = glzS.zonasNoAgrupables(grupo.getIdGrupo(), null);
+            if (!noAgrupables.isEmpty()) {
+                throw new BusinessException("El grupo ya tiene la zona " + noAgrupables.get(0) + ", que no se puede agrupar.");
+            }
+            List<String> incompatibles = glzS.zonasIncompatibles(grupo.getIdGrupo(), zona.getIdZona(), null);
+            if (!incompatibles.isEmpty()) {
+                throw new BusinessException("Las zonas " + zona.getNombre() + " y " + incompatibles.get(0) + " no son compatibles.");
+            }
+        }
         glzS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -62,13 +79,13 @@ public class GrupoLimpiezaZonaController {
                 .buildAndExpand(x.getIdGrupoZona())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        return ResponseEntity.created(location).body(modelMapper.map(x, GrupoLimpiezaZonaDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<GrupoLimpiezaZonaDTO>> listar() {
-        return ResponseEntity.ok(glzS.list().stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(glzS.list().stream().map(grupoLimpiezaZona -> modelMapper.map(grupoLimpiezaZona, GrupoLimpiezaZonaDTO.class)).toList());
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -76,13 +93,13 @@ public class GrupoLimpiezaZonaController {
     public ResponseEntity<GrupoLimpiezaZonaDTO> buscarId(@PathVariable Long id) {
         GrupoLimpiezaZona x = glzS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La zona del grupo no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        return ResponseEntity.ok(modelMapper.map(x, GrupoLimpiezaZonaDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/grupo/{idGrupo}")
     public ResponseEntity<List<GrupoLimpiezaZonaDTO>> listarPorGrupo(@PathVariable Long idGrupo) {
-        return ResponseEntity.ok(glzS.listarPorGrupo(idGrupo).stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(glzS.listarPorGrupo(idGrupo).stream().map(grupoLimpiezaZona -> modelMapper.map(grupoLimpiezaZona, GrupoLimpiezaZonaDTO.class)).toList());
     }
 
     @PutMapping
@@ -99,9 +116,22 @@ public class GrupoLimpiezaZonaController {
         existente.setGrupo(grupo);
         existente.setZona(zona);
 
-        validarCompatibilidad(grupo.getIdGrupo(), zona, existente.getIdGrupoZona());
+        // Una zona no agrupable va sola, y dos zonas marcadas como no permitidas no van en el mismo grupo
+        if (glzS.grupoTieneOtrasZonas(grupo.getIdGrupo(), existente.getIdGrupoZona())) {
+            if (Boolean.FALSE.equals(zona.getAgrupable())) {
+                throw new BusinessException("La zona " + zona.getNombre() + " no se puede agrupar con otras zonas.");
+            }
+            List<String> noAgrupables = glzS.zonasNoAgrupables(grupo.getIdGrupo(), existente.getIdGrupoZona());
+            if (!noAgrupables.isEmpty()) {
+                throw new BusinessException("El grupo ya tiene la zona " + noAgrupables.get(0) + ", que no se puede agrupar.");
+            }
+            List<String> incompatibles = glzS.zonasIncompatibles(grupo.getIdGrupo(), zona.getIdZona(), existente.getIdGrupoZona());
+            if (!incompatibles.isEmpty()) {
+                throw new BusinessException("Las zonas " + zona.getNombre() + " y " + incompatibles.get(0) + " no son compatibles.");
+            }
+        }
         glzS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, GrupoLimpiezaZonaDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -112,37 +142,5 @@ public class GrupoLimpiezaZonaController {
         return ResponseEntity.noContent().build();
     }
 
-    private GrupoLimpiezaZonaDTO mapToDTO(GrupoLimpiezaZona x) {
-        GrupoLimpiezaZonaDTO dto = new GrupoLimpiezaZonaDTO();
-        dto.setIdGrupoZona(x.getIdGrupoZona());
-        dto.setIdGrupo(x.getGrupo().getIdGrupo());
-        dto.setIdZona(x.getZona().getIdZona());
-        return dto;
-    }
 
-    // Una zona no agrupable va sola, y dos zonas marcadas como no permitidas no van en el mismo grupo
-    private void validarCompatibilidad(Long idGrupo, Zona nueva, Long idExcluido) {
-        List<Zona> actuales = glzS.listarPorGrupo(idGrupo).stream()
-                .filter(gz -> !gz.getIdGrupoZona().equals(idExcluido))
-                .map(GrupoLimpiezaZona::getZona)
-                .toList();
-        if (actuales.isEmpty()) {
-            return;
-        }
-        if (Boolean.FALSE.equals(nueva.getAgrupable())) {
-            throw new BusinessException("La zona " + nueva.getNombre() + " no se puede agrupar con otras zonas.");
-        }
-        for (Zona z : actuales) {
-            if (Boolean.FALSE.equals(z.getAgrupable())) {
-                throw new BusinessException("El grupo ya tiene la zona " + z.getNombre() + ", que no se puede agrupar.");
-            }
-            boolean prohibida = czS.listarPorZona(nueva.getIdZona()).stream().anyMatch(c ->
-                    c.getZonaDestino().getIdZona().equals(z.getIdZona()) && Boolean.FALSE.equals(c.getPermitida()))
-                    || czS.listarPorZona(z.getIdZona()).stream().anyMatch(c ->
-                    c.getZonaDestino().getIdZona().equals(nueva.getIdZona()) && Boolean.FALSE.equals(c.getPermitida()));
-            if (prohibida) {
-                throw new BusinessException("Las zonas " + nueva.getNombre() + " y " + z.getNombre() + " no son compatibles.");
-            }
-        }
-    }
 }

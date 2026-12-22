@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -21,10 +22,12 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/egresos")
 public class EgresoController {
+    private final ModelMapper modelMapper;
     private final IEgresoService eS;
     private final IUsersService uS;
 
-    public EgresoController(IEgresoService eS, IUsersService uS) {
+    public EgresoController(IEgresoService eS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.eS = eS;
         this.uS = uS;
     }
@@ -40,12 +43,10 @@ public class EgresoController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
         }
 
-        Egreso x = new Egreso();
+        Egreso x = modelMapper.map(dto, Egreso.class);
+        x.setIdEgreso(null); // el front envía id 0 al registrar
         x.setUsuario(usuario);
-        x.setFechaProgramada(dto.getFechaProgramada());
-        x.setFechaEfectiva(dto.getFechaEfectiva());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
-        x.setObservacion(dto.getObservacion());
         x.setRegistradoPor(registradoPor);
         if (x.getEstado() == null) {
             x.setEstado("PROGRAMADO");
@@ -63,13 +64,19 @@ public class EgresoController {
                 .buildAndExpand(x.getIdEgreso())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        EgresoDTO responseDTO = modelMapper.map(x, EgresoDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping
     public ResponseEntity<List<EgresoDTO>> listar() {
-        return ResponseEntity.ok(eS.list().stream().map(this::mapToDTO).toList());
+        List<EgresoDTO> lista = eS.list()
+                .stream()
+                .map(egreso -> modelMapper.map(egreso, EgresoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
@@ -77,13 +84,19 @@ public class EgresoController {
     public ResponseEntity<EgresoDTO> buscarId(@PathVariable Long id) {
         Egreso x = eS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El egreso no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        EgresoDTO responseDTO = modelMapper.map(x, EgresoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<EgresoDTO>> listarPorEstado(@PathVariable String estado) {
-        return ResponseEntity.ok(eS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());
+        List<EgresoDTO> lista = eS.listarPorEstado(estado)
+                .stream()
+                .map(egreso -> modelMapper.map(egreso, EgresoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -115,7 +128,8 @@ public class EgresoController {
             throw new BusinessException("La fecha de egreso no puede ser anterior a la fecha de ingreso (" + usuario.getFechaIngreso() + ").");
         }
         eS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        EgresoDTO responseDTO = modelMapper.map(existente, EgresoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -124,21 +138,5 @@ public class EgresoController {
                 .orElseThrow(() -> new ResourceNotFoundException("El egreso no existe."));
         eS.delete(x.getIdEgreso());
         return ResponseEntity.noContent().build();
-    }
-
-    private EgresoDTO mapToDTO(Egreso x) {
-        EgresoDTO dto = new EgresoDTO();
-        dto.setIdEgreso(x.getIdEgreso());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setFechaProgramada(x.getFechaProgramada());
-        dto.setFechaEfectiva(x.getFechaEfectiva());
-        dto.setEstado(x.getEstado());
-        dto.setObservacion(x.getObservacion());
-        if (x.getRegistradoPor() != null) {
-            dto.setIdRegistradoPor(x.getRegistradoPor().getId());
-            dto.setApodoRegistradoPor(x.getRegistradoPor().getApodo());
-        }
-        return dto;
     }
 }

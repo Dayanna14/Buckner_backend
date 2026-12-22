@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -24,11 +25,13 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/historial-gastos")
 public class HistorialGastoController {
+    private final ModelMapper modelMapper;
     private final IHistorialGastoService hgS;
     private final IGastoService gS;
     private final IUsersService uS;
 
-    public HistorialGastoController(IHistorialGastoService hgS, IGastoService gS, IUsersService uS) {
+    public HistorialGastoController(IHistorialGastoService hgS, IGastoService gS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.hgS = hgS;
         this.gS = gS;
         this.uS = uS;
@@ -42,12 +45,11 @@ public class HistorialGastoController {
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
-        HistorialGasto x = new HistorialGasto();
+        HistorialGasto x = modelMapper.map(dto, HistorialGasto.class);
+        x.setIdHistorialGasto(null); // el front envía id 0 al registrar
         x.setGasto(gasto);
         x.setAccion(dto.getAccion() == null ? null : dto.getAccion().toUpperCase());
-        x.setDetalle(dto.getDetalle());
         x.setUsuario(usuario);
-        x.setFecha(dto.getFecha());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
@@ -60,24 +62,24 @@ public class HistorialGastoController {
                 .buildAndExpand(x.getIdHistorialGasto())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        return ResponseEntity.created(location).body(modelMapper.map(x, HistorialGastoDTO.class));
     }
 
     @GetMapping
     public ResponseEntity<List<HistorialGastoDTO>> listar() {
-        return ResponseEntity.ok(hgS.list().stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(hgS.list().stream().map(historialGasto -> modelMapper.map(historialGasto, HistorialGastoDTO.class)).toList());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<HistorialGastoDTO> buscarId(@PathVariable Long id) {
         HistorialGasto x = hgS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El historial de gasto no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        return ResponseEntity.ok(modelMapper.map(x, HistorialGastoDTO.class));
     }
 
     @GetMapping("/gasto/{idGasto}")
     public ResponseEntity<List<HistorialGastoDTO>> listarPorGasto(@PathVariable Long idGasto) {
-        return ResponseEntity.ok(hgS.listarPorGasto(idGasto).stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(hgS.listarPorGasto(idGasto).stream().map(historialGasto -> modelMapper.map(historialGasto, HistorialGastoDTO.class)).toList());
     }
 
     @PutMapping
@@ -101,7 +103,7 @@ public class HistorialGastoController {
         }
 
         hgS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, HistorialGastoDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -110,17 +112,5 @@ public class HistorialGastoController {
                 .orElseThrow(() -> new ResourceNotFoundException("El historial de gasto no existe."));
         hgS.delete(x.getIdHistorialGasto());
         return ResponseEntity.noContent().build();
-    }
-
-    private HistorialGastoDTO mapToDTO(HistorialGasto x) {
-        HistorialGastoDTO dto = new HistorialGastoDTO();
-        dto.setIdHistorialGasto(x.getIdHistorialGasto());
-        dto.setIdGasto(x.getGasto().getIdGasto());
-        dto.setAccion(x.getAccion());
-        dto.setDetalle(x.getDetalle());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setFecha(x.getFecha());
-        return dto;
     }
 }

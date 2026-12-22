@@ -7,10 +7,15 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaServ
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.automatizaciones.GeneradorMenuSemanal;
+import pe.edu.upc.buckner_backend.dtos.PlatoRepetidoDTO;
 import pe.edu.upc.buckner_backend.dtos.MenuSemanalDTO;
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
+import org.springframework.format.annotation.DateTimeFormat;
 import pe.edu.upc.buckner_backend.entities.MenuSemanal;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.exceptions.BusinessException;
@@ -19,18 +24,26 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IMenuSemanalService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/menus-semanales")
 public class MenuSemanalController {
+    private final ModelMapper modelMapper;
     private final IRestriccionAlimentariaService raS;
     private final IPlatoMenuService pmS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
+    private final GeneradorMenuSemanal generador;
+    private final UsuariaActual usuariaActual;
 
-    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS, IPlatoMenuService pmS, IRestriccionAlimentariaService raS) {
+    public MenuSemanalController(IMenuSemanalService msS, IUsersService uS, IPlatoMenuService pmS, IRestriccionAlimentariaService raS,
+                                 GeneradorMenuSemanal generador, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
+        this.generador = generador;
+        this.usuariaActual = usuariaActual;
         this.raS = raS;
         this.pmS = pmS;
         this.msS = msS;
@@ -49,14 +62,10 @@ public class MenuSemanalController {
         Users generadoPor = uS.listId(dto.getIdGeneradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdGeneradoPor() + " no existe."));
 
-        MenuSemanal x = new MenuSemanal();
-        x.setFechaInicio(dto.getFechaInicio());
-        x.setFechaFin(dto.getFechaFin());
+        MenuSemanal x = modelMapper.map(dto, MenuSemanal.class);
+        x.setIdMenuSemanal(null); // el front envía id 0 al registrar
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
-        x.setVersion(dto.getVersion());
         x.setGeneradoPor(generadoPor);
-        x.setFechaPublicacion(dto.getFechaPublicacion());
-        x.setPublicadoAutomatico(dto.getPublicadoAutomatico());
         if (x.getEstado() == null) {
             x.setEstado("BORRADOR");
         }
@@ -67,7 +76,9 @@ public class MenuSemanalController {
             x.setPublicadoAutomatico(false);
         }
 
-        validarCruceDeMenus(x.getFechaInicio(), x.getFechaFin(), null);
+        if (msS.existeCruce(x.getFechaInicio(), x.getFechaFin(), null)) {
+            throw new BusinessException("Ya existe un menú semanal que se cruza con las fechas " + x.getFechaInicio() + " al " + x.getFechaFin() + ".");
+        }
         msS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -76,13 +87,50 @@ public class MenuSemanalController {
                 .buildAndExpand(x.getIdMenuSemanal())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        MenuSemanalDTO responseDTO = modelMapper.map(x, MenuSemanalDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
+    }
+
+    // HU-034: botón "Generar menú". Crea la propuesta de la semana que contiene la fecha (lunes a sábado)
+    // y la deja PROPUESTO para que el equipo la revise y apruebe.
+    @PostMapping("/generar")
+    public ResponseEntity<MenuSemanalDTO> generar(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(defaultValue = "false") boolean regenerar) {
+        Users solicitante = usuariaActual.obtener()
+                .orElseThrow(() -> new BusinessException("No se identificó a la usuaria que genera el menú."));
+        MenuSemanal menu = generador.generar(fecha, regenerar, solicitante);
+        MenuSemanalDTO responseDTO = modelMapper.map(menu, MenuSemanalDTO.class);
+
+        return ResponseEntity.ok(responseDTO);
+    }
+
+    // RN-55 / HU-034: platos del menú que ya se prepararon en los últimos días (30 por defecto)
+    @GetMapping("/repetidos/{idMenu}")
+    public ResponseEntity<List<PlatoRepetidoDTO>> platosRepetidos(@PathVariable Long idMenu,
+                                                                 @RequestParam(defaultValue = "30") int dias) {
+        List<PlatoRepetidoDTO> lista = pmS.platosRepetidos(idMenu, dias)
+                .stream()
+                .map(item -> {
+                    PlatoRepetidoDTO dto = new PlatoRepetidoDTO();
+                    dto.setFecha((LocalDate) item[0]);
+                    dto.setPlato((String) item[1]);
+                    dto.setUltimaVez((LocalDate) item[2]);
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<MenuSemanalDTO>> listar() {
-        return ResponseEntity.ok(msS.list().stream().map(this::mapToDTO).toList());
+        List<MenuSemanalDTO> lista = msS.list()
+                .stream()
+                .map(menuSemanal -> modelMapper.map(menuSemanal, MenuSemanalDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -90,13 +138,19 @@ public class MenuSemanalController {
     public ResponseEntity<MenuSemanalDTO> buscarId(@PathVariable Long id) {
         MenuSemanal x = msS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El menú semanal no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        MenuSemanalDTO responseDTO = modelMapper.map(x, MenuSemanalDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<MenuSemanalDTO>> listarPorEstado(@PathVariable String estado) {
-        return ResponseEntity.ok(msS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());
+        List<MenuSemanalDTO> lista = msS.listarPorEstado(estado)
+                .stream()
+                .map(menuSemanal -> modelMapper.map(menuSemanal, MenuSemanalDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -139,7 +193,9 @@ public class MenuSemanalController {
             existente.setPublicadoAutomatico(false);
         }
 
-        validarCruceDeMenus(existente.getFechaInicio(), existente.getFechaFin(), existente.getIdMenuSemanal());
+        if (msS.existeCruce(existente.getFechaInicio(), existente.getFechaFin(), existente.getIdMenuSemanal())) {
+            throw new BusinessException("Ya existe un menú semanal que se cruza con las fechas " + existente.getFechaInicio() + " al " + existente.getFechaFin() + ".");
+        }
         if ("PUBLICADO".equals(existente.getEstado()) && pmS.listarPorMenu(existente.getIdMenuSemanal()).isEmpty()) {
             throw new BusinessException("No se puede publicar un menú sin platos asignados.");
         }
@@ -147,7 +203,8 @@ public class MenuSemanalController {
             throw new BusinessException("No se puede publicar: hay restricciones alimentarias sin alternativa registrada.");
         }
         msS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        MenuSemanalDTO responseDTO = modelMapper.map(existente, MenuSemanalDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -161,27 +218,5 @@ public class MenuSemanalController {
         return ResponseEntity.noContent().build();
     }
 
-    private MenuSemanalDTO mapToDTO(MenuSemanal x) {
-        MenuSemanalDTO dto = new MenuSemanalDTO();
-        dto.setIdMenuSemanal(x.getIdMenuSemanal());
-        dto.setFechaInicio(x.getFechaInicio());
-        dto.setFechaFin(x.getFechaFin());
-        dto.setEstado(x.getEstado());
-        dto.setVersion(x.getVersion());
-        dto.setIdGeneradoPor(x.getGeneradoPor().getId());
-        dto.setApodoGeneradoPor(x.getGeneradoPor().getApodo());
-        dto.setFechaPublicacion(x.getFechaPublicacion());
-        dto.setPublicadoAutomatico(x.getPublicadoAutomatico());
-        return dto;
-    }
 
-    // No puede haber dos menús semanales con fechas que se crucen
-    private void validarCruceDeMenus(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido) {
-        boolean cruce = msS.list().stream().anyMatch(m ->
-                !m.getIdMenuSemanal().equals(idExcluido)
-                        && !m.getFechaInicio().isAfter(fin) && !m.getFechaFin().isBefore(inicio));
-        if (cruce) {
-            throw new BusinessException("Ya existe un menú semanal que se cruza con las fechas " + inicio + " al " + fin + ".");
-        }
-    }
 }

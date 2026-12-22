@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -23,11 +24,13 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/inventarios-detalle")
 public class InventarioDetalleController {
+    private final ModelMapper modelMapper;
     private final IInventarioDetalleService idS;
     private final IInventarioMensualService imS;
     private final IProductoService pS;
 
-    public InventarioDetalleController(IInventarioDetalleService idS, IInventarioMensualService imS, IProductoService pS) {
+    public InventarioDetalleController(IInventarioDetalleService idS, IInventarioMensualService imS, IProductoService pS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.idS = idS;
         this.imS = imS;
         this.pS = pS;
@@ -41,15 +44,18 @@ public class InventarioDetalleController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto con id " + dto.getIdProducto() + " no existe."));
 
-        InventarioDetalle x = new InventarioDetalle();
+        InventarioDetalle x = modelMapper.map(dto, InventarioDetalle.class);
+        x.setIdDetalle(null); // el front envía id 0 al registrar
         x.setInventario(inventario);
         x.setProducto(producto);
-        x.setCantidadEstimada(dto.getCantidadEstimada());
-        x.setCantidadContada(dto.getCantidadContada());
         x.setDiferencia(x.getCantidadEstimada() == null ? null : x.getCantidadContada().subtract(x.getCantidadEstimada()));
 
-        validarInventarioAbierto(inventario);
-        validarProductoUnico(inventario.getIdInventario(), producto.getIdProducto(), null);
+        if ("CERRADO".equals(inventario.getEstado())) {
+            throw new BusinessException("El inventario " + inventario.getMes() + " está CERRADO y no se puede modificar.");
+        }
+        if (idS.existeProducto(inventario.getIdInventario(), producto.getIdProducto(), null)) {
+            throw new BusinessException("Ese producto ya está registrado en este inventario.");
+        }
         idS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -58,13 +64,19 @@ public class InventarioDetalleController {
                 .buildAndExpand(x.getIdDetalle())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        InventarioDetalleDTO responseDTO = modelMapper.map(x, InventarioDetalleDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<InventarioDetalleDTO>> listar() {
-        return ResponseEntity.ok(idS.list().stream().map(this::mapToDTO).toList());
+        List<InventarioDetalleDTO> lista = idS.list()
+                .stream()
+                .map(inventarioDetalle -> modelMapper.map(inventarioDetalle, InventarioDetalleDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -72,13 +84,19 @@ public class InventarioDetalleController {
     public ResponseEntity<InventarioDetalleDTO> buscarId(@PathVariable Long id) {
         InventarioDetalle x = idS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El detalle de inventario no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        InventarioDetalleDTO responseDTO = modelMapper.map(x, InventarioDetalleDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/inventario/{idInventario}")
     public ResponseEntity<List<InventarioDetalleDTO>> listarPorInventario(@PathVariable Long idInventario) {
-        return ResponseEntity.ok(idS.listarPorInventario(idInventario).stream().map(this::mapToDTO).toList());
+        List<InventarioDetalleDTO> lista = idS.listarPorInventario(idInventario)
+                .stream()
+                .map(inventarioDetalle -> modelMapper.map(inventarioDetalle, InventarioDetalleDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -92,51 +110,36 @@ public class InventarioDetalleController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto con id " + dto.getIdProducto() + " no existe."));
 
-        validarInventarioAbierto(existente.getInventario());
+        if ("CERRADO".equals(existente.getInventario().getEstado())) {
+            throw new BusinessException("El inventario " + existente.getInventario().getMes() + " está CERRADO y no se puede modificar.");
+        }
         existente.setInventario(inventario);
         existente.setProducto(producto);
         existente.setCantidadEstimada(dto.getCantidadEstimada());
         existente.setCantidadContada(dto.getCantidadContada());
         existente.setDiferencia(existente.getCantidadEstimada() == null ? null : existente.getCantidadContada().subtract(existente.getCantidadEstimada()));
 
-        validarInventarioAbierto(inventario);
-        validarProductoUnico(inventario.getIdInventario(), producto.getIdProducto(), existente.getIdDetalle());
+        if ("CERRADO".equals(inventario.getEstado())) {
+            throw new BusinessException("El inventario " + inventario.getMes() + " está CERRADO y no se puede modificar.");
+        }
+        if (idS.existeProducto(inventario.getIdInventario(), producto.getIdProducto(), existente.getIdDetalle())) {
+            throw new BusinessException("Ese producto ya está registrado en este inventario.");
+        }
         idS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        InventarioDetalleDTO responseDTO = modelMapper.map(existente, InventarioDetalleDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         InventarioDetalle x = idS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El detalle de inventario no existe."));
-        validarInventarioAbierto(x.getInventario());
+        if ("CERRADO".equals(x.getInventario().getEstado())) {
+            throw new BusinessException("El inventario " + x.getInventario().getMes() + " está CERRADO y no se puede modificar.");
+        }
         idS.delete(x.getIdDetalle());
         return ResponseEntity.noContent().build();
     }
 
-    private InventarioDetalleDTO mapToDTO(InventarioDetalle x) {
-        InventarioDetalleDTO dto = new InventarioDetalleDTO();
-        dto.setIdDetalle(x.getIdDetalle());
-        dto.setIdInventario(x.getInventario().getIdInventario());
-        dto.setIdProducto(x.getProducto().getIdProducto());
-        dto.setCantidadEstimada(x.getCantidadEstimada());
-        dto.setCantidadContada(x.getCantidadContada());
-        dto.setDiferencia(x.getDiferencia());
-        return dto;
-    }
 
-    private void validarInventarioAbierto(InventarioMensual inv) {
-        if ("CERRADO".equals(inv.getEstado())) {
-            throw new BusinessException("El inventario " + inv.getMes() + " está CERRADO y no se puede modificar.");
-        }
-    }
-
-    // Un producto aparece una sola vez en cada inventario mensual
-    private void validarProductoUnico(Long idInventario, Long idProducto, Long idExcluido) {
-        boolean repetido = idS.listarPorInventario(idInventario).stream().anyMatch(d ->
-                !d.getIdDetalle().equals(idExcluido) && d.getProducto().getIdProducto().equals(idProducto));
-        if (repetido) {
-            throw new BusinessException("Ese producto ya está registrado en este inventario.");
-        }
-    }
 }

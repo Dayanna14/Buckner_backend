@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class AprobacionReporteServiceImplement implements IAprobacionReporteService {
 
-    private final IAprobacionReporteRepository rR;
+    private final IAprobacionReporteRepository arR;
 
-    public AprobacionReporteServiceImplement(IAprobacionReporteRepository rR) {
-        this.rR = rR;
+    public AprobacionReporteServiceImplement(IAprobacionReporteRepository arR) {
+        this.arR = arR;
     }
 
     @Override
     public void insert(AprobacionReporte aprobacionReporte) {
-        rR.save(aprobacionReporte);
+        arR.save(aprobacionReporte);
     }
 
     @Override
     public List<AprobacionReporte> list() {
-        return rR.findAll();
+        return arR.findAll();
     }
 
     @Override
     public void update(AprobacionReporte aprobacionReporte) {
-        rR.save(aprobacionReporte);
+        arR.save(aprobacionReporte);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        arR.deleteById(id);
     }
 
     @Override
     public Optional<AprobacionReporte> listId(Long id) {
-        return rR.findById(id);
+        return arR.findById(id);
     }
 
     @Override
     public List<AprobacionReporte> listarPorReporte(Long idReporte) {
-        return rR.findByReporte_IdReporte(idReporte);
+        return arR.findByReporte_IdReporte(idReporte);
     }
 }

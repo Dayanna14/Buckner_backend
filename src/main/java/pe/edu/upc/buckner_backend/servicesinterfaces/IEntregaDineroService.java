@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
+import java.math.BigDecimal;
 import pe.edu.upc.buckner_backend.entities.EntregaDinero;
 
 import java.util.List;
@@ -14,4 +16,8 @@ public interface IEntregaDineroService {
 
     // Métodos personalizados de RedBeca
     public List<EntregaDinero> listarPorLista(Long idLista);
+
+    public BigDecimal sumarPorLista(Long idLista);
+
+    public boolean existeDuplicada(Long idLista, Long idRecibidoPor, BigDecimal monto, LocalDate dia);
 }

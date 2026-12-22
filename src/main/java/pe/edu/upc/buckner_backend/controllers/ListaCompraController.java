@@ -3,16 +3,22 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pe.edu.upc.buckner_backend.automatizaciones.GeneradorListaCompra;
+import pe.edu.upc.buckner_backend.dtos.CalculoCompraDTO;
 import pe.edu.upc.buckner_backend.dtos.ListaCompraDTO;
+import pe.edu.upc.buckner_backend.exceptions.BusinessException;
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
 import pe.edu.upc.buckner_backend.entities.ListaCompra;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.repositories.IUsersRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IListaCompraService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,23 +27,65 @@ import java.util.stream.Collectors;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/listas-compra")
 public class ListaCompraController {
+    private final ModelMapper modelMapper;
     private final IListaCompraService lcS;
-    private final IUsersRepository uR;
+    private final IUsersService uS;
+    private final GeneradorListaCompra generador;
+    private final UsuariaActual usuariaActual;
 
-    public ListaCompraController(IListaCompraService lcS, IUsersRepository uR) {
+    public ListaCompraController(IListaCompraService lcS, IUsersService uS,
+                                 GeneradorListaCompra generador, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.lcS = lcS;
-        this.uR = uR;
+        this.uS = uS;
+        this.generador = generador;
+        this.usuariaActual = usuariaActual;
+    }
+
+    // HU-050 y HU-051: genera la lista SEMANAL desde un menú aprobado, descontando la despensa confirmada.
+    // personas es opcional: si no se envía, se usan las beneficiarias activas.
+    @PostMapping("/generar")
+    public ResponseEntity<ListaCompraDTO> generar(@RequestParam Long idMenuSemanal,
+                                                  @RequestParam(required = false) Integer personas) {
+        Users solicitante = usuariaActual.obtener()
+                .orElseThrow(() -> new BusinessException("No se identificó a la usuaria que genera la lista."));
+        int total = personas != null ? personas : uS.listarBeneficiariasActivas().size();
+        ListaCompra lista = generador.generar(idMenuSemanal, total, solicitante);
+        ListaCompraDTO responseDTO = modelMapper.map(lista, ListaCompraDTO.class);
+
+        return ResponseEntity.ok(responseDTO);
+    }
+
+    // HU-051: detalle del cálculo (necesario, existencia confirmada, por comprar y si está verificado)
+    @GetMapping("/calculo")
+    public ResponseEntity<List<CalculoCompraDTO>> calculo(@RequestParam Long idMenuSemanal,
+                                                          @RequestParam(required = false) Integer personas) {
+        generador.menuParaCompra(idMenuSemanal);
+        int total = personas != null ? personas : uS.listarBeneficiariasActivas().size();
+        List<CalculoCompraDTO> lista = lcS.calcularCompra(idMenuSemanal, total)
+                .stream()
+                .map(item -> {
+                    CalculoCompraDTO dto = new CalculoCompraDTO();
+                    dto.setIdProducto(((Number) item[0]).longValue());
+                    dto.setProducto((String) item[1]);
+                    dto.setUnidad((String) item[2]);
+                    dto.setCantidadNecesaria((BigDecimal) item[3]);
+                    dto.setExistenciaConfirmada((BigDecimal) item[4]);
+                    dto.setCantidadPorComprar((BigDecimal) item[5]);
+                    dto.setVerificado((Boolean) item[6]);
+                    return dto;
+                }).toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PostMapping
     public ResponseEntity<ListaCompraDTO> registrar(@Valid @RequestBody ListaCompraDTO dto) {
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
 
-        ListaCompra lc = new ListaCompra();
-        lc.setFecha(dto.getFecha());
-        lc.setTipo(dto.getTipo());
-        lc.setCerrada(dto.getCerrada());
+        ListaCompra lc = modelMapper.map(dto, ListaCompra.class);
+        lc.setIdLista(null); // el front envía id 0 al registrar
         lc.setUsuario(usuario);
 
         lcS.insert(lc);
@@ -48,14 +96,15 @@ public class ListaCompraController {
                 .buildAndExpand(lc.getIdLista())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(lc));
+        ListaCompraDTO responseDTO = modelMapper.map(lc, ListaCompraDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<ListaCompraDTO>> listar() {
         List<ListaCompraDTO> lista = lcS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(listaCompra -> modelMapper.map(listaCompra, ListaCompraDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -64,14 +113,15 @@ public class ListaCompraController {
     public ResponseEntity<ListaCompraDTO> buscarId(@PathVariable Long id) {
         ListaCompra lc = lcS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la lista de compra con el id: " + id));
-        return ResponseEntity.ok(mapToDTO(lc));
+        ListaCompraDTO responseDTO = modelMapper.map(lc, ListaCompraDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/estado")
     public ResponseEntity<List<ListaCompraDTO>> listarPorEstado(@RequestParam Boolean cerrada) {
         List<ListaCompraDTO> lista = lcS.listarPorEstado(cerrada)
                 .stream()
-                .map(this::mapToDTO)
+                .map(listaCompra -> modelMapper.map(listaCompra, ListaCompraDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -81,7 +131,7 @@ public class ListaCompraController {
         ListaCompra existente = lcS.listId(dto.getIdLista())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe una lista de compra con el id: " + dto.getIdLista()));
 
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
 
         existente.setFecha(dto.getFecha());
@@ -91,7 +141,8 @@ public class ListaCompraController {
 
         lcS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        ListaCompraDTO responseDTO = modelMapper.map(existente, ListaCompraDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -100,16 +151,5 @@ public class ListaCompraController {
                 .orElseThrow(() -> new ResourceNotFoundException("La lista de compra no existe!!."));
         lcS.delete(existente.getIdLista());
         return ResponseEntity.noContent().build();
-    }
-
-    private ListaCompraDTO mapToDTO(ListaCompra lc) {
-        ListaCompraDTO dto = new ListaCompraDTO();
-        dto.setIdLista(lc.getIdLista());
-        dto.setFecha(lc.getFecha());
-        dto.setTipo(lc.getTipo());
-        dto.setCerrada(lc.getCerrada());
-        dto.setIdUsuario(lc.getUsuario().getId());
-        dto.setApodoUsuario(lc.getUsuario().getApodo());
-        return dto;
     }
 }

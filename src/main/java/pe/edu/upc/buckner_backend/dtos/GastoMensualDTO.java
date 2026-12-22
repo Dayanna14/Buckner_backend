@@ -2,15 +2,12 @@ package pe.edu.upc.buckner_backend.dtos;
 
 import java.math.BigDecimal;
 
-// Reporte: cuánto se gastó cada mes por tipo de compra (Comprobante + ListaCompra)
-public class GastoPorMesDTO {
+// Gasto de compras por mes y tipo de lista (frontend: /api/reportes/gasto-por-mes)
+public class GastoMensualDTO {
     private String mes;
     private String tipo;
     private BigDecimal gasto;
     private Long facturas;
-
-    public GastoPorMesDTO() {
-    }
 
     public String getMes() {
         return mes;

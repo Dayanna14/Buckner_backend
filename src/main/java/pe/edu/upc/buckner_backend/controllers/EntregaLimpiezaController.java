@@ -87,9 +87,8 @@ public class EntregaLimpiezaController {
                     ));
         }
 
-        EntregaLimpieza entrega = new EntregaLimpieza();
-        entrega.setUrlEvidencia(dto.getUrlEvidencia());
-        entrega.setComentarioUsuaria(dto.getComentarioUsuaria());
+        EntregaLimpieza entrega = modelMapper.map(dto, EntregaLimpieza.class);
+        entrega.setIdEntrega(null); // el front envía id 0 al registrar
         entrega.setFechaEntrega(dto.getFechaEntrega() != null ? dto.getFechaEntrega() : LocalDateTime.now());
         entrega.setEstadoRevision(dto.getEstadoRevision() != null ? dto.getEstadoRevision() : "PENDIENTE");
         if ("ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
@@ -99,7 +98,12 @@ public class EntregaLimpiezaController {
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
-        validarTurnoYRevisora(turno, revisora);
+        if (!"LIMPIEZA".equalsIgnoreCase(turno.getTipoActividad())) {
+            throw new BusinessException("El turno " + turno.getIdTurno() + " no es de LIMPIEZA.");
+        }
+        if (revisora != null && revisora.getId().equals(turno.getUser().getId())) {
+            throw new BusinessException("La usuaria del turno no puede revisar su propia entrega.");
+        }
         entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision() != null
                 ? dto.getFechaLimiteRevision()
                 : entrega.getFechaEntrega().plusHours(horasRevision));
@@ -109,9 +113,7 @@ public class EntregaLimpiezaController {
 
         // Entrega fuera de plazo: solo con una excepción APROBADA para ese turno
         if (entrega.getFechaEntrega().toLocalDate().isAfter(turno.getFechaProgramada())) {
-            boolean autorizada = etS.listarPorTurno(turno.getIdTurno()).stream()
-                    .anyMatch(e -> "APROBADA".equals(e.getEstado()));
-            if (!autorizada) {
+            if (!etS.tieneExcepcionAprobada(turno.getIdTurno())) {
                 throw new BusinessException("El plazo del turno venció el " + turno.getFechaProgramada()
                         + ". Para entregar después se necesita una excepción APROBADA.");
             }
@@ -119,7 +121,7 @@ public class EntregaLimpiezaController {
         usuariaActual.exigir(turno.getUser(), "Solo la responsable del turno puede registrar su entrega.");
         eS.insert(entrega);
 
-        EntregaLimpiezaDTO responseDTO = convertirADTO(entrega);
+        EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -134,7 +136,7 @@ public class EntregaLimpiezaController {
     public ResponseEntity<List<EntregaLimpiezaDTO>> listar() {
         List<EntregaLimpiezaDTO> lista = eS.list()
                 .stream()
-                .map(this::convertirADTO)
+                .map(entregaLimpieza -> modelMapper.map(entregaLimpieza, EntregaLimpiezaDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -147,7 +149,8 @@ public class EntregaLimpiezaController {
                         "La entrega de limpieza no existe con el id: " + id
                 ));
 
-        return ResponseEntity.ok(convertirADTO(entrega));
+        EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PutMapping
@@ -193,16 +196,31 @@ public class EntregaLimpiezaController {
         entrega.setFechaRevision(dto.getFechaRevision());
         entrega.setTurno(turno);
         entrega.setRevisora(revisora);
-        validarTurnoYRevisora(turno, revisora);
+        if (!"LIMPIEZA".equalsIgnoreCase(turno.getTipoActividad())) {
+            throw new BusinessException("El turno " + turno.getIdTurno() + " no es de LIMPIEZA.");
+        }
+        if (revisora != null && revisora.getId().equals(turno.getUser().getId())) {
+            throw new BusinessException("La usuaria del turno no puede revisar su propia entrega.");
+        }
         entrega.setFechaLimiteRevision(dto.getFechaLimiteRevision());
         entrega.setFechaLimiteCorreccion(dto.getFechaLimiteCorreccion());
         entrega.setTipoAceptacion(dto.getTipoAceptacion() != null ? dto.getTipoAceptacion().toUpperCase() : null);
         entrega.setMotivoExcepcion(dto.getMotivoExcepcion());
 
-        validarAceptacion(entrega);
+        // Solo se acepta si todos los ítems obligatorios de la zona (o de las zonas del grupo) están cumplidos
+        if ("ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
+            if (entrega.getTurno().getZona() == null && entrega.getTurno().getGrupoLimpieza() == null) {
+                throw new BusinessException("El turno no tiene zona ni grupo de limpieza asignado.");
+            }
+            List<String> pendientes = riS.obligatoriosSinCumplir(entrega.getIdEntrega(), entrega.getTurno().getIdTurno());
+            if (!pendientes.isEmpty()) {
+                throw new BusinessException("No se puede aceptar: el ítem obligatorio \"" + pendientes.get(0) + "\" no está marcado como cumplido.");
+            }
+        }
         eS.update(entrega);
 
-        return ResponseEntity.ok(convertirADTO(entrega));
+        EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -219,7 +237,7 @@ public class EntregaLimpiezaController {
     public ResponseEntity<List<EntregaLimpiezaDTO>> listarPorEstado(@RequestParam String estadoRevision) {
         List<EntregaLimpiezaDTO> lista = eS.listarPorEstadoRevision(estadoRevision)
                 .stream()
-                .map(this::convertirADTO)
+                .map(entregaLimpieza -> modelMapper.map(entregaLimpieza, EntregaLimpiezaDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -239,53 +257,5 @@ public class EntregaLimpiezaController {
         return ResponseEntity.ok(lista);
     }
 
-    private EntregaLimpiezaDTO convertirADTO(EntregaLimpieza entrega) {
-        EntregaLimpiezaDTO dto = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
-        dto.setIdTurno(entrega.getTurno().getIdTurno());
-        if (entrega.getRevisora() != null) {
-            dto.setIdRevisora(entrega.getRevisora().getId());
-        }
-        return dto;
-    }
 
-    // El turno debe ser de LIMPIEZA y la revisora no puede ser la misma usuaria del turno
-    private void validarTurnoYRevisora(Turno turno, Users revisora) {
-        if (!"LIMPIEZA".equalsIgnoreCase(turno.getTipoActividad())) {
-            throw new BusinessException("El turno " + turno.getIdTurno() + " no es de LIMPIEZA.");
-        }
-        if (revisora != null && revisora.getId().equals(turno.getUser().getId())) {
-            throw new BusinessException("La usuaria del turno no puede revisar su propia entrega.");
-        }
-    }
-
-    // Solo se acepta si todos los ítems obligatorios de la zona fueron revisados y cumplidos
-    private void validarAceptacion(EntregaLimpieza entrega) {
-        if (!"ACEPTADA".equalsIgnoreCase(entrega.getEstadoRevision())) {
-            return;
-        }
-        // Las zonas del turno: su zona, o todas las zonas de su grupo de limpieza
-        List<Zona> zonas = new java.util.ArrayList<>();
-        if (entrega.getTurno().getZona() != null) {
-            zonas.add(entrega.getTurno().getZona());
-        } else if (entrega.getTurno().getGrupoLimpieza() != null) {
-            glzS.listarPorGrupo(entrega.getTurno().getGrupoLimpieza().getIdGrupo()).forEach(gz -> zonas.add(gz.getZona()));
-        }
-        if (zonas.isEmpty()) {
-            throw new BusinessException("El turno no tiene zona ni grupo de limpieza asignado.");
-        }
-        List<RevisionItem> revisados = riS.listarPorEntrega(entrega.getIdEntrega());
-        List<ItemRevisionZona> items = new java.util.ArrayList<>();
-        zonas.forEach(z -> items.addAll(irzS.listarActivosPorZona(z.getIdZona())));
-        for (ItemRevisionZona item : items) {
-            if (!Boolean.TRUE.equals(item.getObligatorio())) {
-                continue;
-            }
-            boolean cumplido = revisados.stream().anyMatch(r ->
-                    r.getItemRevision().getIdItem().equals(item.getIdItem()) && Boolean.TRUE.equals(r.getCumplido()));
-            if (!cumplido) {
-                throw new BusinessException("No se puede aceptar: el ítem obligatorio \"" + item.getDescripcion()
-                        + "\" no está marcado como cumplido.");
-            }
-        }
-    }
 }

@@ -40,7 +40,6 @@ public class RoleController {
                 .stream()
                 .map(r -> {
                     RoleDTO dto = modelMapper.map(r, RoleDTO.class);
-                    dto.setUserId(r.getUser().getId());
                     return dto;
                 })
                 .toList();
@@ -63,14 +62,14 @@ public class RoleController {
             throw new BusinessException("Ya existe una DELEGADA activa en la residencia.");
         }
 
-        Role role = new Role();
+        Role role = modelMapper.map(dto, Role.class);
+        role.setId(null); // el front envía id 0 al registrar
         role.setRol(rolNormalizado);
         role.setUser(user);
 
         rS.insert(role);
 
         RoleDTO responseDTO = modelMapper.map(role, RoleDTO.class);
-        responseDTO.setUserId(user.getId());
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -97,7 +96,6 @@ public class RoleController {
                 .stream()
                 .map(r -> {
                     RoleDTO dto = modelMapper.map(r, RoleDTO.class);
-                    dto.setUserId(r.getUser().getId());
                     return dto;
                 })
                 .toList();

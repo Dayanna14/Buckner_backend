@@ -15,4 +15,6 @@ public interface IExcepcionTurnoService {
     // Métodos personalizados de RedBeca
     public List<ExcepcionTurno> listarPorTurno(Long idTurno);
     public List<ExcepcionTurno> listarPorEstado(String estado);
+
+    public boolean tieneExcepcionAprobada(Long idTurno);
 }

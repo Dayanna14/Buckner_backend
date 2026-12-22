@@ -13,6 +13,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IEntregaDineroService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IComprobanteService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -33,13 +34,15 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/rendiciones-compra")
 public class RendicionCompraController {
+    private final ModelMapper modelMapper;
     private final IEntregaDineroService edS;
     private final IComprobanteService cS;
     private final IRendicionCompraService rcS;
     private final IListaCompraService lcS;
     private final IUsersService uS;
 
-    public RendicionCompraController(IRendicionCompraService rcS, IListaCompraService lcS, IUsersService uS, IComprobanteService cS, IEntregaDineroService edS) {
+    public RendicionCompraController(IRendicionCompraService rcS, IListaCompraService lcS, IUsersService uS, IComprobanteService cS, IEntregaDineroService edS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.edS = edS;
         this.cS = cS;
         this.rcS = rcS;
@@ -68,20 +71,40 @@ public class RendicionCompraController {
                     .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdDevolucionConfirmadaPor() + " no existe."));
         }
 
-        RendicionCompra x = new RendicionCompra();
+        RendicionCompra x = modelMapper.map(dto, RendicionCompra.class);
+        x.setIdRendicion(null); // el front envía id 0 al registrar
         x.setLista(lista);
-        x.setTotalRecibido(dto.getTotalRecibido());
-        x.setTotalGastado(dto.getTotalGastado());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setRevisadoPor(revisadoPor);
-        x.setFechaRevision(dto.getFechaRevision());
-        x.setMontoDevuelto(dto.getMontoDevuelto());
         x.setDevolucionConfirmadaPor(devolucionConfirmadaPor);
         if (x.getEstado() == null) {
             x.setEstado("PENDIENTE");
         }
         x.setSaldoCalculado(x.getTotalRecibido().subtract(x.getTotalGastado()));
-        validarCuadre(x);
+        // Los importes de la rendición deben coincidir con lo registrado en la lista de compra
+        BigDecimal entregado = edS.sumarPorLista(x.getLista().getIdLista());
+        if (entregado.compareTo(x.getTotalRecibido()) != 0) {
+            throw new BusinessException("El total recibido (S/ " + x.getTotalRecibido()
+                    + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
+        }
+        BigDecimal gastado = cS.sumarPorLista(x.getLista().getIdLista());
+        if (gastado.compareTo(x.getTotalGastado()) != 0) {
+            throw new BusinessException("El total gastado (S/ " + x.getTotalGastado()
+                    + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
+        }
+        if (x.getMontoDevuelto() != null && x.getMontoDevuelto().compareTo(x.getTotalRecibido()) > 0) {
+            throw new BusinessException("La devolución no puede ser mayor que el dinero recibido (S/ " + x.getTotalRecibido() + ").");
+        }
+        if ("APROBADA".equals(x.getEstado()) && cS.existenSinConfirmar(x.getLista().getIdLista())) {
+            throw new BusinessException("No se puede aprobar: hay comprobantes pendientes de confirmación.");
+        }
+        if (x.getMontoDevuelto() != null && x.getSaldoCalculado().signum() >= 0 && x.getMontoDevuelto().compareTo(x.getSaldoCalculado()) > 0) {
+            throw new BusinessException("El monto devuelto no puede ser mayor que el saldo (S/ " + x.getSaldoCalculado() + ").");
+        }
+        if ("APROBADA".equals(x.getEstado()) && x.getSaldoCalculado().signum() > 0
+                && (x.getMontoDevuelto() == null || x.getMontoDevuelto().compareTo(x.getSaldoCalculado()) != 0)) {
+            throw new BusinessException("No se puede aprobar: falta devolver el saldo de S/ " + x.getSaldoCalculado() + ".");
+        }
 
         rcS.insert(x);
 
@@ -91,13 +114,19 @@ public class RendicionCompraController {
                 .buildAndExpand(x.getIdRendicion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        RendicionCompraDTO responseDTO = modelMapper.map(x, RendicionCompraDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<RendicionCompraDTO>> listar() {
-        return ResponseEntity.ok(rcS.list().stream().map(this::mapToDTO).toList());
+        List<RendicionCompraDTO> lista = rcS.list()
+                .stream()
+                .map(rendicionCompra -> modelMapper.map(rendicionCompra, RendicionCompraDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -105,13 +134,19 @@ public class RendicionCompraController {
     public ResponseEntity<RendicionCompraDTO> buscarId(@PathVariable Long id) {
         RendicionCompra x = rcS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La rendición de compra no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        RendicionCompraDTO responseDTO = modelMapper.map(x, RendicionCompraDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/estado/{estado}")
     public ResponseEntity<List<RendicionCompraDTO>> listarPorEstado(@PathVariable String estado) {
-        return ResponseEntity.ok(rcS.listarPorEstado(estado).stream().map(this::mapToDTO).toList());
+        List<RendicionCompraDTO> lista = rcS.listarPorEstado(estado)
+                .stream()
+                .map(rendicionCompra -> modelMapper.map(rendicionCompra, RendicionCompraDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -146,10 +181,34 @@ public class RendicionCompraController {
             existente.setEstado("PENDIENTE");
         }
         existente.setSaldoCalculado(existente.getTotalRecibido().subtract(existente.getTotalGastado()));
-        validarCuadre(existente);
+        // Los importes de la rendición deben coincidir con lo registrado en la lista de compra
+        BigDecimal entregado = edS.sumarPorLista(existente.getLista().getIdLista());
+        if (entregado.compareTo(existente.getTotalRecibido()) != 0) {
+            throw new BusinessException("El total recibido (S/ " + existente.getTotalRecibido()
+                    + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
+        }
+        BigDecimal gastado = cS.sumarPorLista(existente.getLista().getIdLista());
+        if (gastado.compareTo(existente.getTotalGastado()) != 0) {
+            throw new BusinessException("El total gastado (S/ " + existente.getTotalGastado()
+                    + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
+        }
+        if (existente.getMontoDevuelto() != null && existente.getMontoDevuelto().compareTo(existente.getTotalRecibido()) > 0) {
+            throw new BusinessException("La devolución no puede ser mayor que el dinero recibido (S/ " + existente.getTotalRecibido() + ").");
+        }
+        if ("APROBADA".equals(existente.getEstado()) && cS.existenSinConfirmar(existente.getLista().getIdLista())) {
+            throw new BusinessException("No se puede aprobar: hay comprobantes pendientes de confirmación.");
+        }
+        if (existente.getMontoDevuelto() != null && existente.getSaldoCalculado().signum() >= 0 && existente.getMontoDevuelto().compareTo(existente.getSaldoCalculado()) > 0) {
+            throw new BusinessException("El monto devuelto no puede ser mayor que el saldo (S/ " + existente.getSaldoCalculado() + ").");
+        }
+        if ("APROBADA".equals(existente.getEstado()) && existente.getSaldoCalculado().signum() > 0
+                && (existente.getMontoDevuelto() == null || existente.getMontoDevuelto().compareTo(existente.getSaldoCalculado()) != 0)) {
+            throw new BusinessException("No se puede aprobar: falta devolver el saldo de S/ " + existente.getSaldoCalculado() + ".");
+        }
 
         rcS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        RendicionCompraDTO responseDTO = modelMapper.map(existente, RendicionCompraDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -160,59 +219,4 @@ public class RendicionCompraController {
         return ResponseEntity.noContent().build();
     }
 
-    // Los importes de la rendición deben coincidir con lo registrado en la lista de compra
-    private void validarCuadre(RendicionCompra r) {
-        Long idLista = r.getLista().getIdLista();
-
-        // Si no hay entregas o comprobantes, la suma es 0 y los montos declarados deben ser 0
-        List<EntregaDinero> entregas = edS.listarPorLista(idLista);
-        BigDecimal entregado = entregas.stream().map(EntregaDinero::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (entregado.compareTo(r.getTotalRecibido()) != 0) {
-            throw new BusinessException("El total recibido (S/ " + r.getTotalRecibido()
-                    + ") no coincide con el dinero entregado para la lista (S/ " + entregado + ").");
-        }
-
-        List<Comprobante> comprobantes = cS.listarPorLista(idLista);
-        BigDecimal gastado = comprobantes.stream().map(Comprobante::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (gastado.compareTo(r.getTotalGastado()) != 0) {
-            throw new BusinessException("El total gastado (S/ " + r.getTotalGastado()
-                    + ") no coincide con la suma de los comprobantes (S/ " + gastado + ").");
-        }
-
-        BigDecimal saldo = r.getSaldoCalculado();
-        if (r.getMontoDevuelto() != null && r.getMontoDevuelto().compareTo(r.getTotalRecibido()) > 0) {
-            throw new BusinessException("La devolución no puede ser mayor que el dinero recibido (S/ " + r.getTotalRecibido() + ").");
-        }
-        if ("APROBADA".equals(r.getEstado()) && comprobantes.stream().anyMatch(c -> c.getConfirmadoPor() == null)) {
-            throw new BusinessException("No se puede aprobar: hay comprobantes pendientes de confirmación.");
-        }
-        if (r.getMontoDevuelto() != null && saldo.signum() >= 0 && r.getMontoDevuelto().compareTo(saldo) > 0) {
-            throw new BusinessException("El monto devuelto no puede ser mayor que el saldo (S/ " + saldo + ").");
-        }
-        if ("APROBADA".equals(r.getEstado()) && saldo.signum() > 0
-                && (r.getMontoDevuelto() == null || r.getMontoDevuelto().compareTo(saldo) != 0)) {
-            throw new BusinessException("No se puede aprobar: falta devolver el saldo de S/ " + saldo + ".");
-        }
-    }
-
-    private RendicionCompraDTO mapToDTO(RendicionCompra x) {
-        RendicionCompraDTO dto = new RendicionCompraDTO();
-        dto.setIdRendicion(x.getIdRendicion());
-        dto.setIdLista(x.getLista().getIdLista());
-        dto.setTotalRecibido(x.getTotalRecibido());
-        dto.setTotalGastado(x.getTotalGastado());
-        dto.setSaldoCalculado(x.getSaldoCalculado());
-        dto.setEstado(x.getEstado());
-        if (x.getRevisadoPor() != null) {
-            dto.setIdRevisadoPor(x.getRevisadoPor().getId());
-            dto.setApodoRevisadoPor(x.getRevisadoPor().getApodo());
-        }
-        dto.setFechaRevision(x.getFechaRevision());
-        dto.setMontoDevuelto(x.getMontoDevuelto());
-        if (x.getDevolucionConfirmadaPor() != null) {
-            dto.setIdDevolucionConfirmadaPor(x.getDevolucionConfirmadaPor().getId());
-            dto.setApodoDevolucionConfirmadaPor(x.getDevolucionConfirmadaPor().getApodo());
-        }
-        return dto;
-    }
 }

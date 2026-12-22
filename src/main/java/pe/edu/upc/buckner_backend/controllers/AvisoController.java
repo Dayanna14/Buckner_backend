@@ -5,6 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.time.LocalDateTime;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -12,8 +13,8 @@ import pe.edu.upc.buckner_backend.dtos.AvisoDTO;
 import pe.edu.upc.buckner_backend.entities.Aviso;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.repositories.IUsersRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IAvisoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.net.URI;
 import java.util.List;
@@ -22,25 +23,24 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/avisos")
 public class AvisoController {
+    private final ModelMapper modelMapper;
     private final IAvisoService aS;
-    private final IUsersRepository uR;
+    private final IUsersService uS;
 
-    public AvisoController(IAvisoService aS, IUsersRepository uR) {
+    public AvisoController(IAvisoService aS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.aS = aS;
-        this.uR = uR;
+        this.uS = uS;
     }
 
     @PostMapping
     public ResponseEntity<AvisoDTO> registrar(@Valid @RequestBody AvisoDTO dto) {
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
 
-        Aviso aviso = new Aviso();
-        aviso.setTitulo(dto.getTitulo());
-        aviso.setMensaje(dto.getMensaje());
-        aviso.setTipo(dto.getTipo());
+        Aviso aviso = modelMapper.map(dto, Aviso.class);
+        aviso.setIdAviso(null); // el front envía id 0 al registrar
         aviso.setFechaPublicacion(dto.getFechaPublicacion() != null ? dto.getFechaPublicacion() : LocalDateTime.now());
-        aviso.setActivo(dto.getActivo());
         aviso.setUsuario(usuario);
 
         aS.insert(aviso);
@@ -51,7 +51,8 @@ public class AvisoController {
                 .buildAndExpand(aviso.getIdAviso())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(aviso));
+        AvisoDTO responseDTO = modelMapper.map(aviso, AvisoDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -59,7 +60,7 @@ public class AvisoController {
     public ResponseEntity<List<AvisoDTO>> listar() {
         List<AvisoDTO> lista = aS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(aviso -> modelMapper.map(aviso, AvisoDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -69,7 +70,7 @@ public class AvisoController {
     public ResponseEntity<List<AvisoDTO>> listarActivos() {
         List<AvisoDTO> lista = aS.listarActivos()
                 .stream()
-                .map(this::mapToDTO)
+                .map(aviso -> modelMapper.map(aviso, AvisoDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -79,7 +80,7 @@ public class AvisoController {
     public ResponseEntity<List<AvisoDTO>> listarPorTipo(@RequestParam String tipo) {
         List<AvisoDTO> lista = aS.listarPorTipo(tipo)
                 .stream()
-                .map(this::mapToDTO)
+                .map(aviso -> modelMapper.map(aviso, AvisoDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -89,7 +90,7 @@ public class AvisoController {
         Aviso existente = aS.listId(dto.getIdAviso())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un aviso con el id: " + dto.getIdAviso()));
 
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
 
         existente.setTitulo(dto.getTitulo());
@@ -103,27 +104,17 @@ public class AvisoController {
 
         aS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        AvisoDTO responseDTO = modelMapper.map(existente, AvisoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Aviso existente = aS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El aviso no existe!!."));
-        aS.delete(existente.getIdAviso());
+        // Retiro controlado (tabla 7.15): el aviso deja de estar vigente, pero se conserva con sus lecturas
+        existente.setActivo(false);
+        aS.update(existente);
         return ResponseEntity.noContent().build();
-    }
-
-    private AvisoDTO mapToDTO(Aviso aviso) {
-        AvisoDTO dto = new AvisoDTO();
-        dto.setIdAviso(aviso.getIdAviso());
-        dto.setTitulo(aviso.getTitulo());
-        dto.setMensaje(aviso.getMensaje());
-        dto.setTipo(aviso.getTipo());
-        dto.setFechaPublicacion(aviso.getFechaPublicacion());
-        dto.setActivo(aviso.getActivo());
-        dto.setIdUsuario(aviso.getUsuario().getId());
-        dto.setApodoUsuario(aviso.getUsuario().getApodo());
-        return dto;
     }
 }

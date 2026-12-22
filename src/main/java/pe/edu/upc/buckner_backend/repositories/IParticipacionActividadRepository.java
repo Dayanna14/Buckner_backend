@@ -14,4 +14,7 @@ public interface IParticipacionActividadRepository extends JpaRepository<Partici
     public List<ParticipacionActividad> findByTipoActividadIgnoreCaseAndActivaTrueAndUser_EnabledTrue(String tipoActividad);
 
     public boolean existsByUser_IdAndTipoActividadIgnoreCase(Long idUsuario, String tipoActividad);
+
+    // ¿Tiene participación ACTIVA en esa actividad?
+    public boolean existsByUser_IdAndTipoActividadIgnoreCaseAndActivaTrue(Long idUsuario, String tipoActividad);
 }

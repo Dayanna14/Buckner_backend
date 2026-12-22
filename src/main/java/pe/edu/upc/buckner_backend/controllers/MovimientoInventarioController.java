@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -25,11 +26,13 @@ import java.util.List;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/movimientos-inventario")
 public class MovimientoInventarioController {
+    private final ModelMapper modelMapper;
     private final IMovimientoInventarioService miS;
     private final IProductoService pS;
     private final IUsersService uS;
 
-    public MovimientoInventarioController(IMovimientoInventarioService miS, IProductoService pS, IUsersService uS) {
+    public MovimientoInventarioController(IMovimientoInventarioService miS, IProductoService pS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.miS = miS;
         this.pS = pS;
         this.uS = uS;
@@ -47,13 +50,11 @@ public class MovimientoInventarioController {
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
-        MovimientoInventario x = new MovimientoInventario();
+        MovimientoInventario x = modelMapper.map(dto, MovimientoInventario.class);
+        x.setIdMovimiento(null); // el front envía id 0 al registrar
         x.setProducto(producto);
         x.setTipo(dto.getTipo() == null ? null : dto.getTipo().toUpperCase());
-        x.setCantidad(dto.getCantidad());
-        x.setFecha(dto.getFecha());
         x.setUsuario(usuario);
-        x.setObservacion(dto.getObservacion());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
@@ -80,24 +81,36 @@ public class MovimientoInventarioController {
                 .buildAndExpand(x.getIdMovimiento())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        MovimientoInventarioDTO responseDTO = modelMapper.map(x, MovimientoInventarioDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<MovimientoInventarioDTO>> listar() {
-        return ResponseEntity.ok(miS.list().stream().map(this::mapToDTO).toList());
+        List<MovimientoInventarioDTO> lista = miS.list()
+                .stream()
+                .map(movimientoInventario -> modelMapper.map(movimientoInventario, MovimientoInventarioDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<MovimientoInventarioDTO> buscarId(@PathVariable Long id) {
         MovimientoInventario x = miS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El movimiento de inventario no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        MovimientoInventarioDTO responseDTO = modelMapper.map(x, MovimientoInventarioDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/producto/{idProducto}")
     public ResponseEntity<List<MovimientoInventarioDTO>> listarPorProducto(@PathVariable Long idProducto) {
-        return ResponseEntity.ok(miS.listarPorProducto(idProducto).stream().map(this::mapToDTO).toList());
+        List<MovimientoInventarioDTO> lista = miS.listarPorProducto(idProducto)
+                .stream()
+                .map(movimientoInventario -> modelMapper.map(movimientoInventario, MovimientoInventarioDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -126,7 +139,8 @@ public class MovimientoInventarioController {
         }
 
         miS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        MovimientoInventarioDTO responseDTO = modelMapper.map(existente, MovimientoInventarioDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -135,18 +149,5 @@ public class MovimientoInventarioController {
                 .orElseThrow(() -> new ResourceNotFoundException("El movimiento de inventario no existe."));
         miS.delete(x.getIdMovimiento());
         return ResponseEntity.noContent().build();
-    }
-
-    private MovimientoInventarioDTO mapToDTO(MovimientoInventario x) {
-        MovimientoInventarioDTO dto = new MovimientoInventarioDTO();
-        dto.setIdMovimiento(x.getIdMovimiento());
-        dto.setIdProducto(x.getProducto().getIdProducto());
-        dto.setTipo(x.getTipo());
-        dto.setCantidad(x.getCantidad());
-        dto.setFecha(x.getFecha());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setObservacion(x.getObservacion());
-        return dto;
     }
 }

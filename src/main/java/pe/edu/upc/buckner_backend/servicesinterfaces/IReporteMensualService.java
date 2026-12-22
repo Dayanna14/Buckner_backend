@@ -14,4 +14,6 @@ public interface IReporteMensualService {
 
     // Métodos personalizados de RedBeca
     public List<ReporteMensual> listarPorMes(String mes);
+
+    public boolean mesAprobado(String mes);
 }

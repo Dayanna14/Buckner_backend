@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.CargoInstitucional;
 import pe.edu.upc.buckner_backend.repositories.ICargoInstitucionalRepository;
@@ -11,39 +12,44 @@ import java.util.Optional;
 @Service
 public class CargoInstitucionalServiceImplement implements ICargoInstitucionalService {
 
-    private final ICargoInstitucionalRepository rR;
+    private final ICargoInstitucionalRepository ciR;
 
-    public CargoInstitucionalServiceImplement(ICargoInstitucionalRepository rR) {
-        this.rR = rR;
+    public CargoInstitucionalServiceImplement(ICargoInstitucionalRepository ciR) {
+        this.ciR = ciR;
     }
 
     @Override
     public void insert(CargoInstitucional cargoInstitucional) {
-        rR.save(cargoInstitucional);
+        ciR.save(cargoInstitucional);
     }
 
     @Override
     public List<CargoInstitucional> list() {
-        return rR.findAll();
+        return ciR.findAll();
     }
 
     @Override
     public void update(CargoInstitucional cargoInstitucional) {
-        rR.save(cargoInstitucional);
+        ciR.save(cargoInstitucional);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        ciR.deleteById(id);
     }
 
     @Override
     public Optional<CargoInstitucional> listId(Long id) {
-        return rR.findById(id);
+        return ciR.findById(id);
     }
 
     @Override
     public List<CargoInstitucional> listarPorUsuario(Long idUsuario) {
-        return rR.findByUsuario_Id(idUsuario);
+        return ciR.findByUsuario_Id(idUsuario);
+    }
+
+    @Override
+    public boolean existeCruce(Long idUsuario, String nombreCargo, LocalDate inicio, LocalDate fin, Long idExcluido) {
+        return ciR.existeCruce(idUsuario, nombreCargo, inicio, fin, idExcluido == null ? -1L : idExcluido);
     }
 }

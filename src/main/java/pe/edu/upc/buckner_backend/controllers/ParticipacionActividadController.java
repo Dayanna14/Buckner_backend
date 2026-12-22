@@ -39,7 +39,6 @@ public class ParticipacionActividadController {
                 .stream()
                 .map(p -> {
                     ParticipacionActividadDTO dto = modelMapper.map(p, ParticipacionActividadDTO.class);
-                    dto.setIdUsuario(p.getUser().getId());
                     return dto;
                 })
                 .toList();
@@ -58,7 +57,8 @@ public class ParticipacionActividadController {
             throw new BusinessException("La usuaria ya tiene registrada la actividad " + actividadNormalizada);
         }
 
-        ParticipacionActividad pa = new ParticipacionActividad();
+        ParticipacionActividad pa = modelMapper.map(dto, ParticipacionActividad.class);
+        pa.setIdParticipacion(null); // el front envía id 0 al registrar
         pa.setTipoActividad(actividadNormalizada);
         pa.setActiva(dto.getActiva() != null ? dto.getActiva() : true);
         pa.setUser(user);
@@ -66,7 +66,6 @@ public class ParticipacionActividadController {
         paS.insert(pa);
 
         ParticipacionActividadDTO responseDTO = modelMapper.map(pa, ParticipacionActividadDTO.class);
-        responseDTO.setIdUsuario(user.getId());
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -92,7 +91,6 @@ public class ParticipacionActividadController {
         paS.update(existente);
 
         ParticipacionActividadDTO responseDTO = modelMapper.map(existente, ParticipacionActividadDTO.class);
-        responseDTO.setIdUsuario(user.getId());
         return ResponseEntity.ok(responseDTO);
     }
 
@@ -112,7 +110,6 @@ public class ParticipacionActividadController {
                 .stream()
                 .map(p -> {
                     ParticipacionActividadDTO dto = modelMapper.map(p, ParticipacionActividadDTO.class);
-                    dto.setIdUsuario(p.getUser().getId());
                     return dto;
                 })
                 .toList();

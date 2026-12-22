@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class HistorialGastoServiceImplement implements IHistorialGastoService {
 
-    private final IHistorialGastoRepository rR;
+    private final IHistorialGastoRepository hgR;
 
-    public HistorialGastoServiceImplement(IHistorialGastoRepository rR) {
-        this.rR = rR;
+    public HistorialGastoServiceImplement(IHistorialGastoRepository hgR) {
+        this.hgR = hgR;
     }
 
     @Override
     public void insert(HistorialGasto historialGasto) {
-        rR.save(historialGasto);
+        hgR.save(historialGasto);
     }
 
     @Override
     public List<HistorialGasto> list() {
-        return rR.findAll();
+        return hgR.findAll();
     }
 
     @Override
     public void update(HistorialGasto historialGasto) {
-        rR.save(historialGasto);
+        hgR.save(historialGasto);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        hgR.deleteById(id);
     }
 
     @Override
     public Optional<HistorialGasto> listId(Long id) {
-        return rR.findById(id);
+        return hgR.findById(id);
     }
 
     @Override
     public List<HistorialGasto> listarPorGasto(Long idGasto) {
-        return rR.findByGasto_IdGastoOrderByFechaAsc(idGasto);
+        return hgR.findByGasto_IdGastoOrderByFechaAsc(idGasto);
     }
 }

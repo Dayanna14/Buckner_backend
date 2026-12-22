@@ -9,6 +9,7 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IRestriccionAlimentariaServ
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPeriodoDelegadaService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -30,6 +31,7 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/aprobaciones-menu")
 public class AprobacionMenuController {
+    private final ModelMapper modelMapper;
     private final IPlatoMenuService pmS;
     private final IRestriccionAlimentariaService raS;
     private final IPeriodoDelegadaService pdS;
@@ -37,7 +39,8 @@ public class AprobacionMenuController {
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS, IPlatoMenuService pmS) {
+    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS, IPlatoMenuService pmS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.pmS = pmS;
         this.raS = raS;
         this.pdS = pdS;
@@ -54,12 +57,11 @@ public class AprobacionMenuController {
         Users registradoPor = uS.listId(dto.getIdRegistradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
 
-        AprobacionMenu x = new AprobacionMenu();
+        AprobacionMenu x = modelMapper.map(dto, AprobacionMenu.class);
+        x.setIdAprobacion(null); // el front envía id 0 al registrar
         x.setMenuSemanal(menuSemanal);
         x.setRegistradoPor(registradoPor);
-        x.setFecha(dto.getFecha());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
-        x.setObservacion(dto.getObservacion());
         if (x.getFecha() == null) {
             x.setFecha(LocalDateTime.now());
         }
@@ -77,7 +79,9 @@ public class AprobacionMenuController {
             throw new BusinessException("No se puede aprobar: hay restricciones alimentarias sin alternativa registrada.");
         }
 
-        validarDelegadaEnPeriodo(registradoPor);
+        if (registradoPor != null && pdS.delegadaFueraDePeriodo(registradoPor.getId())) {
+            throw new BusinessException(registradoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         amS.insert(x);
 
         // APROBADO deja el menú aprobado; DEVUELTO lo regresa a BORRADOR para corregirlo
@@ -90,13 +94,19 @@ public class AprobacionMenuController {
                 .buildAndExpand(x.getIdAprobacion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        AprobacionMenuDTO responseDTO = modelMapper.map(x, AprobacionMenuDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<AprobacionMenuDTO>> listar() {
-        return ResponseEntity.ok(amS.list().stream().map(this::mapToDTO).toList());
+        List<AprobacionMenuDTO> lista = amS.list()
+                .stream()
+                .map(aprobacionMenu -> modelMapper.map(aprobacionMenu, AprobacionMenuDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -104,13 +114,19 @@ public class AprobacionMenuController {
     public ResponseEntity<AprobacionMenuDTO> buscarId(@PathVariable Long id) {
         AprobacionMenu x = amS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La aprobación del menú no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        AprobacionMenuDTO responseDTO = modelMapper.map(x, AprobacionMenuDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/menu/{idMenuSemanal}")
     public ResponseEntity<List<AprobacionMenuDTO>> listarPorMenu(@PathVariable Long idMenuSemanal) {
-        return ResponseEntity.ok(amS.listarPorMenu(idMenuSemanal).stream().map(this::mapToDTO).toList());
+        List<AprobacionMenuDTO> lista = amS.listarPorMenu(idMenuSemanal)
+                .stream()
+                .map(aprobacionMenu -> modelMapper.map(aprobacionMenu, AprobacionMenuDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -133,9 +149,12 @@ public class AprobacionMenuController {
             existente.setFecha(LocalDateTime.now());
         }
 
-        validarDelegadaEnPeriodo(registradoPor);
+        if (registradoPor != null && pdS.delegadaFueraDePeriodo(registradoPor.getId())) {
+            throw new BusinessException(registradoPor.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
+        }
         amS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        AprobacionMenuDTO responseDTO = modelMapper.map(existente, AprobacionMenuDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -146,32 +165,5 @@ public class AprobacionMenuController {
         return ResponseEntity.noContent().build();
     }
 
-    private AprobacionMenuDTO mapToDTO(AprobacionMenu x) {
-        AprobacionMenuDTO dto = new AprobacionMenuDTO();
-        dto.setIdAprobacion(x.getIdAprobacion());
-        dto.setIdMenuSemanal(x.getMenuSemanal().getIdMenuSemanal());
-        dto.setIdRegistradoPor(x.getRegistradoPor().getId());
-        dto.setApodoRegistradoPor(x.getRegistradoPor().getApodo());
-        dto.setFecha(x.getFecha());
-        dto.setEstado(x.getEstado());
-        dto.setObservacion(x.getObservacion());
-        return dto;
-    }
 
-    // Si quien aprueba es DELEGADA (y no ADMIN), debe tener un período ACTIVA que incluya hoy
-    private void validarDelegadaEnPeriodo(Users u) {
-        if (u == null) {
-            return;
-        }
-        List<String> roles = u.getRoles().stream().map(r -> r.getRol().toUpperCase()).toList();
-        if (roles.contains("ADMIN") || !roles.contains("DELEGADA")) {
-            return;
-        }
-        java.time.LocalDate hoy = java.time.LocalDate.now();
-        boolean vigente = pdS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
-                "ACTIVA".equals(p.getEstado()) && !hoy.isBefore(p.getFechaInicio()) && !hoy.isAfter(p.getFechaFin()));
-        if (!vigente) {
-            throw new BusinessException(u.getApodo() + " no está dentro de su período de delegada y no puede aprobar.");
-        }
-    }
 }

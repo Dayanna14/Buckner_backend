@@ -16,4 +16,6 @@ public interface IPlatoMenuService {
     public List<PlatoMenu> listarPorMenu(Long idMenu);
     public List<PlatoMenu> listarPorRangoFechas(LocalDate inicio, LocalDate fin);
     public boolean versionUsadaEnMenus(Long idVersion);
+
+    public List<Object[]> platosRepetidos(Long idMenu, int dias);
 }

@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.Producto;
 
 import java.util.List;
@@ -14,4 +15,6 @@ public interface IProductoService {
     public void update(Producto p);
     public List<Producto> obtenerPorCategoria(String categoria);
     public boolean existeNombre(String nombre, Long idExcluido);
+
+    public List<Object[]> listarParaReposicion();
 }

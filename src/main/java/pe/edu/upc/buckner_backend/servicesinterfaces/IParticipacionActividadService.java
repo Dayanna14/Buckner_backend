@@ -16,4 +16,6 @@ public interface IParticipacionActividadService {
     public List<ParticipacionActividad> listarPorUsuario(Long idUsuario);
     public List<ParticipacionActividad> listarActivasPorActividad(String tipoActividad);
     public boolean existeActividadEnUsuario(Long idUsuario, String tipoActividad);
+
+    public boolean participaActiva(Long idUsuario, String tipoActividad);
 }

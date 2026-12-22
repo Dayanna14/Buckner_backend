@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class GrupoLimpiezaServiceImplement implements IGrupoLimpiezaService {
 
-    private final IGrupoLimpiezaRepository rR;
+    private final IGrupoLimpiezaRepository glR;
 
-    public GrupoLimpiezaServiceImplement(IGrupoLimpiezaRepository rR) {
-        this.rR = rR;
+    public GrupoLimpiezaServiceImplement(IGrupoLimpiezaRepository glR) {
+        this.glR = glR;
     }
 
     @Override
     public void insert(GrupoLimpieza grupoLimpieza) {
-        rR.save(grupoLimpieza);
+        glR.save(grupoLimpieza);
     }
 
     @Override
     public List<GrupoLimpieza> list() {
-        return rR.findAll();
+        return glR.findAll();
     }
 
     @Override
     public void update(GrupoLimpieza grupoLimpieza) {
-        rR.save(grupoLimpieza);
+        glR.save(grupoLimpieza);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        glR.deleteById(id);
     }
 
     @Override
     public Optional<GrupoLimpieza> listId(Long id) {
-        return rR.findById(id);
+        return glR.findById(id);
     }
 
     @Override
     public List<GrupoLimpieza> listarVigentes() {
-        return rR.findByFechaFinIsNullOrderByNombreAsc();
+        return glR.findByFechaFinIsNullOrderByNombreAsc();
     }
 }
