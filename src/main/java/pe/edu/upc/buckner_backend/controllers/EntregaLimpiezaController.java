@@ -342,8 +342,14 @@ public class EntregaLimpiezaController {
         historial.setFecha(LocalDateTime.now());
         heS.insert(historial);
 
+        // CA-HU031-05: la responsable recibe la decisión, el motivo y, si corresponde, su nuevo plazo
+        String resultado = switch (decision) {
+            case "ACEPTAR" -> "la dio por aceptada";
+            case "NUEVA_CORRECCION" -> "te dio un nuevo plazo hasta el " + entrega.getFechaLimiteCorreccion().toLocalDate() + " para corregirla";
+            default -> "mantuvo el rechazo";
+        };
         nS.notificar(entrega.getTurno().getUser(), "ENTREGA", "El equipo técnico revisó tu entrega de limpieza " + entrega.getIdEntrega()
-                + ": " + dto.getObservacion(), entrega.getIdEntrega());
+                + " y " + resultado + ". Motivo: " + dto.getObservacion(), entrega.getIdEntrega());
 
         EntregaLimpiezaDTO responseDTO = modelMapper.map(entrega, EntregaLimpiezaDTO.class);
         return ResponseEntity.ok(responseDTO);
