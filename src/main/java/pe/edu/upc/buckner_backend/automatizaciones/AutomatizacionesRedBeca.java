@@ -37,6 +37,12 @@ public class AutomatizacionesRedBeca {
     private final IGrupoLimpiezaZonaService glzS;
     private final IUsersService uS;
     private final IParticipacionActividadService paS;
+    private final IEgresoService egS;
+    private final IExcepcionTurnoService etS;
+
+    // RF-108 / HU-072: días antes del vencimiento del turno en que se envía el recordatorio
+    @Value("${redbeca.turnos.dias-recordatorio:1}")
+    private int diasRecordatorio;
 
     // Plazo para revisar una entrega de limpieza (RN-44/RN-45). El documento lo deja pendiente de configurar.
     @Value("${redbeca.limpieza.horas-revision:24}")
@@ -53,7 +59,10 @@ public class AutomatizacionesRedBeca {
     public AutomatizacionesRedBeca(IEntregaLimpiezaService eS, IRevisionItemService riS, IHistorialEntregaService heS,
                                    INotificacionService nS, IPeriodoDelegadaService pdS, IRoleService rS,
                                    IMenuSemanalService msS, ITurnoService tS, IGrupoLimpiezaService glS,
-                                   IGrupoLimpiezaZonaService glzS, IUsersService uS, IParticipacionActividadService paS) {
+                                   IGrupoLimpiezaZonaService glzS, IUsersService uS, IParticipacionActividadService paS,
+                                   IEgresoService egS, IExcepcionTurnoService etS) {
+        this.egS = egS;
+        this.etS = etS;
         this.eS = eS;
         this.riS = riS;
         this.heS = heS;
@@ -108,6 +117,9 @@ public class AutomatizacionesRedBeca {
         r.addAll(aceptarEntregasVencidas());
         r.addAll(actualizarDelegadas());
         r.addAll(publicarMenusAprobados());
+        r.addAll(revisarCorrecciones());
+        r.addAll(recordarTurnos());
+        r.addAll(ejecutarEgresos());
         log.info("Tareas diarias de RedBeca: {}", r);
         return r;
     }
@@ -215,8 +227,103 @@ public class AutomatizacionesRedBeca {
                 m.setPublicadoAutomatico(true);
                 m.setFechaPublicacion(LocalDateTime.now(LIMA));
                 msS.update(m);
+                // HU-041: aviso a las usuarias activas; las desactivadas no reciben (CA-07) y no se duplica (CA-06)
+                for (Users u : uS.listarActivas()) {
+                    if (!nS.existeNotificacion(u.getId(), "MENU", m.getIdMenuSemanal())) {
+                        nS.notificar(u, "MENU", "Ya está publicado el menú de la semana del " + m.getFechaInicio()
+                                + " al " + m.getFechaFin() + ".", m.getIdMenuSemanal());
+                    }
+                }
                 r.add("Menú " + m.getIdMenuSemanal() + " publicado");
             }
+        }
+        return r;
+    }
+
+    // ==================== HU-028 / RN-46: plazo de corrección de entregas rechazadas ====================
+
+    public List<String> revisarCorrecciones() {
+        List<String> r = new ArrayList<>();
+        LocalDateTime ahora = LocalDateTime.now(LIMA);
+
+        // CA-HU028-06 / CA-HU030-06: recordatorio a la responsable cuando falta un día para el vencimiento
+        for (EntregaLimpieza e : eS.listarCorreccionesPorVencer(ahora, ahora.plusDays(1))) {
+            Users responsable = e.getTurno().getUser();
+            if (!nS.existeNotificacion(responsable.getId(), "RECORDATORIO_CORRECCION", e.getIdEntrega())) {
+                nS.notificar(responsable, "RECORDATORIO_CORRECCION", "Mañana vence el plazo para corregir tu entrega de limpieza "
+                        + e.getIdEntrega() + " (" + e.getFechaLimiteCorreccion().toLocalDate() + ").", e.getIdEntrega());
+                r.add("Recordatorio de corrección de la entrega " + e.getIdEntrega());
+            }
+        }
+        // CA-HU028-07 / CA-HU030-07: vencido el plazo, la entrega queda atrasada y se alerta al equipo técnico
+        for (EntregaLimpieza e : eS.listarCorreccionesVencidas(ahora)) {
+            Users responsable = e.getTurno().getUser();
+            for (Users admin : uS.buscarPorRolYEstado("ADMIN", true)) {
+                if (!nS.existeNotificacion(admin.getId(), "CORRECCION_VENCIDA", e.getIdEntrega())) {
+                    nS.notificar(admin, "CORRECCION_VENCIDA", "Venció el plazo de corrección de la entrega de limpieza " + e.getIdEntrega()
+                            + " de " + responsable.getApodo() + ". Requiere intervención del equipo técnico.", e.getIdEntrega());
+                    r.add("Corrección vencida de la entrega " + e.getIdEntrega() + " avisada a " + admin.getApodo());
+                }
+            }
+        }
+        return r;
+    }
+
+    // ==================== HU-072 / RF-108: recordatorio de turnos ====================
+
+    public List<String> recordarTurnos() {
+        List<String> r = new ArrayList<>();
+        LocalDate hoy = LocalDate.now(LIMA);
+        for (Turno t : tS.listarPendientesEntre(hoy, hoy.plusDays(diasRecordatorio))) {
+            // CA-HU072-08: si hay una sustitución aprobada, el recordatorio va a la sustituta
+            List<ExcepcionTurno> sustituciones = etS.listarSustitucionesAprobadas(t.getIdTurno());
+            Users responsable = sustituciones.isEmpty() ? t.getUser() : sustituciones.get(0).getSustituta();
+            // CA-HU072-06: las cuentas desactivadas no reciben recordatorios
+            if (responsable == null || !Boolean.TRUE.equals(responsable.getEnabled())) {
+                continue;
+            }
+            // CA-HU072-07: no se duplica si la tarea se ejecuta dos veces
+            if (nS.existeNotificacion(responsable.getId(), "RECORDATORIO", t.getIdTurno())) {
+                continue;
+            }
+            nS.notificar(responsable, "RECORDATORIO", "Recordatorio: tu turno de " + t.getTipoActividad() + " vence el "
+                    + t.getFechaProgramada() + ".", t.getIdTurno());
+            r.add("Recordatorio del turno " + t.getIdTurno() + " para " + responsable.getApodo());
+        }
+        return r;
+    }
+
+    // ==================== HU-095 / HU-098: ejecución de egresos confirmados ====================
+
+    public List<String> ejecutarEgresos() {
+        List<String> r = new ArrayList<>();
+        LocalDate hoy = LocalDate.now(LIMA);
+        List<Users> admins = uS.buscarPorRolYEstado("ADMIN", true);
+        // CA-HU095-01, 08 y 09: solo los CONFIRMADOS cuya fecha llegó; al quedar EJECUTADO no se repite
+        for (Egreso eg : egS.listarPorEjecutar(hoy)) {
+            Users u = eg.getUsuario();
+            eg.setEstado("EJECUTADO");
+            eg.setFechaEfectiva(hoy);
+            egS.update(eg);
+
+            // CA-HU095-02 y 04: la cuenta se desactiva y la beneficiaria ya no entra en nuevas rotaciones.
+            // Sus turnos, compras, comprobantes y entregas se conservan (CA-HU095-05 y 06)
+            u.setEnabled(false);
+            if (u.getFechaEgreso() == null) {
+                u.setFechaEgreso(eg.getFechaProgramada());
+            }
+            uS.update(u);
+
+            // CA-HU095-07 y CA-HU098-01 a 07: el equipo técnico recibe lo que queda pendiente para reasignarlo
+            int pendientes = (int) egS.pendientesDeUsuaria(u.getId(), hoy).stream()
+                    .filter(item -> !"CUMPLIDO".equals(item[4]) && !"REASIGNADO".equals(item[4]))
+                    .count();
+            for (Users admin : admins) {
+                nS.notificar(admin, "EGRESO", "Se ejecutó el egreso de " + u.getApodo() + " y su cuenta quedó desactivada. "
+                        + (pendientes > 0 ? "Tiene " + pendientes + " responsabilidades pendientes: revísalas en el egreso " + eg.getIdEgreso() + "."
+                                         : "No tiene responsabilidades pendientes."), eg.getIdEgreso());
+            }
+            r.add("Egreso " + eg.getIdEgreso() + " ejecutado (" + u.getApodo() + ")");
         }
         return r;
     }
@@ -269,10 +376,27 @@ public class AutomatizacionesRedBeca {
 
         // RN-25/RN-27: cada beneficiaria avanza al grupo siguiente (circular); las nuevas ocupan los últimos lugares
         List<Long> idsGrupos = grupos.stream().map(GrupoLimpieza::getIdGrupo).toList();
+        // CA-HU022-09 / CA-HU023-03: si los grupos cambiaron (agrupación o separación), cada beneficiaria
+        // continúa desde el grupo nuevo que contiene una de las zonas de su grupo anterior
+        Map<Long, Integer> grupoPorZona = new HashMap<>();
+        for (int i = 0; i < grupos.size(); i++) {
+            for (GrupoLimpiezaZona gz : glzS.listarPorGrupo(grupos.get(i).getIdGrupo())) {
+                grupoPorZona.put(gz.getZona().getIdZona(), i);
+            }
+        }
         List<Users> orden = new ArrayList<>(usuarias);
         orden.sort(Comparator.comparingInt((Users u) -> {
             Long g = grupoAnterior.get(u.getId());
             int i = g == null ? -1 : idsGrupos.indexOf(g);
+            if (i < 0 && g != null) {
+                for (GrupoLimpiezaZona gz : glzS.listarPorGrupo(g)) {
+                    Integer nuevo = grupoPorZona.get(gz.getZona().getIdZona());
+                    if (nuevo != null) {
+                        i = nuevo;
+                        break;
+                    }
+                }
+            }
             return i < 0 ? Integer.MAX_VALUE : i;
         }).thenComparing(Users::getFechaIngreso, Comparator.nullsLast(Comparator.naturalOrder())));
 

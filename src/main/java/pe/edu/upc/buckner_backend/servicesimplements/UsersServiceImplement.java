@@ -117,4 +117,9 @@ public class UsersServiceImplement implements IUsersService {
     public boolean existeEmail(String email, Long idExcluido) {
         return uR.existsByEmailIgnoreCaseAndIdNot(email, idExcluido == null ? -1L : idExcluido);
     }
+
+    @Override
+    public int contarHabilitadas(String actividad, LocalDate fecha) {
+        return uR.contarHabilitadas(actividad, fecha);
+    }
 }

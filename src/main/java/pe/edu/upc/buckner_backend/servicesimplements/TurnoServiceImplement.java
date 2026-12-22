@@ -82,4 +82,9 @@ public class TurnoServiceImplement implements ITurnoService {
     public boolean existeTurnoMismoDia(Long idUsuario, LocalDate fecha, String tipoActividad, Long idExcluido) {
         return tR.existsByUser_IdAndFechaProgramadaAndTipoActividadIgnoreCaseAndIdTurnoNot(idUsuario, fecha, tipoActividad, idExcluido == null ? -1L : idExcluido);
     }
+
+    @Override
+    public List<Turno> listarPendientesEntre(LocalDate desde, LocalDate hasta) {
+        return tR.findByEstadoIgnoreCaseAndFechaProgramadaBetween("PENDIENTE", desde, hasta);
+    }
 }

@@ -26,4 +26,6 @@ public interface ITurnoService {
     public List<Object[]> pendientesPorActividad();
 
     public boolean existeTurnoMismoDia(Long idUsuario, LocalDate fecha, String tipoActividad, Long idExcluido);
+
+    public List<Turno> listarPendientesEntre(LocalDate desde, LocalDate hasta);
 }

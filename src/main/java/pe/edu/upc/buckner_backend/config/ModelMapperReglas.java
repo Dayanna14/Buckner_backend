@@ -41,6 +41,15 @@ public class ModelMapperReglas {
                 .addMappings(m -> m.map(src -> src.getGasto().getIdGasto(), HistorialGastoDTO::setIdGasto))
                 .implicitMappings();
 
+        // idAviso e idUsuario podían salir de aviso.usuario.id o de usuario.id
+        modelMapper.emptyTypeMap(HistorialAviso.class, HistorialAvisoDTO.class)
+                .addMappings(m -> {
+                    m.map(src -> src.getAviso().getIdAviso(), HistorialAvisoDTO::setIdAviso);
+                    m.map(src -> src.getUsuario().getId(), HistorialAvisoDTO::setIdUsuario);
+                    m.map(src -> src.getUsuario().getApodo(), HistorialAvisoDTO::setApodoUsuario);
+                })
+                .implicitMappings();
+
         // idProducto e idRestriccion podían salir de idProductoRestriccion
         modelMapper.emptyTypeMap(ProductoRestriccion.class, ProductoRestriccionDTO.class)
                 .addMappings(m -> {

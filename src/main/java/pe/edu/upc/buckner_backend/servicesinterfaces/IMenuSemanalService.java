@@ -17,4 +17,6 @@ public interface IMenuSemanalService {
     public List<MenuSemanal> listarPorEstado(String estado);
 
     public boolean existeCruce(LocalDate inicio, LocalDate fin, Long idExcluido);
+
+    public List<MenuSemanal> buscar(String mes, String plato);
 }

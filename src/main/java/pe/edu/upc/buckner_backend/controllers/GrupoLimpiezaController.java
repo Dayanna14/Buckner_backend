@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.time.YearMonth;
+import pe.edu.upc.buckner_backend.automatizaciones.GeneradorGruposLimpieza;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
@@ -22,8 +24,10 @@ import java.util.List;
 public class GrupoLimpiezaController {
     private final ModelMapper modelMapper;
     private final IGrupoLimpiezaService glS;
+    private final GeneradorGruposLimpieza generador;
 
-    public GrupoLimpiezaController(IGrupoLimpiezaService glS, ModelMapper modelMapper) {
+    public GrupoLimpiezaController(IGrupoLimpiezaService glS, ModelMapper modelMapper, GeneradorGruposLimpieza generador) {
+        this.generador = generador;
         this.modelMapper = modelMapper;
         this.glS = glS;
     }
@@ -103,5 +107,21 @@ public class GrupoLimpiezaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe."));
         glS.delete(x.getIdGrupo());
         return ResponseEntity.noContent().build();
+    }
+
+    // HU-022 y HU-023: agrupa o separa las zonas según las beneficiarias habilitadas del mes (yyyy-MM).
+    // confirmar = false devuelve solo la propuesta; confirmar = true la registra
+    @PostMapping("/generar")
+    public ResponseEntity<List<GrupoLimpiezaDTO>> generar(@RequestParam String mes,
+                                                         @RequestParam(defaultValue = "false") boolean confirmar) {
+        if (!mes.matches("\\d{4}-\\d{2}")) {
+            throw new BusinessException("El mes debe tener el formato yyyy-MM, por ejemplo 2027-01.");
+        }
+        List<GrupoLimpiezaDTO> lista = generador.generar(YearMonth.parse(mes), confirmar)
+                .stream()
+                .map(grupoLimpieza -> modelMapper.map(grupoLimpieza, GrupoLimpiezaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 }

@@ -218,5 +218,18 @@ public class MenuSemanalController {
         return ResponseEntity.noContent().build();
     }
 
+    // HU-040: buscar menús por mes (yyyy-MM) y/o por plato
+    @GetMapping("/buscar")
+    public ResponseEntity<List<MenuSemanalDTO>> buscar(@RequestParam(required = false) String mes,
+                                                      @RequestParam(required = false) String plato) {
+        if (mes != null && !mes.matches("\\d{4}-\\d{2}")) {
+            throw new BusinessException("El mes debe tener el formato yyyy-MM, por ejemplo 2026-12.");
+        }
+        List<MenuSemanalDTO> lista = msS.buscar(mes, plato == null || plato.isBlank() ? null : plato)
+                .stream()
+                .map(menuSemanal -> modelMapper.map(menuSemanal, MenuSemanalDTO.class))
+                .toList();
 
+        return ResponseEntity.ok(lista);
+    }
 }

@@ -13,4 +13,7 @@ public interface IExcepcionTurnoRepository extends JpaRepository<ExcepcionTurno,
 
     // ¿El turno tiene una excepción en ese estado? (p. ej. APROBADA para entregar fuera de plazo)
     public boolean existsByTurno_IdTurnoAndEstado(Long idTurno, String estado);
+
+    // CA-HU072-08: excepción APROBADA con sustituta (la responsable efectiva del turno)
+    public List<ExcepcionTurno> findByTurno_IdTurnoAndEstadoAndSustitutaIsNotNull(Long idTurno, String estado);
 }

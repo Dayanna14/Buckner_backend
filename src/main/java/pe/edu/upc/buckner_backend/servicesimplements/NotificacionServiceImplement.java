@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDateTime;
+import pe.edu.upc.buckner_backend.entities.Users;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Notificacion;
 import pe.edu.upc.buckner_backend.repositories.INotificacionRepository;
@@ -45,5 +47,22 @@ public class NotificacionServiceImplement implements INotificacionService {
     @Override
     public List<Notificacion> listarNoLeidas(Long idUsuario) {
         return nR.findByUsuario_IdAndLeidaFalseOrderByFechaDesc(idUsuario);
+    }
+
+    @Override
+    public boolean existeNotificacion(Long idUsuario, String tipo, Long idEvento) {
+        return nR.existsByUsuario_IdAndTipoAndIdEvento(idUsuario, tipo, idEvento);
+    }
+
+    @Override
+    public void notificar(Users usuario, String tipo, String mensaje, Long idEvento) {
+        Notificacion n = new Notificacion();
+        n.setUsuario(usuario);
+        n.setTipo(tipo);
+        n.setMensaje(mensaje.length() > 500 ? mensaje.substring(0, 497) + "..." : mensaje);
+        n.setFecha(LocalDateTime.now());
+        n.setLeida(false);
+        n.setIdEvento(idEvento);
+        nR.save(n);
     }
 }

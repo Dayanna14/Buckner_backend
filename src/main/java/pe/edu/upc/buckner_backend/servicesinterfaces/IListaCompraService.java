@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.ListaCompra;
 
 import java.util.List;
@@ -15,4 +16,6 @@ public interface IListaCompraService {
     public List<ListaCompra> listarPorEstado(Boolean cerrada);
 
     public List<Object[]> calcularCompra(Long idMenu, int personas);
+
+    public List<ListaCompra> buscar(LocalDate inicio, LocalDate fin, Long idUsuario, Boolean cerrada);
 }

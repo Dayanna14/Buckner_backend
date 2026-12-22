@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.ListaCompra;
@@ -51,5 +52,10 @@ public class ListaCompraServiceImplement implements IListaCompraService {
     @Override
     public List<Object[]> calcularCompra(Long idMenu, int personas) {
         return lcR.calcularCompra(idMenu, personas);
+    }
+
+    @Override
+    public List<ListaCompra> buscar(LocalDate inicio, LocalDate fin, Long idUsuario, Boolean cerrada) {
+        return lcR.buscar(inicio, fin, idUsuario, cerrada);
     }
 }

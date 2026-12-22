@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.EntregaLimpieza;
@@ -76,5 +77,15 @@ public class EntregaLimpiezaServiceImplement implements IEntregaLimpiezaService 
     @Override
     public List<Object[]> contarRechazosPorArea() {
         return elR.contarRechazosPorArea();
+    }
+
+    @Override
+    public List<EntregaLimpieza> listarCorreccionesPorVencer(LocalDateTime desde, LocalDateTime hasta) {
+        return elR.findByEstadoRevisionIgnoreCaseAndFechaLimiteCorreccionBetween("RECHAZADA", desde, hasta);
+    }
+
+    @Override
+    public List<EntregaLimpieza> listarCorreccionesVencidas(LocalDateTime fecha) {
+        return elR.findByEstadoRevisionIgnoreCaseAndFechaLimiteCorreccionBefore("RECHAZADA", fecha);
     }
 }

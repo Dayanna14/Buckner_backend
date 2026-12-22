@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
@@ -151,5 +153,22 @@ public class ListaCompraController {
                 .orElseThrow(() -> new ResourceNotFoundException("La lista de compra no existe!!."));
         lcS.delete(existente.getIdLista());
         return ResponseEntity.noContent().build();
+    }
+
+    // HU-053: buscar listas por rango de fechas, responsable y estado
+    @GetMapping("/buscar")
+    public ResponseEntity<List<ListaCompraDTO>> buscar(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+                                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin,
+                                                      @RequestParam(required = false) Long idUsuario,
+                                                      @RequestParam(required = false) Boolean cerrada) {
+        if (inicio != null && fin != null && inicio.isAfter(fin)) {
+            throw new BusinessException("La fecha inicial no puede ser posterior a la fecha final.");
+        }
+        List<ListaCompraDTO> lista = lcS.buscar(inicio, fin, idUsuario, cerrada)
+                .stream()
+                .map(listaCompra -> modelMapper.map(listaCompra, ListaCompraDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 }

@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.EntregaLimpieza;
 
@@ -25,4 +26,7 @@ public interface IEntregaLimpiezaService {
     public List<Object[]> contarRechazosPorTurno();
 
     public List<Object[]> contarRechazosPorArea();
+
+    public List<EntregaLimpieza> listarCorreccionesPorVencer(LocalDateTime desde, LocalDateTime hasta);
+    public List<EntregaLimpieza> listarCorreccionesVencidas(LocalDateTime fecha);
 }

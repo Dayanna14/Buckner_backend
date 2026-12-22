@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.repositories;
 
+import java.time.LocalDate;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,4 +30,14 @@ public interface IListaCompraRepository  extends JpaRepository<ListaCompra, Long
             "GROUP BY p.id_producto, p.nombre, p.unidad, d.cantidad_contada " +
             "ORDER BY p.nombre", nativeQuery = true)
     public List<Object[]> calcularCompra(@Param("idMenu") Long idMenu, @Param("personas") int personas);
+
+    // HU-053: listas por rango de fechas, responsable y estado; todos los filtros son opcionales
+    @Query(value = "SELECT l.* FROM lista_compra l " +
+            "WHERE (CAST(:inicio AS date) IS NULL OR l.fecha >= CAST(:inicio AS date)) " +
+            "AND (CAST(:fin AS date) IS NULL OR l.fecha <= CAST(:fin AS date)) " +
+            "AND (CAST(:idUsuario AS bigint) IS NULL OR l.id_usuario = CAST(:idUsuario AS bigint)) " +
+            "AND (CAST(:cerrada AS boolean) IS NULL OR l.cerrada = CAST(:cerrada AS boolean)) " +
+            "ORDER BY l.fecha DESC", nativeQuery = true)
+    public List<ListaCompra> buscar(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin,
+                                    @Param("idUsuario") Long idUsuario, @Param("cerrada") Boolean cerrada);
 }

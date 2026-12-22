@@ -34,6 +34,8 @@ public class EntregaLimpiezaDTO {
 
     private String motivoExcepcion;
 
+    private Integer intento;
+
 
     public Long getIdEntrega() {
         return idEntrega;
@@ -137,5 +139,13 @@ public class EntregaLimpiezaDTO {
 
     public void setMotivoExcepcion(String motivoExcepcion) {
         this.motivoExcepcion = motivoExcepcion;
+    }
+
+    public Integer getIntento() {
+        return intento;
+    }
+
+    public void setIntento(Integer intento) {
+        this.intento = intento;
     }
 }

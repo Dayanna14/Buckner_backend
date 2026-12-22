@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Egreso;
 import pe.edu.upc.buckner_backend.repositories.IEgresoRepository;
@@ -45,5 +46,15 @@ public class EgresoServiceImplement implements IEgresoService {
     @Override
     public List<Egreso> listarPorEstado(String estado) {
         return eR.findByEstadoIgnoreCase(estado);
+    }
+
+    @Override
+    public List<Egreso> listarPorEjecutar(LocalDate fecha) {
+        return eR.findByEstadoIgnoreCaseAndFechaProgramadaLessThanEqual("CONFIRMADO", fecha);
+    }
+
+    @Override
+    public List<Object[]> pendientesDeUsuaria(Long idUsuario, LocalDate desde) {
+        return eR.pendientesDeUsuaria(idUsuario, desde);
     }
 }

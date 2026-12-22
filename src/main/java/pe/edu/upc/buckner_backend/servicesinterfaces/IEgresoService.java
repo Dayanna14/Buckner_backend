@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.Egreso;
 
 import java.util.List;
@@ -14,4 +15,7 @@ public interface IEgresoService {
 
     // Métodos personalizados de RedBeca
     public List<Egreso> listarPorEstado(String estado);
+
+    public List<Egreso> listarPorEjecutar(LocalDate fecha);
+    public List<Object[]> pendientesDeUsuaria(Long idUsuario, LocalDate desde);
 }
