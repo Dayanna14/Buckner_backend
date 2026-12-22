@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -24,11 +25,13 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/entregas-dinero")
 public class EntregaDineroController {
+    private final ModelMapper modelMapper;
     private final IEntregaDineroService edS;
     private final IListaCompraService lcS;
     private final IUsersService uS;
 
-    public EntregaDineroController(IEntregaDineroService edS, IListaCompraService lcS, IUsersService uS) {
+    public EntregaDineroController(IEntregaDineroService edS, IListaCompraService lcS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.edS = edS;
         this.lcS = lcS;
         this.uS = uS;
@@ -45,10 +48,9 @@ public class EntregaDineroController {
         Users recibidoPor = uS.listId(dto.getIdRecibidoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRecibidoPor() + " no existe."));
 
-        EntregaDinero x = new EntregaDinero();
+        EntregaDinero x = modelMapper.map(dto, EntregaDinero.class);
+        x.setIdEntregaDinero(null); // el front envía id 0 al registrar
         x.setLista(lista);
-        x.setMonto(dto.getMonto());
-        x.setFecha(dto.getFecha());
         x.setEntregadoPor(entregadoPor);
         x.setRecibidoPor(recibidoPor);
         if (x.getFecha() == null) {
@@ -56,11 +58,7 @@ public class EntregaDineroController {
         }
 
         // Evita registrar dos veces la misma entrega (misma lista, receptora, monto y día)
-        boolean duplicada = edS.listarPorLista(lista.getIdLista()).stream().anyMatch(e ->
-                e.getRecibidoPor().getId().equals(recibidoPor.getId())
-                        && e.getMonto().compareTo(x.getMonto()) == 0
-                        && e.getFecha().toLocalDate().equals(x.getFecha().toLocalDate()));
-        if (duplicada) {
+        if (edS.existeDuplicada(lista.getIdLista(), recibidoPor.getId(), x.getMonto(), x.getFecha().toLocalDate())) {
             throw new BusinessException("Esa entrega de dinero ya fue registrada hoy para la misma lista y receptora.");
         }
         edS.insert(x);
@@ -71,13 +69,19 @@ public class EntregaDineroController {
                 .buildAndExpand(x.getIdEntregaDinero())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        EntregaDineroDTO responseDTO = modelMapper.map(x, EntregaDineroDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<EntregaDineroDTO>> listar() {
-        return ResponseEntity.ok(edS.list().stream().map(this::mapToDTO).toList());
+        List<EntregaDineroDTO> lista = edS.list()
+                .stream()
+                .map(entregaDinero -> modelMapper.map(entregaDinero, EntregaDineroDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -85,13 +89,19 @@ public class EntregaDineroController {
     public ResponseEntity<EntregaDineroDTO> buscarId(@PathVariable Long id) {
         EntregaDinero x = edS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La entrega de dinero no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        EntregaDineroDTO responseDTO = modelMapper.map(x, EntregaDineroDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/lista/{idLista}")
     public ResponseEntity<List<EntregaDineroDTO>> listarPorLista(@PathVariable Long idLista) {
-        return ResponseEntity.ok(edS.listarPorLista(idLista).stream().map(this::mapToDTO).toList());
+        List<EntregaDineroDTO> lista = edS.listarPorLista(idLista)
+                .stream()
+                .map(entregaDinero -> modelMapper.map(entregaDinero, EntregaDineroDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -118,7 +128,8 @@ public class EntregaDineroController {
         }
 
         edS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        EntregaDineroDTO responseDTO = modelMapper.map(existente, EntregaDineroDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -127,18 +138,5 @@ public class EntregaDineroController {
                 .orElseThrow(() -> new ResourceNotFoundException("La entrega de dinero no existe."));
         edS.delete(x.getIdEntregaDinero());
         return ResponseEntity.noContent().build();
-    }
-
-    private EntregaDineroDTO mapToDTO(EntregaDinero x) {
-        EntregaDineroDTO dto = new EntregaDineroDTO();
-        dto.setIdEntregaDinero(x.getIdEntregaDinero());
-        dto.setIdLista(x.getLista().getIdLista());
-        dto.setMonto(x.getMonto());
-        dto.setFecha(x.getFecha());
-        dto.setIdEntregadoPor(x.getEntregadoPor().getId());
-        dto.setApodoEntregadoPor(x.getEntregadoPor().getApodo());
-        dto.setIdRecibidoPor(x.getRecibidoPor().getId());
-        dto.setApodoRecibidoPor(x.getRecibidoPor().getApodo());
-        return dto;
     }
 }

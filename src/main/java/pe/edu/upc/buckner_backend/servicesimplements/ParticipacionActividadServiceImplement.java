@@ -55,4 +55,9 @@ public class ParticipacionActividadServiceImplement implements IParticipacionAct
     public boolean existeActividadEnUsuario(Long idUsuario, String tipoActividad) {
         return paR.existsByUser_IdAndTipoActividadIgnoreCase(idUsuario, tipoActividad);
     }
+
+    @Override
+    public boolean participaActiva(Long idUsuario, String tipoActividad) {
+        return paR.existsByUser_IdAndTipoActividadIgnoreCaseAndActivaTrue(idUsuario, tipoActividad);
+    }
 }

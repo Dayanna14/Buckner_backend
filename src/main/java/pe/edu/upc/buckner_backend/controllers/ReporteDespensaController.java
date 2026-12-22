@@ -12,8 +12,8 @@ import pe.edu.upc.buckner_backend.entities.Producto;
 import pe.edu.upc.buckner_backend.entities.ReporteDespensa;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
-import pe.edu.upc.buckner_backend.repositories.IUsersRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IReporteDespensaService;
 
 import java.net.URI;
@@ -24,26 +24,27 @@ import java.util.stream.Collectors;
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/reportes-despensa")
 public class ReporteDespensaController {
+    private final ModelMapper modelMapper;
     private final IReporteDespensaService rdS;
     private final IProductoService pS;
-    private final IUsersRepository uR;
+    private final IUsersService uS;
 
-    public ReporteDespensaController(IReporteDespensaService rdS, IProductoService pS, IUsersRepository uR) {
+    public ReporteDespensaController(IReporteDespensaService rdS, IProductoService pS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.rdS = rdS;
         this.pS = pS;
-        this.uR = uR;
+        this.uS = uS;
     }
 
     @PostMapping
     public ResponseEntity<ReporteDespensaDTO> registrar(@Valid @RequestBody ReporteDespensaDTO dto) {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto no existe!!."));
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("El usuario no existe!!."));
 
-        ReporteDespensa rd = new ReporteDespensa();
-        rd.setFecha(dto.getFecha());
-        rd.setTipo(dto.getTipo());
+        ReporteDespensa rd = modelMapper.map(dto, ReporteDespensa.class);
+        rd.setIdReporte(null); // el front envía id 0 al registrar
         rd.setProducto(producto);
         rd.setUsuario(usuario);
 
@@ -55,14 +56,15 @@ public class ReporteDespensaController {
                 .buildAndExpand(rd.getIdReporte())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(rd));
+        ReporteDespensaDTO responseDTO = modelMapper.map(rd, ReporteDespensaDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<ReporteDespensaDTO>> listar() {
         List<ReporteDespensaDTO> lista = rdS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(reporteDespensa -> modelMapper.map(reporteDespensa, ReporteDespensaDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -71,7 +73,7 @@ public class ReporteDespensaController {
     public ResponseEntity<List<ReporteDespensaDTO>> listarPorTipo(@RequestParam String tipo) {
         List<ReporteDespensaDTO> lista = rdS.listarPorTipo(tipo)
                 .stream()
-                .map(this::mapToDTO)
+                .map(reporteDespensa -> modelMapper.map(reporteDespensa, ReporteDespensaDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -82,7 +84,7 @@ public class ReporteDespensaController {
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un reporte con el id: " + dto.getIdReporte()));
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un producto con el id: " + dto.getIdProducto()));
-        Users usuario = uR.findById(dto.getIdUsuario())
+        Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe un usuario con el id: " + dto.getIdUsuario()));
 
         existente.setFecha(dto.getFecha());
@@ -92,7 +94,8 @@ public class ReporteDespensaController {
 
         rdS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        ReporteDespensaDTO responseDTO = modelMapper.map(existente, ReporteDespensaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -101,17 +104,5 @@ public class ReporteDespensaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El reporte no existe!!."));
         rdS.delete(existente.getIdReporte());
         return ResponseEntity.noContent().build();
-    }
-
-    private ReporteDespensaDTO mapToDTO(ReporteDespensa rd) {
-        ReporteDespensaDTO dto = new ReporteDespensaDTO();
-        dto.setIdReporte(rd.getIdReporte());
-        dto.setFecha(rd.getFecha());
-        dto.setTipo(rd.getTipo());
-        dto.setIdProducto(rd.getProducto().getIdProducto());
-        dto.setIdUsuario(rd.getUsuario().getId());
-        dto.setNombreProducto(rd.getProducto().getNombre());
-        dto.setApodoUsuario(rd.getUsuario().getApodo());
-        return dto;
     }
 }

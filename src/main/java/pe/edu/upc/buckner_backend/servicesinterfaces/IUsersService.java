@@ -22,4 +22,13 @@ public interface IUsersService {
     public List<Users> buscarPorApodo(String apodo);
     public List<Users> listarInduccionPendiente();
     public List<Users> listarEgresosVencidos(LocalDate fecha);
+
+    public List<Users> buscarPorRolYEstado(String rol, Boolean enabled);
+
+    public List<Object[]> proximosEgresos(LocalDate hasta);
+
+    public List<Object[]> ingresosYEgresos(LocalDate inicio, LocalDate fin);
+
+    public boolean existeUsername(String username, Long idExcluido);
+    public boolean existeEmail(String email, Long idExcluido);
 }

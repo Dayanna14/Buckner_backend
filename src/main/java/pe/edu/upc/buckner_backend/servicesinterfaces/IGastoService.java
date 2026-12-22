@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.math.BigDecimal;
 import pe.edu.upc.buckner_backend.entities.Gasto;
 
 import java.time.LocalDate;
@@ -16,4 +17,12 @@ public interface IGastoService {
     // Métodos personalizados de RedBeca
     public List<Gasto> listarPorCategoria(Long idCategoria);
     public List<Gasto> listarPorRango(LocalDate inicio, LocalDate fin);
+
+    public List<Object[]> gastosPorCategoria(LocalDate inicio, LocalDate fin);
+
+    public List<Object[]> gastosPorMes(LocalDate inicio, LocalDate fin);
+
+    public boolean existenSinConfirmar(LocalDate inicio, LocalDate fin);
+    public boolean existenSinSustento(LocalDate inicio, LocalDate fin);
+    public BigDecimal sumarPorRango(LocalDate inicio, LocalDate fin);
 }

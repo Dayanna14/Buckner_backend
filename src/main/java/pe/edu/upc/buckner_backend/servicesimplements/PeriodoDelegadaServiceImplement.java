@@ -11,59 +11,64 @@ import java.util.Optional;
 @Service
 public class PeriodoDelegadaServiceImplement implements IPeriodoDelegadaService {
 
-    private final IPeriodoDelegadaRepository pR;
+    private final IPeriodoDelegadaRepository pdR;
 
-    public PeriodoDelegadaServiceImplement(IPeriodoDelegadaRepository pR) {
-        this.pR = pR;
+    public PeriodoDelegadaServiceImplement(IPeriodoDelegadaRepository pdR) {
+        this.pdR = pdR;
     }
 
     @Override
     public void insert(PeriodoDelegada periodo) {
-        pR.save(periodo);
+        pdR.save(periodo);
     }
 
     @Override
     public List<PeriodoDelegada> list() {
-        return pR.findAll();
+        return pdR.findAll();
     }
 
     @Override
     public void update(PeriodoDelegada periodo) {
-        pR.save(periodo);
+        pdR.save(periodo);
     }
 
     @Override
     public void delete(Long id) {
-        pR.deleteById(id);
+        pdR.deleteById(id);
     }
 
     @Override
     public Optional<PeriodoDelegada> listId(Long id) {
-        return pR.findById(id);
+        return pdR.findById(id);
     }
 
     @Override
     public Optional<PeriodoDelegada> obtenerPorEstado(String estado) {
-        return pR.findByEstadoIgnoreCase(estado);
+        return pdR.findByEstadoIgnoreCase(estado);
     }
 
     @Override
     public List<PeriodoDelegada> listarPorUsuario(Long idUsuario) {
-        return pR.findByUser_IdOrderByFechaInicioDesc(idUsuario);
+        return pdR.findByUser_IdOrderByFechaInicioDesc(idUsuario);
     }
 
     @Override
     public boolean existeEstado(String estado) {
-        return pR.existsByEstadoIgnoreCase(estado);
+        return pdR.existsByEstadoIgnoreCase(estado);
     }
 
     @Override
     public List<Object[]> contarPeriodosPorUsuaria() {
-        return pR.contarPeriodosPorUsuaria();
+        return pdR.contarPeriodosPorUsuaria();
     }
 
     @Override
     public boolean existeCruce(java.time.LocalDate inicio, java.time.LocalDate fin, Long idExcluido) {
-        return pR.existeCruce(inicio, fin, idExcluido == null ? -1L : idExcluido);
+        return pdR.existeCruce(inicio, fin, idExcluido == null ? -1L : idExcluido);
+    }
+
+    @Override
+    public boolean delegadaFueraDePeriodo(Long idUsuario) {
+        return pdR.delegadaFueraDePeriodo(idUsuario);
     }
 }

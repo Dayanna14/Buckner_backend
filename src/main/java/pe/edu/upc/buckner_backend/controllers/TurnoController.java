@@ -63,21 +63,37 @@ public class TurnoController {
                     ));
         }
 
-        Turno turno = new Turno();
-        turno.setTipoActividad(dto.getTipoActividad());
-        turno.setFechaProgramada(dto.getFechaProgramada());
-        turno.setEstado(dto.getEstado());
-        turno.setObservaciones(dto.getObservaciones());
+        Turno turno = modelMapper.map(dto, Turno.class);
+        turno.setIdTurno(null); // el front envía id 0 al registrar
         turno.setUser(user);
         turno.setZona(zona);
-        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        GrupoLimpieza grupo = null;
+        if (dto.getIdGrupoLimpieza() != null) {
+            grupo = glS.listId(dto.getIdGrupoLimpieza())
+                    .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe con el id: " + dto.getIdGrupoLimpieza()));
+        }
+        turno.setGrupoLimpieza(grupo);
         turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
         turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
-        validarAsignacion(turno, null, null);
+        if (!Boolean.TRUE.equals(turno.getUser().getEnabled())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " está deshabilitada y no puede recibir turnos.");
+        }
+        if (turno.getUser().getFechaEgreso() != null && !turno.getFechaProgramada().isBefore(turno.getUser().getFechaEgreso())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " egresa el " + turno.getUser().getFechaEgreso() + " y no puede recibir turnos desde esa fecha.");
+        }
+        if (!paS.participaActiva(turno.getUser().getId(), turno.getTipoActividad())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " no tiene participación activa en " + turno.getTipoActividad() + ".");
+        }
+        if (tS.existeTurnoMismoDia(turno.getUser().getId(), turno.getFechaProgramada(), turno.getTipoActividad(), null)) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " ya tiene un turno de " + turno.getTipoActividad() + " el " + turno.getFechaProgramada() + ".");
+        }
+        if (turno.getZona() != null && !Boolean.TRUE.equals(turno.getZona().getActiva())) {
+            throw new BusinessException("La zona " + turno.getZona().getNombre() + " está inactiva.");
+        }
         tS.insert(turno);
 
-        TurnoDTO responseDTO = convertirADTO(turno);
+        TurnoDTO responseDTO = modelMapper.map(turno, TurnoDTO.class);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -93,7 +109,7 @@ public class TurnoController {
     public ResponseEntity<List<TurnoDTO>> listar() {
         List<TurnoDTO> lista = tS.list()
                 .stream()
-                .map(this::convertirADTO)
+                .map(turno -> modelMapper.map(turno, TurnoDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -107,7 +123,7 @@ public class TurnoController {
                         "El turno no existe con el id: " + id
                 ));
 
-        return ResponseEntity.ok(convertirADTO(turno));
+        return ResponseEntity.ok(modelMapper.map(turno, TurnoDTO.class));
     }
 
     @PutMapping
@@ -137,14 +153,35 @@ public class TurnoController {
         turno.setObservaciones(dto.getObservaciones());
         turno.setUser(user);
         turno.setZona(zona);
-        turno.setGrupoLimpieza(buscarGrupo(dto.getIdGrupoLimpieza()));
+        GrupoLimpieza grupo = null;
+        if (dto.getIdGrupoLimpieza() != null) {
+            grupo = glS.listId(dto.getIdGrupoLimpieza())
+                    .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe con el id: " + dto.getIdGrupoLimpieza()));
+        }
+        turno.setGrupoLimpieza(grupo);
         turno.setOrigen(dto.getOrigen() != null ? dto.getOrigen().toUpperCase() : "MANUAL");
         turno.setFechaGeneracion(dto.getFechaGeneracion() != null ? dto.getFechaGeneracion() : LocalDateTime.now());
 
-        validarAsignacion(turno, turno.getIdTurno(), zonaAnterior);
+        if (!Boolean.TRUE.equals(turno.getUser().getEnabled())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " está deshabilitada y no puede recibir turnos.");
+        }
+        if (turno.getUser().getFechaEgreso() != null && !turno.getFechaProgramada().isBefore(turno.getUser().getFechaEgreso())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " egresa el " + turno.getUser().getFechaEgreso() + " y no puede recibir turnos desde esa fecha.");
+        }
+        if (!paS.participaActiva(turno.getUser().getId(), turno.getTipoActividad())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " no tiene participación activa en " + turno.getTipoActividad() + ".");
+        }
+        if (tS.existeTurnoMismoDia(turno.getUser().getId(), turno.getFechaProgramada(), turno.getTipoActividad(), turno.getIdTurno())) {
+            throw new BusinessException("La usuaria " + turno.getUser().getApodo() + " ya tiene un turno de " + turno.getTipoActividad() + " el " + turno.getFechaProgramada() + ".");
+        }
+        // la zona inactiva solo se revisa si se cambió de zona
+        if (turno.getZona() != null && (zonaAnterior == null || !zonaAnterior.getIdZona().equals(turno.getZona().getIdZona()))
+                && !Boolean.TRUE.equals(turno.getZona().getActiva())) {
+            throw new BusinessException("La zona " + turno.getZona().getNombre() + " está inactiva.");
+        }
         tS.update(turno);
 
-        return ResponseEntity.ok(convertirADTO(turno));
+        return ResponseEntity.ok(modelMapper.map(turno, TurnoDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -162,7 +199,7 @@ public class TurnoController {
     public ResponseEntity<List<TurnoDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
         List<TurnoDTO> lista = tS.listarPorUsuario(idUsuario)
                 .stream()
-                .map(this::convertirADTO)
+                .map(turno -> modelMapper.map(turno, TurnoDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -173,7 +210,7 @@ public class TurnoController {
     public ResponseEntity<List<TurnoDTO>> listarPorActividad(@RequestParam String tipoActividad) {
         List<TurnoDTO> lista = tS.listarPorActividad(tipoActividad)
                 .stream()
-                .map(this::convertirADTO)
+                .map(turno -> modelMapper.map(turno, TurnoDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -186,7 +223,7 @@ public class TurnoController {
             @RequestParam LocalDate fin) {
         List<TurnoDTO> lista = tS.listarPorRangoFechas(inicio, fin)
                 .stream()
-                .map(this::convertirADTO)
+                .map(turno -> modelMapper.map(turno, TurnoDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -207,47 +244,4 @@ public class TurnoController {
         return ResponseEntity.ok(lista);
     }
 
-    private GrupoLimpieza buscarGrupo(Long idGrupo) {
-        if (idGrupo == null) {
-            return null;
-        }
-        return glS.listId(idGrupo)
-                .orElseThrow(() -> new ResourceNotFoundException("El grupo de limpieza no existe con el id: " + idGrupo));
-    }
-
-    private TurnoDTO convertirADTO(Turno turno) {
-        TurnoDTO dto = modelMapper.map(turno, TurnoDTO.class);
-        dto.setIdUsuario(turno.getUser().getId());
-        if (turno.getZona() != null) {
-            dto.setIdZona(turno.getZona().getIdZona());
-        }
-        dto.setIdGrupoLimpieza(turno.getGrupoLimpieza() != null ? turno.getGrupoLimpieza().getIdGrupo() : null);
-        return dto;
-    }
-
-    private void validarAsignacion(Turno turno, Long idExcluido, Zona zonaAnterior) {
-        Users u = turno.getUser();
-        if (!Boolean.TRUE.equals(u.getEnabled())) {
-            throw new BusinessException("La usuaria " + u.getApodo() + " está deshabilitada y no puede recibir turnos.");
-        }
-        if (u.getFechaEgreso() != null && !turno.getFechaProgramada().isBefore(u.getFechaEgreso())) {
-            throw new BusinessException("La usuaria " + u.getApodo() + " egresa el " + u.getFechaEgreso() + " y no puede recibir turnos desde esa fecha.");
-        }
-        boolean participa = paS.listarPorUsuario(u.getId()).stream().anyMatch(p ->
-                Boolean.TRUE.equals(p.getActiva()) && p.getTipoActividad().equalsIgnoreCase(turno.getTipoActividad()));
-        if (!participa) {
-            throw new BusinessException("La usuaria " + u.getApodo() + " no tiene participación activa en " + turno.getTipoActividad() + ".");
-        }
-        boolean repetido = tS.listarPorUsuario(u.getId()).stream().anyMatch(t ->
-                !t.getIdTurno().equals(idExcluido)
-                        && t.getFechaProgramada().equals(turno.getFechaProgramada())
-                        && t.getTipoActividad().equalsIgnoreCase(turno.getTipoActividad()));
-        if (repetido) {
-            throw new BusinessException("La usuaria " + u.getApodo() + " ya tiene un turno de " + turno.getTipoActividad() + " el " + turno.getFechaProgramada() + ".");
-        }
-        boolean zonaCambio = zonaAnterior == null || turno.getZona() == null || !zonaAnterior.getIdZona().equals(turno.getZona().getIdZona());
-        if (turno.getZona() != null && zonaCambio && !Boolean.TRUE.equals(turno.getZona().getActiva())) {
-            throw new BusinessException("La zona " + turno.getZona().getNombre() + " está inactiva.");
-        }
-    }
 }

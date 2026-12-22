@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.MovimientoInventario;
 
 import java.util.List;
@@ -14,4 +15,6 @@ public interface IMovimientoInventarioService {
 
     // Métodos personalizados de RedBeca
     public List<MovimientoInventario> listarPorProducto(Long idProducto);
+
+    public List<Object[]> mayorConsumo(LocalDate inicio, LocalDate fin);
 }

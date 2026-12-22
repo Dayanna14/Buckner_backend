@@ -1,6 +1,5 @@
 package pe.edu.upc.buckner_backend.dtos;
 
-import java.util.List;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -30,7 +29,6 @@ public class PlatoMenuDTO {
     private Integer numeroVersion;
 
     // Solo lectura: restricciones alimentarias sin alternativa registrada
-    private List<String> advertencias;
 
     public Long getIdPlatoMenu() {
         return idPlatoMenu;
@@ -102,13 +100,5 @@ public class PlatoMenuDTO {
 
     public void setNumeroVersion(Integer numeroVersion) {
         this.numeroVersion = numeroVersion;
-    }
-
-    public List<String> getAdvertencias() {
-        return advertencias;
-    }
-
-    public void setAdvertencias(List<String> advertencias) {
-        this.advertencias = advertencias;
     }
 }

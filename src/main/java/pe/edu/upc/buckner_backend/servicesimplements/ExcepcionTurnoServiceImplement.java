@@ -11,44 +11,49 @@ import java.util.Optional;
 @Service
 public class ExcepcionTurnoServiceImplement implements IExcepcionTurnoService {
 
-    private final IExcepcionTurnoRepository rR;
+    private final IExcepcionTurnoRepository etR;
 
-    public ExcepcionTurnoServiceImplement(IExcepcionTurnoRepository rR) {
-        this.rR = rR;
+    public ExcepcionTurnoServiceImplement(IExcepcionTurnoRepository etR) {
+        this.etR = etR;
     }
 
     @Override
     public void insert(ExcepcionTurno excepcionTurno) {
-        rR.save(excepcionTurno);
+        etR.save(excepcionTurno);
     }
 
     @Override
     public List<ExcepcionTurno> list() {
-        return rR.findAll();
+        return etR.findAll();
     }
 
     @Override
     public void update(ExcepcionTurno excepcionTurno) {
-        rR.save(excepcionTurno);
+        etR.save(excepcionTurno);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        etR.deleteById(id);
     }
 
     @Override
     public Optional<ExcepcionTurno> listId(Long id) {
-        return rR.findById(id);
+        return etR.findById(id);
     }
 
     @Override
     public List<ExcepcionTurno> listarPorTurno(Long idTurno) {
-        return rR.findByTurno_IdTurno(idTurno);
+        return etR.findByTurno_IdTurno(idTurno);
     }
 
     @Override
     public List<ExcepcionTurno> listarPorEstado(String estado) {
-        return rR.findByEstadoIgnoreCase(estado);
+        return etR.findByEstadoIgnoreCase(estado);
+    }
+
+    @Override
+    public boolean tieneExcepcionAprobada(Long idTurno) {
+        return etR.existsByTurno_IdTurnoAndEstado(idTurno, "APROBADA");
     }
 }

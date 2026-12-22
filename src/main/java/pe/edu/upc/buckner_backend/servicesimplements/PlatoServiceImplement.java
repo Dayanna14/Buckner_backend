@@ -12,51 +12,51 @@ import java.util.Optional;
 
 @Service
 public class PlatoServiceImplement implements IPlatoService {
-    private final IPlatoRepository plR;
+    private final IPlatoRepository pR;
 
-    public PlatoServiceImplement(IPlatoRepository plR) {
-        this.plR = plR;
+    public PlatoServiceImplement(IPlatoRepository pR) {
+        this.pR = pR;
     }
 
     @Override
     public void insert(Plato pl) {
-        plR.save(pl);
+        pR.save(pl);
     }
 
     @Override
     public List<Plato> list() {
-        return plR.findAll();
+        return pR.findAll();
     }
 
     @Override
     public void delete(Long id) {
-        plR.deleteById(id);
+        pR.deleteById(id);
     }
 
     @Override
     public Optional<Plato> listId(Long id) {
-        return plR.findById(id);
+        return pR.findById(id);
     }
 
     @Override
     public void update(Plato pl) {
-        plR.save(pl);
+        pR.save(pl);
     }
 
     @Override
     public List<Plato> obtenerPorProteina(String tipoProteina) {
-        return plR.findByTipoProteinaIgnoreCase(tipoProteina);
+        return pR.findByTipoProteinaIgnoreCase(tipoProteina);
     }
 
     @Override
     public List<Plato> listarActivos() {
-        return plR.findByActivoTrue();
+        return pR.findByActivoTrue();
     }
 
     @Override
     public boolean existeNombre(String nombre, Long idExcluido) {
         return idExcluido == null
-                ? plR.existsByNombreIgnoreCase(nombre)
-                : plR.existsByNombreIgnoreCaseAndIdPlatoNot(nombre, idExcluido);
+                ? pR.existsByNombreIgnoreCase(nombre)
+                : pR.existsByNombreIgnoreCaseAndIdPlatoNot(nombre, idExcluido);
     }
 }

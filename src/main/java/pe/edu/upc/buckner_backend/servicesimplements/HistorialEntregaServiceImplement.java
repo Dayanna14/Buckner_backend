@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class HistorialEntregaServiceImplement implements IHistorialEntregaService {
 
-    private final IHistorialEntregaRepository rR;
+    private final IHistorialEntregaRepository heR;
 
-    public HistorialEntregaServiceImplement(IHistorialEntregaRepository rR) {
-        this.rR = rR;
+    public HistorialEntregaServiceImplement(IHistorialEntregaRepository heR) {
+        this.heR = heR;
     }
 
     @Override
     public void insert(HistorialEntrega historialEntrega) {
-        rR.save(historialEntrega);
+        heR.save(historialEntrega);
     }
 
     @Override
     public List<HistorialEntrega> list() {
-        return rR.findAll();
+        return heR.findAll();
     }
 
     @Override
     public void update(HistorialEntrega historialEntrega) {
-        rR.save(historialEntrega);
+        heR.save(historialEntrega);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        heR.deleteById(id);
     }
 
     @Override
     public Optional<HistorialEntrega> listId(Long id) {
-        return rR.findById(id);
+        return heR.findById(id);
     }
 
     @Override
     public List<HistorialEntrega> listarPorEntrega(Long idEntrega) {
-        return rR.findByEntrega_IdEntregaOrderByFechaAsc(idEntrega);
+        return heR.findByEntrega_IdEntregaOrderByFechaAsc(idEntrega);
     }
 }

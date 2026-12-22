@@ -11,44 +11,44 @@ import java.util.Optional;
 @Service
 public class CategoriaGastoServiceImplement implements ICategoriaGastoService {
 
-    private final ICategoriaGastoRepository rR;
+    private final ICategoriaGastoRepository cgR;
 
-    public CategoriaGastoServiceImplement(ICategoriaGastoRepository rR) {
-        this.rR = rR;
+    public CategoriaGastoServiceImplement(ICategoriaGastoRepository cgR) {
+        this.cgR = cgR;
     }
 
     @Override
     public void insert(CategoriaGasto categoriaGasto) {
-        rR.save(categoriaGasto);
+        cgR.save(categoriaGasto);
     }
 
     @Override
     public List<CategoriaGasto> list() {
-        return rR.findAll();
+        return cgR.findAll();
     }
 
     @Override
     public void update(CategoriaGasto categoriaGasto) {
-        rR.save(categoriaGasto);
+        cgR.save(categoriaGasto);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        cgR.deleteById(id);
     }
 
     @Override
     public Optional<CategoriaGasto> listId(Long id) {
-        return rR.findById(id);
+        return cgR.findById(id);
     }
 
     @Override
     public List<CategoriaGasto> listarActivas() {
-        return rR.findByActivaTrueOrderByNombreAsc();
+        return cgR.findByActivaTrueOrderByNombreAsc();
     }
 
     @Override
     public boolean existe(String nombre) {
-        return rR.existsByNombreIgnoreCase(nombre);
+        return cgR.existsByNombreIgnoreCase(nombre);
     }
 }

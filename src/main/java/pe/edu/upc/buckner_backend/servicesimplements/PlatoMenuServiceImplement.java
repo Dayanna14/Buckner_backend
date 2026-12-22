@@ -58,4 +58,9 @@ public class PlatoMenuServiceImplement implements IPlatoMenuService {
     public boolean versionUsadaEnMenus(Long idVersion) {
         return pmR.existsByVersionReceta_IdVersion(idVersion);
     }
+
+    @Override
+    public List<Object[]> platosRepetidos(Long idMenu, int dias) {
+        return pmR.platosRepetidos(idMenu, dias);
+    }
 }

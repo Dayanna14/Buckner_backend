@@ -95,7 +95,7 @@ public class UsersController {
             throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
         }
 
-        if (uS.list().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+        if (uS.existeEmail(dto.getEmail(), null)) {
             throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
         }
 
@@ -139,12 +139,10 @@ public class UsersController {
         Users existente = uS.listId(dto.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + dto.getId()));
 
-        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
-                && u.getUsername().equalsIgnoreCase(dto.getUsername()))) {
+        if (uS.existeUsername(dto.getUsername(), existente.getId())) {
             throw new BusinessException("El nombre de usuario '" + dto.getUsername() + "' ya está en uso.");
         }
-        if (uS.list().stream().anyMatch(u -> !u.getId().equals(existente.getId())
-                && u.getEmail().equalsIgnoreCase(dto.getEmail()))) {
+        if (uS.existeEmail(dto.getEmail(), existente.getId())) {
             throw new BusinessException("El correo '" + dto.getEmail() + "' ya está registrado.");
         }
 
@@ -246,6 +244,19 @@ public class UsersController {
     @GetMapping("/activas")
     public ResponseEntity<List<UsersDTOList>> listarBeneficiariasActivas() {
         List<UsersDTOList> lista = uS.listarBeneficiariasActivas()
+                .stream()
+                .map(user -> modelMapper.map(user, UsersDTOList.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
+    }
+
+    // RF-08 / HU-004: buscar por rol (ADMIN, DELEGADA, USUARIA) y estado (true = activa). Ambos opcionales.
+    @GetMapping("/buscar")
+    public ResponseEntity<List<UsersDTOList>> buscarPorRolYEstado(@RequestParam(required = false) String rol,
+                                                                 @RequestParam(required = false) Boolean enabled) {
+        String rolBuscado = rol == null || rol.isBlank() ? null : rol.trim().toUpperCase();
+        List<UsersDTOList> lista = uS.buscarPorRolYEstado(rolBuscado, enabled)
                 .stream()
                 .map(user -> modelMapper.map(user, UsersDTOList.class))
                 .toList();

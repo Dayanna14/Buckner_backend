@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -21,10 +22,12 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/cargos-institucionales")
 public class CargoInstitucionalController {
+    private final ModelMapper modelMapper;
     private final ICargoInstitucionalService ciS;
     private final IUsersService uS;
 
-    public CargoInstitucionalController(ICargoInstitucionalService ciS, IUsersService uS) {
+    public CargoInstitucionalController(ICargoInstitucionalService ciS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.ciS = ciS;
         this.uS = uS;
     }
@@ -37,13 +40,14 @@ public class CargoInstitucionalController {
         Users usuario = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdUsuario() + " no existe."));
 
-        CargoInstitucional x = new CargoInstitucional();
+        CargoInstitucional x = modelMapper.map(dto, CargoInstitucional.class);
+        x.setIdCargo(null); // el front envía id 0 al registrar
         x.setUsuario(usuario);
         x.setNombreCargo(dto.getNombreCargo() == null ? null : dto.getNombreCargo().toUpperCase());
-        x.setFechaInicio(dto.getFechaInicio());
-        x.setFechaFin(dto.getFechaFin());
 
-        validarCruceDeCargos(x, null);
+        if (ciS.existeCruce(x.getUsuario().getId(), x.getNombreCargo(), x.getFechaInicio(), x.getFechaFin(), null)) {
+            throw new BusinessException("La usuaria ya tiene el cargo " + x.getNombreCargo() + " en fechas que se cruzan.");
+        }
         ciS.insert(x);
 
         URI location = ServletUriComponentsBuilder
@@ -52,13 +56,19 @@ public class CargoInstitucionalController {
                 .buildAndExpand(x.getIdCargo())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        CargoInstitucionalDTO responseDTO = modelMapper.map(x, CargoInstitucionalDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<CargoInstitucionalDTO>> listar() {
-        return ResponseEntity.ok(ciS.list().stream().map(this::mapToDTO).toList());
+        List<CargoInstitucionalDTO> lista = ciS.list()
+                .stream()
+                .map(cargoInstitucional -> modelMapper.map(cargoInstitucional, CargoInstitucionalDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -66,13 +76,19 @@ public class CargoInstitucionalController {
     public ResponseEntity<CargoInstitucionalDTO> buscarId(@PathVariable Long id) {
         CargoInstitucional x = ciS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El cargo institucional no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        CargoInstitucionalDTO responseDTO = modelMapper.map(x, CargoInstitucionalDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<CargoInstitucionalDTO>> listarPorUsuario(@PathVariable Long idUsuario) {
-        return ResponseEntity.ok(ciS.listarPorUsuario(idUsuario).stream().map(this::mapToDTO).toList());
+        List<CargoInstitucionalDTO> lista = ciS.listarPorUsuario(idUsuario)
+                .stream()
+                .map(cargoInstitucional -> modelMapper.map(cargoInstitucional, CargoInstitucionalDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -91,9 +107,12 @@ public class CargoInstitucionalController {
         existente.setFechaInicio(dto.getFechaInicio());
         existente.setFechaFin(dto.getFechaFin());
 
-        validarCruceDeCargos(existente, existente.getIdCargo());
+        if (ciS.existeCruce(existente.getUsuario().getId(), existente.getNombreCargo(), existente.getFechaInicio(), existente.getFechaFin(), existente.getIdCargo())) {
+            throw new BusinessException("La usuaria ya tiene el cargo " + existente.getNombreCargo() + " en fechas que se cruzan.");
+        }
         ciS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        CargoInstitucionalDTO responseDTO = modelMapper.map(existente, CargoInstitucionalDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -104,27 +123,5 @@ public class CargoInstitucionalController {
         return ResponseEntity.noContent().build();
     }
 
-    private CargoInstitucionalDTO mapToDTO(CargoInstitucional x) {
-        CargoInstitucionalDTO dto = new CargoInstitucionalDTO();
-        dto.setIdCargo(x.getIdCargo());
-        dto.setIdUsuario(x.getUsuario().getId());
-        dto.setApodoUsuario(x.getUsuario().getApodo());
-        dto.setNombreCargo(x.getNombreCargo());
-        dto.setFechaInicio(x.getFechaInicio());
-        dto.setFechaFin(x.getFechaFin());
-        return dto;
-    }
 
-    // La misma usuaria no puede tener dos veces el mismo cargo en fechas que se cruzan
-    private void validarCruceDeCargos(CargoInstitucional c, Long idExcluido) {
-        java.time.LocalDate fin = c.getFechaFin() == null ? java.time.LocalDate.MAX : c.getFechaFin();
-        boolean cruce = ciS.listarPorUsuario(c.getUsuario().getId()).stream().anyMatch(o ->
-                !o.getIdCargo().equals(idExcluido)
-                        && o.getNombreCargo().equalsIgnoreCase(c.getNombreCargo())
-                        && !o.getFechaInicio().isAfter(fin)
-                        && (o.getFechaFin() == null || !o.getFechaFin().isBefore(c.getFechaInicio())));
-        if (cruce) {
-            throw new BusinessException("La usuaria ya tiene el cargo " + c.getNombreCargo() + " en fechas que se cruzan.");
-        }
-    }
 }

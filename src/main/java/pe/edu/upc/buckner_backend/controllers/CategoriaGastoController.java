@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -19,9 +20,11 @@ import java.util.List;
 @PreAuthorize("hasAuthority('ADMIN')")
 @RequestMapping("/api/categorias-gasto")
 public class CategoriaGastoController {
+    private final ModelMapper modelMapper;
     private final ICategoriaGastoService cgS;
 
-    public CategoriaGastoController(ICategoriaGastoService cgS) {
+    public CategoriaGastoController(ICategoriaGastoService cgS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.cgS = cgS;
     }
 
@@ -31,9 +34,8 @@ public class CategoriaGastoController {
             throw new BusinessException("Ya existe una categoría con ese nombre.");
         }
 
-        CategoriaGasto x = new CategoriaGasto();
-        x.setNombre(dto.getNombre());
-        x.setActiva(dto.getActiva());
+        CategoriaGasto x = modelMapper.map(dto, CategoriaGasto.class);
+        x.setIdCategoria(null); // el front envía id 0 al registrar
         if (x.getActiva() == null) {
             x.setActiva(true);
         }
@@ -46,24 +48,36 @@ public class CategoriaGastoController {
                 .buildAndExpand(x.getIdCategoria())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        CategoriaGastoDTO responseDTO = modelMapper.map(x, CategoriaGastoDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @GetMapping
     public ResponseEntity<List<CategoriaGastoDTO>> listar() {
-        return ResponseEntity.ok(cgS.list().stream().map(this::mapToDTO).toList());
+        List<CategoriaGastoDTO> lista = cgS.list()
+                .stream()
+                .map(categoriaGasto -> modelMapper.map(categoriaGasto, CategoriaGastoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<CategoriaGastoDTO> buscarId(@PathVariable Long id) {
         CategoriaGasto x = cgS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La categoría de gasto no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        CategoriaGastoDTO responseDTO = modelMapper.map(x, CategoriaGastoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @GetMapping("/activas")
     public ResponseEntity<List<CategoriaGastoDTO>> listarActivas() {
-        return ResponseEntity.ok(cgS.listarActivas().stream().map(this::mapToDTO).toList());
+        List<CategoriaGastoDTO> lista = cgS.listarActivas()
+                .stream()
+                .map(categoriaGasto -> modelMapper.map(categoriaGasto, CategoriaGastoDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -78,22 +92,17 @@ public class CategoriaGastoController {
         }
 
         cgS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        CategoriaGastoDTO responseDTO = modelMapper.map(existente, CategoriaGastoDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         CategoriaGasto x = cgS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La categoría de gasto no existe."));
-        cgS.delete(x.getIdCategoria());
+        // Desactivación lógica: la categoría se conserva para los gastos ya registrados
+        x.setActiva(false);
+        cgS.update(x);
         return ResponseEntity.noContent().build();
-    }
-
-    private CategoriaGastoDTO mapToDTO(CategoriaGasto x) {
-        CategoriaGastoDTO dto = new CategoriaGastoDTO();
-        dto.setIdCategoria(x.getIdCategoria());
-        dto.setNombre(x.getNombre());
-        dto.setActiva(x.getActiva());
-        return dto;
     }
 }

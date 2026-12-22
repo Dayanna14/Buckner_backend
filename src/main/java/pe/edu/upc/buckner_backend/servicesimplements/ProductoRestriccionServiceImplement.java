@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class ProductoRestriccionServiceImplement implements IProductoRestriccionService {
 
-    private final IProductoRestriccionRepository rR;
+    private final IProductoRestriccionRepository prR;
 
-    public ProductoRestriccionServiceImplement(IProductoRestriccionRepository rR) {
-        this.rR = rR;
+    public ProductoRestriccionServiceImplement(IProductoRestriccionRepository prR) {
+        this.prR = prR;
     }
 
     @Override
     public void insert(ProductoRestriccion productoRestriccion) {
-        rR.save(productoRestriccion);
+        prR.save(productoRestriccion);
     }
 
     @Override
     public List<ProductoRestriccion> list() {
-        return rR.findAll();
+        return prR.findAll();
     }
 
     @Override
     public void update(ProductoRestriccion productoRestriccion) {
-        rR.save(productoRestriccion);
+        prR.save(productoRestriccion);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        prR.deleteById(id);
     }
 
     @Override
     public Optional<ProductoRestriccion> listId(Long id) {
-        return rR.findById(id);
+        return prR.findById(id);
     }
 
     @Override
     public List<ProductoRestriccion> listarPorRestriccion(Long idRestriccion) {
-        return rR.findByRestriccion_IdRestriccion(idRestriccion);
+        return prR.findByRestriccion_IdRestriccion(idRestriccion);
     }
 }

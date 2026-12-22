@@ -11,61 +11,61 @@ import java.util.Optional;
 @Service
 public class VersionRecetaServiceImplement implements IVersionRecetaService {
 
-    private final IVersionRecetaRepository rR;
+    private final IVersionRecetaRepository vrR;
 
-    public VersionRecetaServiceImplement(IVersionRecetaRepository rR) {
-        this.rR = rR;
+    public VersionRecetaServiceImplement(IVersionRecetaRepository vrR) {
+        this.vrR = vrR;
     }
 
     @Override
     public void insert(VersionReceta versionReceta) {
-        rR.save(versionReceta);
+        vrR.save(versionReceta);
     }
 
     @Override
     public List<VersionReceta> list() {
-        return rR.findAll();
+        return vrR.findAll();
     }
 
     @Override
     public void update(VersionReceta versionReceta) {
-        rR.save(versionReceta);
+        vrR.save(versionReceta);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        vrR.deleteById(id);
     }
 
     @Override
     public Optional<VersionReceta> listId(Long id) {
-        return rR.findById(id);
+        return vrR.findById(id);
     }
 
     @Override
     public List<VersionReceta> listarPorPlato(Long idPlato) {
-        return rR.findByPlato_IdPlatoOrderByVersionDesc(idPlato);
+        return vrR.findByPlato_IdPlatoOrderByVersionDesc(idPlato);
     }
 
     @Override
     public Optional<VersionReceta> obtenerVigente(Long idPlato) {
-        return rR.findFirstByPlato_IdPlatoAndEstadoOrderByVersionDesc(idPlato, "VIGENTE");
+        return vrR.findFirstByPlato_IdPlatoAndEstadoOrderByVersionDesc(idPlato, "VIGENTE");
     }
 
     @Override
     public boolean existeVersion(Long idPlato, Integer version, Long idExcluido) {
         return idExcluido == null
-                ? rR.existsByPlato_IdPlatoAndVersion(idPlato, version)
-                : rR.existsByPlato_IdPlatoAndVersionAndIdVersionNot(idPlato, version, idExcluido);
+                ? vrR.existsByPlato_IdPlatoAndVersion(idPlato, version)
+                : vrR.existsByPlato_IdPlatoAndVersionAndIdVersionNot(idPlato, version, idExcluido);
     }
 
     // Deja una sola versión VIGENTE por plato: las demás pasan a REEMPLAZADA
     @Override
     public void reemplazarVigentes(Long idPlato, Long idExcluido) {
-        for (VersionReceta v : rR.findByPlato_IdPlatoAndEstado(idPlato, "VIGENTE")) {
+        for (VersionReceta v : vrR.findByPlato_IdPlatoAndEstado(idPlato, "VIGENTE")) {
             if (!v.getIdVersion().equals(idExcluido)) {
                 v.setEstado("REEMPLAZADA");
-                rR.save(v);
+                vrR.save(v);
             }
         }
     }

@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class AprobacionMenuServiceImplement implements IAprobacionMenuService {
 
-    private final IAprobacionMenuRepository rR;
+    private final IAprobacionMenuRepository amR;
 
-    public AprobacionMenuServiceImplement(IAprobacionMenuRepository rR) {
-        this.rR = rR;
+    public AprobacionMenuServiceImplement(IAprobacionMenuRepository amR) {
+        this.amR = amR;
     }
 
     @Override
     public void insert(AprobacionMenu aprobacionMenu) {
-        rR.save(aprobacionMenu);
+        amR.save(aprobacionMenu);
     }
 
     @Override
     public List<AprobacionMenu> list() {
-        return rR.findAll();
+        return amR.findAll();
     }
 
     @Override
     public void update(AprobacionMenu aprobacionMenu) {
-        rR.save(aprobacionMenu);
+        amR.save(aprobacionMenu);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        amR.deleteById(id);
     }
 
     @Override
     public Optional<AprobacionMenu> listId(Long id) {
-        return rR.findById(id);
+        return amR.findById(id);
     }
 
     @Override
     public List<AprobacionMenu> listarPorMenu(Long idMenuSemanal) {
-        return rR.findByMenuSemanal_IdMenuSemanal(idMenuSemanal);
+        return amR.findByMenuSemanal_IdMenuSemanal(idMenuSemanal);
     }
 }

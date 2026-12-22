@@ -20,4 +20,10 @@ public interface ITurnoService {
     public List<Turno> listarPorEstado(String estado);
     public List<Turno> listarPorRangoFechas(LocalDate inicio, LocalDate fin);
     public List<Object[]> contarTurnosPorUsuaria();
+
+    public List<Object[]> distribucionPorActividad(LocalDate inicio, LocalDate fin);
+
+    public List<Object[]> pendientesPorActividad();
+
+    public boolean existeTurnoMismoDia(Long idUsuario, LocalDate fecha, String tipoActividad, Long idExcluido);
 }

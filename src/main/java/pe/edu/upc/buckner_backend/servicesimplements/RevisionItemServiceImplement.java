@@ -11,44 +11,49 @@ import java.util.Optional;
 
 @Service
 public class RevisionItemServiceImplement implements IRevisionItemService {
-    private final IRevisionItemRepository rR;
+    private final IRevisionItemRepository riR;
 
-    public RevisionItemServiceImplement(IRevisionItemRepository rR) {
-        this.rR = rR;
+    public RevisionItemServiceImplement(IRevisionItemRepository riR) {
+        this.riR = riR;
     }
 
     @Override
     public void insert(RevisionItem revisionItem) {
-        rR.save(revisionItem);
+        riR.save(revisionItem);
     }
 
     @Override
     public List<RevisionItem> list() {
-        return rR.findAll();
+        return riR.findAll();
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        riR.deleteById(id);
     }
 
     @Override
     public Optional<RevisionItem> listId(Long id) {
-        return rR.findById(id);
+        return riR.findById(id);
     }
 
     @Override
     public void update(RevisionItem revisionItem) {
-        rR.save(revisionItem);
+        riR.save(revisionItem);
     }
 
     @Override
     public List<RevisionItem> listarPorEntrega(Long idEntrega) {
-        return rR.findByEntrega_IdEntrega(idEntrega);
+        return riR.findByEntrega_IdEntrega(idEntrega);
     }
 
     @Override
     public List<RevisionItem> listarNoCumplidosPorEntrega(Long idEntrega) {
-        return rR.findByEntrega_IdEntregaAndCumplidoFalse(idEntrega);
+        return riR.findByEntrega_IdEntregaAndCumplidoFalse(idEntrega);
+    }
+
+    @Override
+    public List<String> obligatoriosSinCumplir(Long idEntrega, Long idTurno) {
+        return riR.obligatoriosSinCumplir(idEntrega, idTurno);
     }
 }

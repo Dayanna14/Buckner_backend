@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -21,10 +22,12 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/inventarios-mensuales")
 public class InventarioMensualController {
+    private final ModelMapper modelMapper;
     private final IInventarioMensualService imS;
     private final IUsersService uS;
 
-    public InventarioMensualController(IInventarioMensualService imS, IUsersService uS) {
+    public InventarioMensualController(IInventarioMensualService imS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.imS = imS;
         this.uS = uS;
     }
@@ -34,9 +37,8 @@ public class InventarioMensualController {
         Users registradoPor = uS.listId(dto.getIdRegistradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
 
-        InventarioMensual x = new InventarioMensual();
-        x.setMes(dto.getMes());
-        x.setFechaConteo(dto.getFechaConteo());
+        InventarioMensual x = modelMapper.map(dto, InventarioMensual.class);
+        x.setIdInventario(null); // el front envía id 0 al registrar
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         x.setRegistradoPor(registradoPor);
         if (x.getEstado() == null) {
@@ -51,13 +53,19 @@ public class InventarioMensualController {
                 .buildAndExpand(x.getIdInventario())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        InventarioMensualDTO responseDTO = modelMapper.map(x, InventarioMensualDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<InventarioMensualDTO>> listar() {
-        return ResponseEntity.ok(imS.list().stream().map(this::mapToDTO).toList());
+        List<InventarioMensualDTO> lista = imS.list()
+                .stream()
+                .map(inventarioMensual -> modelMapper.map(inventarioMensual, InventarioMensualDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -65,13 +73,19 @@ public class InventarioMensualController {
     public ResponseEntity<InventarioMensualDTO> buscarId(@PathVariable Long id) {
         InventarioMensual x = imS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El inventario mensual no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        InventarioMensualDTO responseDTO = modelMapper.map(x, InventarioMensualDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/mes/{mes}")
     public ResponseEntity<List<InventarioMensualDTO>> listarPorMes(@PathVariable String mes) {
-        return ResponseEntity.ok(imS.listarPorMes(mes).stream().map(this::mapToDTO).toList());
+        List<InventarioMensualDTO> lista = imS.listarPorMes(mes)
+                .stream()
+                .map(inventarioMensual -> modelMapper.map(inventarioMensual, InventarioMensualDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -95,7 +109,8 @@ public class InventarioMensualController {
         }
 
         imS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        InventarioMensualDTO responseDTO = modelMapper.map(existente, InventarioMensualDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -107,16 +122,5 @@ public class InventarioMensualController {
         }
         imS.delete(x.getIdInventario());
         return ResponseEntity.noContent().build();
-    }
-
-    private InventarioMensualDTO mapToDTO(InventarioMensual x) {
-        InventarioMensualDTO dto = new InventarioMensualDTO();
-        dto.setIdInventario(x.getIdInventario());
-        dto.setMes(x.getMes());
-        dto.setFechaConteo(x.getFechaConteo());
-        dto.setEstado(x.getEstado());
-        dto.setIdRegistradoPor(x.getRegistradoPor().getId());
-        dto.setApodoRegistradoPor(x.getRegistradoPor().getApodo());
-        return dto;
     }
 }

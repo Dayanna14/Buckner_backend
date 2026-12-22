@@ -16,4 +16,6 @@ public interface IRevisionItemService {
     // Métodos personalizados
     public List<RevisionItem> listarPorEntrega(Long idEntrega);
     public List<RevisionItem> listarNoCumplidosPorEntrega(Long idEntrega);
+
+    public List<String> obligatoriosSinCumplir(Long idEntrega, Long idTurno);
 }

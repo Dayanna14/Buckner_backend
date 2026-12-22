@@ -55,18 +55,42 @@ public class IngredientePlatoController {
         Producto producto = pS.listId(dto.getIdProducto())
                 .orElseThrow(() -> new ResourceNotFoundException("El producto no existe!!."));
 
-        IngredientePlato ip = new IngredientePlato();
-        ip.setCantidadPorPersona(dto.getCantidadPorPersona());
+        IngredientePlato ip = modelMapper.map(dto, IngredientePlato.class);
+        ip.setIdIngrediente(null); // el front envía id 0 al registrar
         ip.setProducto(producto);
-        ip.setVersionReceta(resolverVersion(dto, plato));
-        validarVersionEditable(ip.getVersionReceta());
+        // Usa la versión indicada o la VIGENTE del plato; si el plato aún no tiene versiones, crea la versión 1.
+        VersionReceta version;
+        if (dto.getIdVersion() != null) {
+            version = vrS.listId(dto.getIdVersion())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
+            if (!version.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+        } else {
+            version = vrS.obtenerVigente(plato.getIdPlato()).orElse(null);
+            if (version == null) {
+                version = new VersionReceta();
+                version.setPlato(plato);
+                version.setVersion(1);
+                version.setFechaInicio(java.time.LocalDate.now());
+                version.setEstado("VIGENTE");
+                vrS.insert(version);
+            }
+        }
+        ip.setVersionReceta(version);
+        if ("REEMPLAZADA".equals(ip.getVersionReceta().getEstado())) {
+            throw new BusinessException("La versión " + ip.getVersionReceta().getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
+        if (pmS.versionUsadaEnMenus(ip.getVersionReceta().getIdVersion())) {
+            throw new BusinessException("La versión " + ip.getVersionReceta().getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
+        }
         if (ipS.existeProductoEnVersion(ip.getVersionReceta().getIdVersion(), producto.getIdProducto(), null)) {
             throw new BusinessException("Ese producto ya está en esta versión de la receta.");
         }
 
         ipS.insert(ip);
 
-        IngredientePlatoDTO responseDTO = mapToDTO(ip);
+        IngredientePlatoDTO responseDTO = modelMapper.map(ip, IngredientePlatoDTO.class);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -82,7 +106,7 @@ public class IngredientePlatoController {
     public ResponseEntity<List<IngredientePlatoDTO>> listar() {
         List<IngredientePlatoDTO> lista = ipS.list()
                 .stream()
-                .map(this::mapToDTO)
+                .map(ingredientePlato -> modelMapper.map(ingredientePlato, IngredientePlatoDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -92,7 +116,7 @@ public class IngredientePlatoController {
     public ResponseEntity<List<IngredientePlatoDTO>> listarPorPlato(@PathVariable Long idPlato) {
         List<IngredientePlatoDTO> lista = ipS.listarPorPlato(idPlato)
                 .stream()
-                .map(this::mapToDTO)
+                .map(ingredientePlato -> modelMapper.map(ingredientePlato, IngredientePlatoDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
     }
@@ -110,23 +134,57 @@ public class IngredientePlatoController {
 
         existente.setCantidadPorPersona(dto.getCantidadPorPersona());
         existente.setProducto(producto);
-        validarVersionEditable(existente.getVersionReceta());
-        existente.setVersionReceta(resolverVersion(dto, plato));
-        validarVersionEditable(existente.getVersionReceta());
+        if ("REEMPLAZADA".equals(existente.getVersionReceta().getEstado())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
+        if (pmS.versionUsadaEnMenus(existente.getVersionReceta().getIdVersion())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
+        }
+        // Usa la versión indicada o la VIGENTE del plato; si el plato aún no tiene versiones, crea la versión 1.
+        VersionReceta version;
+        if (dto.getIdVersion() != null) {
+            version = vrS.listId(dto.getIdVersion())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
+            if (!version.getPlato().getIdPlato().equals(plato.getIdPlato())) {
+                throw new BusinessException("La versión de receta no pertenece a ese plato.");
+            }
+        } else {
+            version = vrS.obtenerVigente(plato.getIdPlato()).orElse(null);
+            if (version == null) {
+                version = new VersionReceta();
+                version.setPlato(plato);
+                version.setVersion(1);
+                version.setFechaInicio(java.time.LocalDate.now());
+                version.setEstado("VIGENTE");
+                vrS.insert(version);
+            }
+        }
+        existente.setVersionReceta(version);
+        if ("REEMPLAZADA".equals(existente.getVersionReceta().getEstado())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
+        if (pmS.versionUsadaEnMenus(existente.getVersionReceta().getIdVersion())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
+        }
         if (ipS.existeProductoEnVersion(existente.getVersionReceta().getIdVersion(), producto.getIdProducto(), existente.getIdIngrediente())) {
             throw new BusinessException("Ese producto ya está en esta versión de la receta.");
         }
 
         ipS.update(existente);
 
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, IngredientePlatoDTO.class));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         IngredientePlato existente = ipS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El ingrediente no existe!!."));
-        validarVersionEditable(existente.getVersionReceta());
+        if ("REEMPLAZADA".equals(existente.getVersionReceta().getEstado())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
+        }
+        if (pmS.versionUsadaEnMenus(existente.getVersionReceta().getIdVersion())) {
+            throw new BusinessException("La versión " + existente.getVersionReceta().getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
+        }
         ipS.delete(existente.getIdIngrediente());
         return ResponseEntity.noContent().build();
     }
@@ -134,51 +192,8 @@ public class IngredientePlatoController {
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/version/{idVersion}")
     public ResponseEntity<List<IngredientePlatoDTO>> listarPorVersion(@PathVariable Long idVersion) {
-        return ResponseEntity.ok(ipS.listarPorVersion(idVersion).stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(ipS.listarPorVersion(idVersion).stream().map(ingredientePlato -> modelMapper.map(ingredientePlato, IngredientePlatoDTO.class)).toList());
     }
 
-    // Usa la versión indicada o la VIGENTE del plato; si el plato aún no tiene versiones, crea la versión 1.
-    private VersionReceta resolverVersion(IngredientePlatoDTO dto, Plato plato) {
-        if (dto.getIdVersion() != null) {
-            VersionReceta v = vrS.listId(dto.getIdVersion())
-                    .orElseThrow(() -> new ResourceNotFoundException("No existe la versión de receta con el id: " + dto.getIdVersion()));
-            if (!v.getPlato().getIdPlato().equals(plato.getIdPlato())) {
-                throw new BusinessException("La versión de receta no pertenece a ese plato.");
-            }
-            return v;
-        }
-        return vrS.obtenerVigente(plato.getIdPlato()).orElseGet(() -> {
-            VersionReceta nueva = new VersionReceta();
-            nueva.setPlato(plato);
-            nueva.setVersion(1);
-            nueva.setFechaInicio(java.time.LocalDate.now());
-            nueva.setEstado("VIGENTE");
-            vrS.insert(nueva);
-            return nueva;
-        });
-    }
-
-    // Una versión REEMPLAZADA es historial: sus ingredientes no se cambian.
-    // Para cambiar la receta se crea una nueva versión VIGENTE.
-    private void validarVersionEditable(VersionReceta v) {
-        if ("REEMPLAZADA".equals(v.getEstado())) {
-            throw new BusinessException("La versión " + v.getVersion() + " es histórica y no se puede modificar. Crea una nueva versión de la receta.");
-        }
-        if (pmS.versionUsadaEnMenus(v.getIdVersion())) {
-            throw new BusinessException("La versión " + v.getVersion() + " ya se usó en menús: sus ingredientes no se cambian. Crea una nueva versión de la receta.");
-        }
-    }
-
-    private IngredientePlatoDTO mapToDTO(IngredientePlato ip) {
-        IngredientePlatoDTO dto = new IngredientePlatoDTO();
-        dto.setIdIngrediente(ip.getIdIngrediente());
-        dto.setCantidadPorPersona(ip.getCantidadPorPersona());
-        dto.setIdPlato(ip.getVersionReceta().getPlato().getIdPlato());
-        dto.setIdProducto(ip.getProducto().getIdProducto());
-        dto.setIdVersion(ip.getVersionReceta().getIdVersion());
-        dto.setNumeroVersion(ip.getVersionReceta().getVersion());
-        dto.setNombreProducto(ip.getProducto().getNombre());
-        dto.setUnidadProducto(ip.getProducto().getUnidad());
-        return dto;
-    }
+    // ModelMapper toma mal idPlato y no encuentra numeroVersion (están dentro de versionReceta), por eso se completan a mano
 }

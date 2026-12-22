@@ -47,4 +47,9 @@ public class ListaCompraServiceImplement implements IListaCompraService {
     public List<ListaCompra> listarPorEstado(Boolean cerrada) {
         return lcR.findByCerrada(cerrada);
     }
+
+    @Override
+    public List<Object[]> calcularCompra(Long idMenu, int personas) {
+        return lcR.calcularCompra(idMenu, personas);
+    }
 }

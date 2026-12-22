@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class EgresoServiceImplement implements IEgresoService {
 
-    private final IEgresoRepository rR;
+    private final IEgresoRepository eR;
 
-    public EgresoServiceImplement(IEgresoRepository rR) {
-        this.rR = rR;
+    public EgresoServiceImplement(IEgresoRepository eR) {
+        this.eR = eR;
     }
 
     @Override
     public void insert(Egreso egreso) {
-        rR.save(egreso);
+        eR.save(egreso);
     }
 
     @Override
     public List<Egreso> list() {
-        return rR.findAll();
+        return eR.findAll();
     }
 
     @Override
     public void update(Egreso egreso) {
-        rR.save(egreso);
+        eR.save(egreso);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        eR.deleteById(id);
     }
 
     @Override
     public Optional<Egreso> listId(Long id) {
-        return rR.findById(id);
+        return eR.findById(id);
     }
 
     @Override
     public List<Egreso> listarPorEstado(String estado) {
-        return rR.findByEstadoIgnoreCase(estado);
+        return eR.findByEstadoIgnoreCase(estado);
     }
 }

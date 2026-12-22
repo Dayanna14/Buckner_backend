@@ -11,44 +11,59 @@ import java.util.Optional;
 @Service
 public class GrupoLimpiezaZonaServiceImplement implements IGrupoLimpiezaZonaService {
 
-    private final IGrupoLimpiezaZonaRepository rR;
+    private final IGrupoLimpiezaZonaRepository glzR;
 
-    public GrupoLimpiezaZonaServiceImplement(IGrupoLimpiezaZonaRepository rR) {
-        this.rR = rR;
+    public GrupoLimpiezaZonaServiceImplement(IGrupoLimpiezaZonaRepository glzR) {
+        this.glzR = glzR;
     }
 
     @Override
     public void insert(GrupoLimpiezaZona grupoLimpiezaZona) {
-        rR.save(grupoLimpiezaZona);
+        glzR.save(grupoLimpiezaZona);
     }
 
     @Override
     public List<GrupoLimpiezaZona> list() {
-        return rR.findAll();
+        return glzR.findAll();
     }
 
     @Override
     public void update(GrupoLimpiezaZona grupoLimpiezaZona) {
-        rR.save(grupoLimpiezaZona);
+        glzR.save(grupoLimpiezaZona);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        glzR.deleteById(id);
     }
 
     @Override
     public Optional<GrupoLimpiezaZona> listId(Long id) {
-        return rR.findById(id);
+        return glzR.findById(id);
     }
 
     @Override
     public List<GrupoLimpiezaZona> listarPorGrupo(Long idGrupo) {
-        return rR.findByGrupo_IdGrupo(idGrupo);
+        return glzR.findByGrupo_IdGrupo(idGrupo);
     }
 
     @Override
     public boolean existe(Long idGrupo, Long idZona) {
-        return rR.existsByGrupo_IdGrupoAndZona_IdZona(idGrupo, idZona);
+        return glzR.existsByGrupo_IdGrupoAndZona_IdZona(idGrupo, idZona);
+    }
+
+    @Override
+    public boolean grupoTieneOtrasZonas(Long idGrupo, Long idExcluido) {
+        return glzR.existsByGrupo_IdGrupoAndIdGrupoZonaNot(idGrupo, idExcluido == null ? -1L : idExcluido);
+    }
+
+    @Override
+    public List<String> zonasNoAgrupables(Long idGrupo, Long idExcluido) {
+        return glzR.zonasNoAgrupables(idGrupo, idExcluido == null ? -1L : idExcluido);
+    }
+
+    @Override
+    public List<String> zonasIncompatibles(Long idGrupo, Long idZona, Long idExcluido) {
+        return glzR.zonasIncompatibles(idGrupo, idZona, idExcluido == null ? -1L : idExcluido);
     }
 }

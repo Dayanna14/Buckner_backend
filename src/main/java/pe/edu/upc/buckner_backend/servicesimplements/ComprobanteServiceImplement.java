@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.math.BigDecimal;
 
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Comprobante;
@@ -47,5 +48,25 @@ public class ComprobanteServiceImplement implements IComprobanteService {
     @Override
     public List<Comprobante> listarPorLista(Long idLista) {
         return cR.findByListaCompra_IdLista(idLista);
+    }
+
+    @Override
+    public List<Object[]> gastoPorMesYTipo(LocalDate inicio, LocalDate fin) {
+        return cR.gastoPorMesYTipo(inicio, fin);
+    }
+
+    @Override
+    public boolean existeSerieNumero(String serie, String numero, Long idExcluido) {
+        return cR.existsBySerieIgnoreCaseAndNumeroIgnoreCaseAndIdComprobanteNot(serie, numero, idExcluido == null ? -1L : idExcluido);
+    }
+
+    @Override
+    public BigDecimal sumarPorLista(Long idLista) {
+        return cR.sumarPorLista(idLista);
+    }
+
+    @Override
+    public boolean existenSinConfirmar(Long idLista) {
+        return cR.existsByListaCompra_IdListaAndConfirmadoPorIsNull(idLista);
     }
 }

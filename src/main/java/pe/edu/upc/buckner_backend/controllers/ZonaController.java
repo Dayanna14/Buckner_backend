@@ -54,6 +54,7 @@ public class ZonaController {
     @PostMapping
     public ResponseEntity<ZonaDTOInsert> registrar(@Valid @RequestBody ZonaDTOInsert dto) {
         Zona zona = modelMapper.map(dto, Zona.class);
+        zona.setIdZona(null); // el front envía id 0 al registrar
         zS.insert(zona);
 
         ZonaDTOInsert responseDTO = modelMapper.map(zona, ZonaDTOInsert.class);
@@ -88,7 +89,9 @@ public class ZonaController {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No existe la zona con el id: " + id
                 ));
-        zS.delete(zona.getIdZona());
+        // Desactivación lógica (tabla 7.15): la zona se conserva para el historial de turnos
+        zona.setActiva(false);
+        zS.update(zona);
         return ResponseEntity.noContent().build();
     }
 

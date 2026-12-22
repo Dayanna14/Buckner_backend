@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -23,11 +24,13 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/productos-restriccion")
 public class ProductoRestriccionController {
+    private final ModelMapper modelMapper;
     private final IProductoRestriccionService prS;
     private final IProductoService pS;
     private final IRestriccionAlimentariaService raS;
 
-    public ProductoRestriccionController(IProductoRestriccionService prS, IProductoService pS, IRestriccionAlimentariaService raS) {
+    public ProductoRestriccionController(IProductoRestriccionService prS, IProductoService pS, IRestriccionAlimentariaService raS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.prS = prS;
         this.pS = pS;
         this.raS = raS;
@@ -41,7 +44,8 @@ public class ProductoRestriccionController {
         RestriccionAlimentaria restriccion = raS.listId(dto.getIdRestriccion())
                 .orElseThrow(() -> new ResourceNotFoundException("La restricción alimentaria con id " + dto.getIdRestriccion() + " no existe."));
 
-        ProductoRestriccion x = new ProductoRestriccion();
+        ProductoRestriccion x = modelMapper.map(dto, ProductoRestriccion.class);
+        x.setIdProductoRestriccion(null); // el front envía id 0 al registrar
         x.setProducto(producto);
         x.setRestriccion(restriccion);
 
@@ -53,13 +57,13 @@ public class ProductoRestriccionController {
                 .buildAndExpand(x.getIdProductoRestriccion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        return ResponseEntity.created(location).body(modelMapper.map(x, ProductoRestriccionDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<ProductoRestriccionDTO>> listar() {
-        return ResponseEntity.ok(prS.list().stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(prS.list().stream().map(productoRestriccion -> modelMapper.map(productoRestriccion, ProductoRestriccionDTO.class)).toList());
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -67,13 +71,13 @@ public class ProductoRestriccionController {
     public ResponseEntity<ProductoRestriccionDTO> buscarId(@PathVariable Long id) {
         ProductoRestriccion x = prS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La relación producto-restricción no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        return ResponseEntity.ok(modelMapper.map(x, ProductoRestriccionDTO.class));
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/restriccion/{idRestriccion}")
     public ResponseEntity<List<ProductoRestriccionDTO>> listarPorRestriccion(@PathVariable Long idRestriccion) {
-        return ResponseEntity.ok(prS.listarPorRestriccion(idRestriccion).stream().map(this::mapToDTO).toList());
+        return ResponseEntity.ok(prS.listarPorRestriccion(idRestriccion).stream().map(productoRestriccion -> modelMapper.map(productoRestriccion, ProductoRestriccionDTO.class)).toList());
     }
 
     @PutMapping
@@ -91,7 +95,7 @@ public class ProductoRestriccionController {
         existente.setRestriccion(restriccion);
 
         prS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        return ResponseEntity.ok(modelMapper.map(existente, ProductoRestriccionDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -100,13 +104,5 @@ public class ProductoRestriccionController {
                 .orElseThrow(() -> new ResourceNotFoundException("La relación producto-restricción no existe."));
         prS.delete(x.getIdProductoRestriccion());
         return ResponseEntity.noContent().build();
-    }
-
-    private ProductoRestriccionDTO mapToDTO(ProductoRestriccion x) {
-        ProductoRestriccionDTO dto = new ProductoRestriccionDTO();
-        dto.setIdProductoRestriccion(x.getIdProductoRestriccion());
-        dto.setIdProducto(x.getProducto().getIdProducto());
-        dto.setIdRestriccion(x.getRestriccion().getIdRestriccion());
-        return dto;
     }
 }

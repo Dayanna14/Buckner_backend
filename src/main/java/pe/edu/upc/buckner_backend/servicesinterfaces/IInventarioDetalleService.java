@@ -14,4 +14,6 @@ public interface IInventarioDetalleService {
 
     // Métodos personalizados de RedBeca
     public List<InventarioDetalle> listarPorInventario(Long idInventario);
+
+    public boolean existeProducto(Long idInventario, Long idProducto, Long idExcluido);
 }

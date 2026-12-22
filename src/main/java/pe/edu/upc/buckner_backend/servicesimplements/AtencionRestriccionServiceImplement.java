@@ -11,44 +11,44 @@ import java.util.Optional;
 @Service
 public class AtencionRestriccionServiceImplement implements IAtencionRestriccionService {
 
-    private final IAtencionRestriccionRepository rR;
+    private final IAtencionRestriccionRepository arR;
 
-    public AtencionRestriccionServiceImplement(IAtencionRestriccionRepository rR) {
-        this.rR = rR;
+    public AtencionRestriccionServiceImplement(IAtencionRestriccionRepository arR) {
+        this.arR = arR;
     }
 
     @Override
     public void insert(AtencionRestriccion atencionRestriccion) {
-        rR.save(atencionRestriccion);
+        arR.save(atencionRestriccion);
     }
 
     @Override
     public List<AtencionRestriccion> list() {
-        return rR.findAll();
+        return arR.findAll();
     }
 
     @Override
     public void update(AtencionRestriccion atencionRestriccion) {
-        rR.save(atencionRestriccion);
+        arR.save(atencionRestriccion);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        arR.deleteById(id);
     }
 
     @Override
     public Optional<AtencionRestriccion> listId(Long id) {
-        return rR.findById(id);
+        return arR.findById(id);
     }
 
     @Override
     public List<AtencionRestriccion> listarPorPlatoMenu(Long idPlatoMenu) {
-        return rR.findByPlatoMenu_IdPlatoMenu(idPlatoMenu);
+        return arR.findByPlatoMenu_IdPlatoMenu(idPlatoMenu);
     }
 
     @Override
     public boolean existe(Long idPlatoMenu, Long idRestriccion) {
-        return rR.existsByPlatoMenu_IdPlatoMenuAndRestriccion_IdRestriccion(idPlatoMenu, idRestriccion);
+        return arR.existsByPlatoMenu_IdPlatoMenuAndRestriccion_IdRestriccion(idPlatoMenu, idRestriccion);
     }
 }

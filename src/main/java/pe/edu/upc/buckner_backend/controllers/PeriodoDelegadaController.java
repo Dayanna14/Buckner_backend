@@ -41,7 +41,6 @@ public class PeriodoDelegadaController {
                 .stream()
                 .map(p -> {
                     PeriodoDelegadaDTO dto = modelMapper.map(p, PeriodoDelegadaDTO.class);
-                    dto.setIdUsuario(p.getUser().getId());
                     return dto;
                 })
                 .toList();
@@ -56,7 +55,6 @@ public class PeriodoDelegadaController {
                 .orElseThrow(() -> new ResourceNotFoundException("El período de delegación no existe."));
 
         PeriodoDelegadaDTO dto = modelMapper.map(p, PeriodoDelegadaDTO.class);
-        dto.setIdUsuario(p.getUser().getId());
         return ResponseEntity.ok(dto);
     }
 
@@ -80,13 +78,17 @@ public class PeriodoDelegadaController {
         periodo.setIdPeriodo(null);
         periodo.setEstado(dto.getEstado().toUpperCase());
         periodo.setUser(user);
-        periodo.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
+        Users registradora = null;
+        if (dto.getIdRegistradoPor() != null) {
+            registradora = uS.listId(dto.getIdRegistradoPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe una usuaria con el id: " + dto.getIdRegistradoPor()));
+        }
+        periodo.setRegistradoPor(registradora);
         periodo.setFechaRegistro(LocalDateTime.now());
 
         pS.insert(periodo);
 
         PeriodoDelegadaDTO responseDTO = modelMapper.map(periodo, PeriodoDelegadaDTO.class);
-        responseDTO.setIdUsuario(user.getId());
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -118,21 +120,17 @@ public class PeriodoDelegadaController {
         existente.setMotivoCambio(dto.getMotivoCambio());
         existente.setUser(user);
         existente.setFechaFinEfectiva(dto.getFechaFinEfectiva());
-        existente.setRegistradoPor(buscarRegistradora(dto.getIdRegistradoPor()));
+        Users registradora = null;
+        if (dto.getIdRegistradoPor() != null) {
+            registradora = uS.listId(dto.getIdRegistradoPor())
+                    .orElseThrow(() -> new ResourceNotFoundException("No existe una usuaria con el id: " + dto.getIdRegistradoPor()));
+        }
+        existente.setRegistradoPor(registradora);
 
         pS.update(existente);
 
         PeriodoDelegadaDTO responseDTO = modelMapper.map(existente, PeriodoDelegadaDTO.class);
-        responseDTO.setIdUsuario(user.getId());
         return ResponseEntity.ok(responseDTO);
-    }
-
-    private Users buscarRegistradora(Long idRegistradoPor) {
-        if (idRegistradoPor == null) {
-            return null;
-        }
-        return uS.listId(idRegistradoPor)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe una usuaria con el id: " + idRegistradoPor));
     }
 
     @DeleteMapping("/{id}")

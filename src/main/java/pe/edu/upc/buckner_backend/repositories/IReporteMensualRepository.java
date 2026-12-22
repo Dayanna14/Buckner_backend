@@ -9,4 +9,7 @@ import java.util.List;
 @Repository
 public interface IReporteMensualRepository extends JpaRepository<ReporteMensual, Long> {
     public List<ReporteMensual> findByMesOrderByVersionDesc(String mes);
+
+    // Si el reporte del mes ya está APROBADO, sus gastos no se tocan
+    public boolean existsByMesAndEstado(String mes, String estado);
 }

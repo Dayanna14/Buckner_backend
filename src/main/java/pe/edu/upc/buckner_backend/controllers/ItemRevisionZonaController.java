@@ -38,16 +38,13 @@ public class ItemRevisionZonaController {
                         "La zona no existe con el id: " + dto.getIdZona()
                 ));
 
-        ItemRevisionZona item = new ItemRevisionZona();
-        item.setDescripcion(dto.getDescripcion());
-        item.setObligatorio(dto.getObligatorio());
-        item.setActivo(dto.getActivo());
+        ItemRevisionZona item = modelMapper.map(dto, ItemRevisionZona.class);
+        item.setIdItem(null); // el front envía id 0 al registrar
         item.setZona(zona);
 
         iS.insert(item);
 
         ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
-        responseDTO.setIdZona(zona.getIdZona());
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -65,7 +62,6 @@ public class ItemRevisionZonaController {
                 .stream()
                 .map(item -> {
                     ItemRevisionZonaDTO dto = modelMapper.map(item, ItemRevisionZonaDTO.class);
-                    dto.setIdZona(item.getZona().getIdZona());
                     return dto;
                 }).toList();
 
@@ -81,7 +77,6 @@ public class ItemRevisionZonaController {
                 ));
 
         ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
-        responseDTO.setIdZona(item.getZona().getIdZona());
         return ResponseEntity.ok(responseDTO);
     }
 
@@ -105,7 +100,6 @@ public class ItemRevisionZonaController {
         iS.update(item);
 
         ItemRevisionZonaDTO responseDTO = modelMapper.map(item, ItemRevisionZonaDTO.class);
-        responseDTO.setIdZona(zona.getIdZona());
         return ResponseEntity.ok(responseDTO);
     }
 
@@ -126,7 +120,6 @@ public class ItemRevisionZonaController {
                 .stream()
                 .map(item -> {
                     ItemRevisionZonaDTO dto = modelMapper.map(item, ItemRevisionZonaDTO.class);
-                    dto.setIdZona(item.getZona().getIdZona());
                     return dto;
                 }).toList();
 

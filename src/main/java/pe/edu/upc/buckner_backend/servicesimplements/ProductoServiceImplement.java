@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Producto;
@@ -53,5 +54,10 @@ public class ProductoServiceImplement implements IProductoService {
         return idExcluido == null
                 ? pR.existsByNombreIgnoreCase(nombre)
                 : pR.existsByNombreIgnoreCaseAndIdProductoNot(nombre, idExcluido);
+    }
+
+    @Override
+    public List<Object[]> listarParaReposicion() {
+        return pR.listarParaReposicion();
     }
 }

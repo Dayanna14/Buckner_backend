@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.RendicionCompra;
 
 import java.util.List;
@@ -16,4 +17,6 @@ public interface IRendicionCompraService {
     public List<RendicionCompra> listarPorEstado(String estado);
 
     public boolean existePorLista(Long idLista);
+
+    public List<Object[]> listarPendientesODiferencias();
 }

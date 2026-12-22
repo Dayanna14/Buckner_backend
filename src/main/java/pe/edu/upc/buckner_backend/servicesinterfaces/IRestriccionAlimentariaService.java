@@ -18,4 +18,9 @@ public interface IRestriccionAlimentariaService {
 
     public List<RestriccionAlimentaria> listarPendientesPorPlatoMenu(Long idPlatoMenu);
     public long contarPendientesPorMenu(Long idMenu);
+    public List<RestriccionAlimentaria> listarConflictosPorVersion(Long idVersion);
+
+    public List<Object[]> restriccionesPendientesPorMenu(Long idMenu);
+
+    public boolean existePendiente(Long idPlatoMenu, Long idRestriccion);
 }

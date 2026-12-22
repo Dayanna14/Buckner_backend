@@ -61,4 +61,19 @@ public class RestriccionAlimentariaServiceImplement implements IRestriccionAlime
     public long contarPendientesPorMenu(Long idMenu) {
         return raR.contarPendientesPorMenu(idMenu);
     }
+
+    @Override
+    public List<RestriccionAlimentaria> listarConflictosPorVersion(Long idVersion) {
+        return raR.listarConflictosPorVersion(idVersion);
+    }
+
+    @Override
+    public List<Object[]> restriccionesPendientesPorMenu(Long idMenu) {
+        return raR.restriccionesPendientesPorMenu(idMenu);
+    }
+
+    @Override
+    public boolean existePendiente(Long idPlatoMenu, Long idRestriccion) {
+        return raR.existePendiente(idPlatoMenu, idRestriccion);
+    }
 }

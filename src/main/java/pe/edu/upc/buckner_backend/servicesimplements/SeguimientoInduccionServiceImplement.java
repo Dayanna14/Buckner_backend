@@ -11,39 +11,39 @@ import java.util.Optional;
 @Service
 public class SeguimientoInduccionServiceImplement implements ISeguimientoInduccionService {
 
-    private final ISeguimientoInduccionRepository rR;
+    private final ISeguimientoInduccionRepository siR;
 
-    public SeguimientoInduccionServiceImplement(ISeguimientoInduccionRepository rR) {
-        this.rR = rR;
+    public SeguimientoInduccionServiceImplement(ISeguimientoInduccionRepository siR) {
+        this.siR = siR;
     }
 
     @Override
     public void insert(SeguimientoInduccion seguimientoInduccion) {
-        rR.save(seguimientoInduccion);
+        siR.save(seguimientoInduccion);
     }
 
     @Override
     public List<SeguimientoInduccion> list() {
-        return rR.findAll();
+        return siR.findAll();
     }
 
     @Override
     public void update(SeguimientoInduccion seguimientoInduccion) {
-        rR.save(seguimientoInduccion);
+        siR.save(seguimientoInduccion);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        siR.deleteById(id);
     }
 
     @Override
     public Optional<SeguimientoInduccion> listId(Long id) {
-        return rR.findById(id);
+        return siR.findById(id);
     }
 
     @Override
     public List<SeguimientoInduccion> listarPorUsuario(Long idUsuario) {
-        return rR.findByUsuario_IdOrderByFechaAsc(idUsuario);
+        return siR.findByUsuario_IdOrderByFechaAsc(idUsuario);
     }
 }

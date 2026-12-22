@@ -3,6 +3,7 @@ package pe.edu.upc.buckner_backend.controllers;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -26,12 +27,14 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/atenciones-restriccion")
 public class AtencionRestriccionController {
+    private final ModelMapper modelMapper;
     private final IAtencionRestriccionService arS;
     private final IPlatoMenuService pmS;
     private final IRestriccionAlimentariaService raS;
     private final IUsersService uS;
 
-    public AtencionRestriccionController(IAtencionRestriccionService arS, IPlatoMenuService pmS, IRestriccionAlimentariaService raS, IUsersService uS) {
+    public AtencionRestriccionController(IAtencionRestriccionService arS, IPlatoMenuService pmS, IRestriccionAlimentariaService raS, IUsersService uS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.arS = arS;
         this.pmS = pmS;
         this.raS = raS;
@@ -53,18 +56,15 @@ public class AtencionRestriccionController {
         Users registradoPor = uS.listId(dto.getIdRegistradoPor())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria con id " + dto.getIdRegistradoPor() + " no existe."));
 
-        boolean afecta = raS.listarPendientesPorPlatoMenu(platoMenu.getIdPlatoMenu()).stream()
-                .anyMatch(r -> r.getIdRestriccion().equals(restriccion.getIdRestriccion()));
-        if (!afecta) {
+        if (!raS.existePendiente(platoMenu.getIdPlatoMenu(), restriccion.getIdRestriccion())) {
             throw new BusinessException("Esa restricción no choca con los ingredientes de este plato.");
         }
 
-        AtencionRestriccion x = new AtencionRestriccion();
+        AtencionRestriccion x = modelMapper.map(dto, AtencionRestriccion.class);
+        x.setIdAtencion(null); // el front envía id 0 al registrar
         x.setPlatoMenu(platoMenu);
         x.setRestriccion(restriccion);
-        x.setAlternativa(dto.getAlternativa());
         x.setRegistradoPor(registradoPor);
-        x.setFechaRegistro(dto.getFechaRegistro());
         if (x.getFechaRegistro() == null) {
             x.setFechaRegistro(LocalDateTime.now());
         }
@@ -77,13 +77,19 @@ public class AtencionRestriccionController {
                 .buildAndExpand(x.getIdAtencion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        AtencionRestriccionDTO responseDTO = modelMapper.map(x, AtencionRestriccionDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<AtencionRestriccionDTO>> listar() {
-        return ResponseEntity.ok(arS.list().stream().map(this::mapToDTO).toList());
+        List<AtencionRestriccionDTO> lista = arS.list()
+                .stream()
+                .map(atencionRestriccion -> modelMapper.map(atencionRestriccion, AtencionRestriccionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -91,13 +97,19 @@ public class AtencionRestriccionController {
     public ResponseEntity<AtencionRestriccionDTO> buscarId(@PathVariable Long id) {
         AtencionRestriccion x = arS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La atención de la restricción no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        AtencionRestriccionDTO responseDTO = modelMapper.map(x, AtencionRestriccionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/plato-menu/{idPlatoMenu}")
     public ResponseEntity<List<AtencionRestriccionDTO>> listarPorPlatoMenu(@PathVariable Long idPlatoMenu) {
-        return ResponseEntity.ok(arS.listarPorPlatoMenu(idPlatoMenu).stream().map(this::mapToDTO).toList());
+        List<AtencionRestriccionDTO> lista = arS.listarPorPlatoMenu(idPlatoMenu)
+                .stream()
+                .map(atencionRestriccion -> modelMapper.map(atencionRestriccion, AtencionRestriccionDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -124,7 +136,8 @@ public class AtencionRestriccionController {
         }
 
         arS.update(existente);
-        return ResponseEntity.ok(mapToDTO(existente));
+        AtencionRestriccionDTO responseDTO = modelMapper.map(existente, AtencionRestriccionDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -133,17 +146,5 @@ public class AtencionRestriccionController {
                 .orElseThrow(() -> new ResourceNotFoundException("La atención de la restricción no existe."));
         arS.delete(x.getIdAtencion());
         return ResponseEntity.noContent().build();
-    }
-
-    private AtencionRestriccionDTO mapToDTO(AtencionRestriccion x) {
-        AtencionRestriccionDTO dto = new AtencionRestriccionDTO();
-        dto.setIdAtencion(x.getIdAtencion());
-        dto.setIdPlatoMenu(x.getPlatoMenu().getIdPlatoMenu());
-        dto.setIdRestriccion(x.getRestriccion().getIdRestriccion());
-        dto.setAlternativa(x.getAlternativa());
-        dto.setIdRegistradoPor(x.getRegistradoPor().getId());
-        dto.setApodoRegistradoPor(x.getRegistradoPor().getApodo());
-        dto.setFechaRegistro(x.getFechaRegistro());
-        return dto;
     }
 }

@@ -38,7 +38,6 @@ public class RestriccionAlimentariaController {
                 .stream()
                 .map(r -> {
                     RestriccionAlimentariaDTO dto = modelMapper.map(r, RestriccionAlimentariaDTO.class);
-                    dto.setIdUsuario(r.getUser().getId());
                     return dto;
                 })
                 .toList();
@@ -53,7 +52,6 @@ public class RestriccionAlimentariaController {
                 .orElseThrow(() -> new ResourceNotFoundException("La restricción alimentaria no existe."));
 
         RestriccionAlimentariaDTO dto = modelMapper.map(r, RestriccionAlimentariaDTO.class);
-        dto.setIdUsuario(r.getUser().getId());
         return ResponseEntity.ok(dto);
     }
 
@@ -62,16 +60,14 @@ public class RestriccionAlimentariaController {
         Users user = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("La usuaria no existe."));
 
-        RestriccionAlimentaria ra = new RestriccionAlimentaria();
-        ra.setDescripcion(dto.getDescripcion());
-        ra.setObservaciones(dto.getObservaciones());
+        RestriccionAlimentaria ra = modelMapper.map(dto, RestriccionAlimentaria.class);
+        ra.setIdRestriccion(null); // el front envía id 0 al registrar
         ra.setActiva(dto.getActiva() != null ? dto.getActiva() : true);
         ra.setUser(user);
 
         raS.insert(ra);
 
         RestriccionAlimentariaDTO responseDTO = modelMapper.map(ra, RestriccionAlimentariaDTO.class);
-        responseDTO.setIdUsuario(user.getId());
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -98,7 +94,6 @@ public class RestriccionAlimentariaController {
         raS.update(existente);
 
         RestriccionAlimentariaDTO responseDTO = modelMapper.map(existente, RestriccionAlimentariaDTO.class);
-        responseDTO.setIdUsuario(user.getId());
         return ResponseEntity.ok(responseDTO);
     }
 
@@ -118,7 +113,6 @@ public class RestriccionAlimentariaController {
                 .stream()
                 .map(r -> {
                     RestriccionAlimentariaDTO dto = modelMapper.map(r, RestriccionAlimentariaDTO.class);
-                    dto.setIdUsuario(r.getUser().getId());
                     return dto;
                 })
                 .toList();

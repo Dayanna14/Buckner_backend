@@ -10,4 +10,7 @@ import java.util.List;
 public interface IExcepcionTurnoRepository extends JpaRepository<ExcepcionTurno, Long> {
     public List<ExcepcionTurno> findByTurno_IdTurno(Long idTurno);
     public List<ExcepcionTurno> findByEstadoIgnoreCase(String estado);
+
+    // ¿El turno tiene una excepción en ese estado? (p. ej. APROBADA para entregar fuera de plazo)
+    public boolean existsByTurno_IdTurnoAndEstado(Long idTurno, String estado);
 }

@@ -5,6 +5,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
 
 import jakarta.validation.Valid;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -23,11 +24,13 @@ import java.util.List;
 @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
 @RequestMapping("/api/versiones-receta")
 public class VersionRecetaController {
+    private final ModelMapper modelMapper;
     private final IPlatoMenuService pmS;
     private final IVersionRecetaService vrS;
     private final IPlatoService pS;
 
-    public VersionRecetaController(IVersionRecetaService vrS, IPlatoService pS, IPlatoMenuService pmS) {
+    public VersionRecetaController(IVersionRecetaService vrS, IPlatoService pS, IPlatoMenuService pmS, ModelMapper modelMapper) {
+        this.modelMapper = modelMapper;
         this.pmS = pmS;
         this.vrS = vrS;
         this.pS = pS;
@@ -42,10 +45,9 @@ public class VersionRecetaController {
             throw new BusinessException("El plato ya tiene una versión " + dto.getVersion() + ".");
         }
 
-        VersionReceta x = new VersionReceta();
+        VersionReceta x = modelMapper.map(dto, VersionReceta.class);
+        x.setIdVersion(null); // el front envía id 0 al registrar
         x.setPlato(plato);
-        x.setVersion(dto.getVersion());
-        x.setFechaInicio(dto.getFechaInicio());
         x.setEstado(dto.getEstado() == null ? null : dto.getEstado().toUpperCase());
         if (x.getEstado() == null) {
             x.setEstado("VIGENTE");
@@ -62,13 +64,19 @@ public class VersionRecetaController {
                 .buildAndExpand(x.getIdVersion())
                 .toUri();
 
-        return ResponseEntity.created(location).body(mapToDTO(x));
+        VersionRecetaDTO responseDTO = modelMapper.map(x, VersionRecetaDTO.class);
+        return ResponseEntity.created(location).body(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<VersionRecetaDTO>> listar() {
-        return ResponseEntity.ok(vrS.list().stream().map(this::mapToDTO).toList());
+        List<VersionRecetaDTO> lista = vrS.list()
+                .stream()
+                .map(versionReceta -> modelMapper.map(versionReceta, VersionRecetaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -76,13 +84,19 @@ public class VersionRecetaController {
     public ResponseEntity<VersionRecetaDTO> buscarId(@PathVariable Long id) {
         VersionReceta x = vrS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("La versión de receta no existe."));
-        return ResponseEntity.ok(mapToDTO(x));
+        VersionRecetaDTO responseDTO = modelMapper.map(x, VersionRecetaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/plato/{idPlato}")
     public ResponseEntity<List<VersionRecetaDTO>> listarPorPlato(@PathVariable Long idPlato) {
-        return ResponseEntity.ok(vrS.listarPorPlato(idPlato).stream().map(this::mapToDTO).toList());
+        List<VersionRecetaDTO> lista = vrS.listarPorPlato(idPlato)
+                .stream()
+                .map(versionReceta -> modelMapper.map(versionReceta, VersionRecetaDTO.class))
+                .toList();
+
+        return ResponseEntity.ok(lista);
     }
 
     @PutMapping
@@ -115,7 +129,8 @@ public class VersionRecetaController {
         if ("VIGENTE".equals(existente.getEstado())) {
             vrS.reemplazarVigentes(plato.getIdPlato(), existente.getIdVersion());
         }
-        return ResponseEntity.ok(mapToDTO(existente));
+        VersionRecetaDTO responseDTO = modelMapper.map(existente, VersionRecetaDTO.class);
+        return ResponseEntity.ok(responseDTO);
     }
 
     @DeleteMapping("/{id}")
@@ -130,15 +145,5 @@ public class VersionRecetaController {
         }
         vrS.delete(x.getIdVersion());
         return ResponseEntity.noContent().build();
-    }
-
-    private VersionRecetaDTO mapToDTO(VersionReceta x) {
-        VersionRecetaDTO dto = new VersionRecetaDTO();
-        dto.setIdVersion(x.getIdVersion());
-        dto.setIdPlato(x.getPlato().getIdPlato());
-        dto.setVersion(x.getVersion());
-        dto.setFechaInicio(x.getFechaInicio());
-        dto.setEstado(x.getEstado());
-        return dto;
     }
 }

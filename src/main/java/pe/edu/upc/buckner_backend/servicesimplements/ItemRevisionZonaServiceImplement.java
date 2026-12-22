@@ -11,44 +11,44 @@ import java.util.Optional;
 
 @Service
 public class ItemRevisionZonaServiceImplement implements IItemRevisionZonaService {
-    private final IItemRevisionZonaRepository iR;
+    private final IItemRevisionZonaRepository irzR;
 
-    public ItemRevisionZonaServiceImplement(IItemRevisionZonaRepository iR) {
-        this.iR = iR;
+    public ItemRevisionZonaServiceImplement(IItemRevisionZonaRepository irzR) {
+        this.irzR = irzR;
     }
 
     @Override
     public void insert(ItemRevisionZona item) {
-        iR.save(item);
+        irzR.save(item);
     }
 
     @Override
     public List<ItemRevisionZona> list() {
-        return iR.findAll();
+        return irzR.findAll();
     }
 
     @Override
     public void delete(Long id) {
-        iR.deleteById(id);
+        irzR.deleteById(id);
     }
 
     @Override
     public Optional<ItemRevisionZona> listId(Long id) {
-        return iR.findById(id);
+        return irzR.findById(id);
     }
 
     @Override
     public void update(ItemRevisionZona item) {
-        iR.save(item);
+        irzR.save(item);
     }
 
     @Override
     public List<ItemRevisionZona> listarActivosPorZona(Long idZona) {
-        return iR.findByZona_IdZonaAndActivoTrue(idZona);
+        return irzR.findByZona_IdZonaAndActivoTrue(idZona);
     }
 
     @Override
     public List<ItemRevisionZona> listarPorZona(Long idZona) {
-        return iR.findByZona_IdZona(idZona);
+        return irzR.findByZona_IdZona(idZona);
     }
 }

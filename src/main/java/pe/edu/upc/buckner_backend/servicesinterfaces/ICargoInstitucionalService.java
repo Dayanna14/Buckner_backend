@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesinterfaces;
 
+import java.time.LocalDate;
 import pe.edu.upc.buckner_backend.entities.CargoInstitucional;
 
 import java.util.List;
@@ -14,4 +15,6 @@ public interface ICargoInstitucionalService {
 
     // Métodos personalizados de RedBeca
     public List<CargoInstitucional> listarPorUsuario(Long idUsuario);
+
+    public boolean existeCruce(Long idUsuario, String nombreCargo, LocalDate inicio, LocalDate fin, Long idExcluido);
 }

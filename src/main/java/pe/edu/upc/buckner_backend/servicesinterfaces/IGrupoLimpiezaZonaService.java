@@ -15,4 +15,8 @@ public interface IGrupoLimpiezaZonaService {
     // Métodos personalizados de RedBeca
     public List<GrupoLimpiezaZona> listarPorGrupo(Long idGrupo);
     public boolean existe(Long idGrupo, Long idZona);
+
+    public boolean grupoTieneOtrasZonas(Long idGrupo, Long idExcluido);
+    public List<String> zonasNoAgrupables(Long idGrupo, Long idExcluido);
+    public List<String> zonasIncompatibles(Long idGrupo, Long idZona, Long idExcluido);
 }

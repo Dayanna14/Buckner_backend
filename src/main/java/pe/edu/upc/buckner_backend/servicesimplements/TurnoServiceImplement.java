@@ -67,4 +67,19 @@ public class TurnoServiceImplement implements ITurnoService {
     public List<Object[]> contarTurnosPorUsuaria() {
         return tR.contarTurnosPorUsuaria();
     }
+
+    @Override
+    public List<Object[]> distribucionPorActividad(LocalDate inicio, LocalDate fin) {
+        return tR.distribucionPorActividad(inicio, fin);
+    }
+
+    @Override
+    public List<Object[]> pendientesPorActividad() {
+        return tR.pendientesPorActividad();
+    }
+
+    @Override
+    public boolean existeTurnoMismoDia(Long idUsuario, LocalDate fecha, String tipoActividad, Long idExcluido) {
+        return tR.existsByUser_IdAndFechaProgramadaAndTipoActividadIgnoreCaseAndIdTurnoNot(idUsuario, fecha, tipoActividad, idExcluido == null ? -1L : idExcluido);
+    }
 }

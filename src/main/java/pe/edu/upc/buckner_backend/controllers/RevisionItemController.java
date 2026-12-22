@@ -52,16 +52,15 @@ public class RevisionItemController {
                         "El ítem de revisión no existe con el id: " + dto.getIdItem()
                 ));
 
-        RevisionItem revision = new RevisionItem();
-        revision.setCumplido(dto.getCumplido());
-        revision.setObservacion(dto.getObservacion());
+        RevisionItem revision = modelMapper.map(dto, RevisionItem.class);
+        revision.setIdRevisionItem(null); // el front envía id 0 al registrar
         revision.setEntrega(entrega);
         revision.setItemRevision(item);
 
         usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede revisar los ítems de esta entrega.");
         rS.insert(revision);
 
-        RevisionItemDTO responseDTO = convertirADTO(revision);
+        RevisionItemDTO responseDTO = modelMapper.map(revision, RevisionItemDTO.class);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -76,7 +75,7 @@ public class RevisionItemController {
     public ResponseEntity<List<RevisionItemDTO>> listar() {
         List<RevisionItemDTO> lista = rS.list()
                 .stream()
-                .map(this::convertirADTO)
+                .map(revisionItem -> modelMapper.map(revisionItem, RevisionItemDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -89,7 +88,7 @@ public class RevisionItemController {
                         "La revisión de ítem no existe con el id: " + id
                 ));
 
-        return ResponseEntity.ok(convertirADTO(revision));
+        return ResponseEntity.ok(modelMapper.map(revision, RevisionItemDTO.class));
     }
 
     @PutMapping
@@ -117,7 +116,7 @@ public class RevisionItemController {
         usuariaActual.exigir(entrega.getRevisora(), "Solo la receptora asignada puede revisar los ítems de esta entrega.");
         rS.update(revision);
 
-        return ResponseEntity.ok(convertirADTO(revision));
+        return ResponseEntity.ok(modelMapper.map(revision, RevisionItemDTO.class));
     }
 
     @DeleteMapping("/{id}")
@@ -135,16 +134,9 @@ public class RevisionItemController {
     public ResponseEntity<List<RevisionItemDTO>> listarPorEntrega(@PathVariable Long idEntrega) {
         List<RevisionItemDTO> lista = rS.listarPorEntrega(idEntrega)
                 .stream()
-                .map(this::convertirADTO)
+                .map(revisionItem -> modelMapper.map(revisionItem, RevisionItemDTO.class))
                 .toList();
 
         return ResponseEntity.ok(lista);
-    }
-
-    private RevisionItemDTO convertirADTO(RevisionItem revision) {
-        RevisionItemDTO dto = modelMapper.map(revision, RevisionItemDTO.class);
-        dto.setIdEntrega(revision.getEntrega().getIdEntrega());
-        dto.setIdItem(revision.getItemRevision().getIdItem());
-        return dto;
     }
 }

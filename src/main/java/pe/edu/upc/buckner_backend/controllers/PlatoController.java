@@ -64,6 +64,7 @@ public class PlatoController {
             throw new BusinessException("Ya existe un plato con el nombre " + dto.getNombre() + ".");
         }
         Plato plato = modelMapper.map(dto, Plato.class);
+        plato.setIdPlato(null); // el front envía id 0 al registrar
         plS.insert(plato);
         PlatoDTO responseDTO = modelMapper.map(plato, PlatoDTO.class);
 
@@ -95,7 +96,9 @@ public class PlatoController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Plato existente = plS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el plato con el id: " + id));
-        plS.delete(existente.getIdPlato());
+        // Desactivación lógica (tabla 7.15): el plato se conserva para el historial de menús
+        existente.setActivo(false);
+        plS.update(existente);
         return ResponseEntity.noContent().build();
     }
 

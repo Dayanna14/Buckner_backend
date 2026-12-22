@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.Gasto;
 import pe.edu.upc.buckner_backend.repositories.IGastoRepository;
@@ -12,44 +13,69 @@ import java.util.Optional;
 @Service
 public class GastoServiceImplement implements IGastoService {
 
-    private final IGastoRepository rR;
+    private final IGastoRepository gR;
 
-    public GastoServiceImplement(IGastoRepository rR) {
-        this.rR = rR;
+    public GastoServiceImplement(IGastoRepository gR) {
+        this.gR = gR;
     }
 
     @Override
     public void insert(Gasto gasto) {
-        rR.save(gasto);
+        gR.save(gasto);
     }
 
     @Override
     public List<Gasto> list() {
-        return rR.findAll();
+        return gR.findAll();
     }
 
     @Override
     public void update(Gasto gasto) {
-        rR.save(gasto);
+        gR.save(gasto);
     }
 
     @Override
     public void delete(Long id) {
-        rR.deleteById(id);
+        gR.deleteById(id);
     }
 
     @Override
     public Optional<Gasto> listId(Long id) {
-        return rR.findById(id);
+        return gR.findById(id);
     }
 
     @Override
     public List<Gasto> listarPorCategoria(Long idCategoria) {
-        return rR.findByCategoria_IdCategoria(idCategoria);
+        return gR.findByCategoria_IdCategoria(idCategoria);
     }
 
     @Override
     public List<Gasto> listarPorRango(LocalDate inicio, LocalDate fin) {
-        return rR.findByFechaBetweenOrderByFechaAsc(inicio, fin);
+        return gR.findByFechaBetweenOrderByFechaAsc(inicio, fin);
+    }
+
+    @Override
+    public List<Object[]> gastosPorCategoria(LocalDate inicio, LocalDate fin) {
+        return gR.gastosPorCategoria(inicio, fin);
+    }
+
+    @Override
+    public List<Object[]> gastosPorMes(LocalDate inicio, LocalDate fin) {
+        return gR.gastosPorMes(inicio, fin);
+    }
+
+    @Override
+    public boolean existenSinConfirmar(LocalDate inicio, LocalDate fin) {
+        return gR.existenSinConfirmar(inicio, fin);
+    }
+
+    @Override
+    public boolean existenSinSustento(LocalDate inicio, LocalDate fin) {
+        return gR.existenSinSustento(inicio, fin);
+    }
+
+    @Override
+    public BigDecimal sumarPorRango(LocalDate inicio, LocalDate fin) {
+        return gR.sumarPorRango(inicio, fin);
     }
 }
