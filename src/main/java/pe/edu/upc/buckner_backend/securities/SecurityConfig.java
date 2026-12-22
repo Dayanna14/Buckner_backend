@@ -64,9 +64,12 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Origen permitido: aplicación Angular
+        // Orígenes permitidos: Angular en local y el front publicado en Vercel
         configuration.setAllowedOrigins(
-                List.of("http://localhost:4200")
+                List.of(
+                        "http://localhost:4200",
+                        "https://buckner-frontend.vercel.app"
+                )
         );
 
         // Métodos HTTP permitidos
