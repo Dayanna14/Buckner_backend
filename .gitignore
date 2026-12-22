@@ -34,3 +34,6 @@ build/
 
 ### Claves locales (nunca subir) ###
 secrets.properties
+
+### Datos reales de la casa (nombres y clave temporal): no subir ###
+scripts/privado/
