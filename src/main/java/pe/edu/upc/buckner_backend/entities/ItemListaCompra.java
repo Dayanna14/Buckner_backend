@@ -20,6 +20,10 @@ public class ItemListaCompra {
     @Column(name = "estado", length = 30, nullable = false)
     private String estado; // Ej: "PENDIENTE", "COMPRADO", "NO_ENCONTRADO"
 
+    // Detalle que pide la chica en su lista de aseo (marca, tamaño). Opcional.
+    @Column(name = "nota", length = 120)
+    private String nota;
+
     @ManyToOne
     @JoinColumn(name = "id_lista", nullable = false)
     private ListaCompra listaCompra;
@@ -86,5 +90,13 @@ public class ItemListaCompra {
 
     public void setProducto(Producto producto) {
         this.producto = producto;
+    }
+
+    public String getNota() {
+        return nota;
+    }
+
+    public void setNota(String nota) {
+        this.nota = nota;
     }
 }
