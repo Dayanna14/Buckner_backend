@@ -135,6 +135,8 @@ public class ComprobanteController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // Borrar no es para todas: solo quien administra
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Comprobante existente = cS.listId(id)

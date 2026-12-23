@@ -69,7 +69,7 @@ public class UsersController {
     public ResponseEntity<List<UsersDTOList>> listar() {
         List<UsersDTOList> lista = uS.list()
                 .stream()
-                .map(user -> modelMapper.map(user, UsersDTOList.class))
+                .map(user -> protegerCorreo(modelMapper.map(user, UsersDTOList.class)))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -81,7 +81,7 @@ public class UsersController {
         Users user = uS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + id));
 
-        UsersDTOList responseDTO = modelMapper.map(user, UsersDTOList.class);
+        UsersDTOList responseDTO = protegerCorreo(modelMapper.map(user, UsersDTOList.class));
         return ResponseEntity.ok(responseDTO);
     }
 
@@ -245,7 +245,7 @@ public class UsersController {
     public ResponseEntity<List<UsersDTOList>> listarBeneficiariasActivas() {
         List<UsersDTOList> lista = uS.listarBeneficiariasActivas()
                 .stream()
-                .map(user -> modelMapper.map(user, UsersDTOList.class))
+                .map(user -> protegerCorreo(modelMapper.map(user, UsersDTOList.class)))
                 .toList();
 
         return ResponseEntity.ok(lista);
@@ -269,9 +269,17 @@ public class UsersController {
     public ResponseEntity<List<UsersDTOList>> listarInduccionPendiente() {
         List<UsersDTOList> lista = uS.listarInduccionPendiente()
                 .stream()
-                .map(user -> modelMapper.map(user, UsersDTOList.class))
+                .map(user -> protegerCorreo(modelMapper.map(user, UsersDTOList.class)))
                 .toList();
 
         return ResponseEntity.ok(lista);
+    }
+
+    // Privacidad: el correo de cada usuaria solo lo ven ella misma y la administración
+    private UsersDTOList protegerCorreo(UsersDTOList dto) {
+        if (!usuariaActual.esAdmin() && !dto.getId().equals(usuariaActual.idActual())) {
+            dto.setEmail(null);
+        }
+        return dto;
     }
 }

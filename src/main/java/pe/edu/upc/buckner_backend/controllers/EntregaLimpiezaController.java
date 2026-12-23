@@ -355,6 +355,8 @@ public class EntregaLimpiezaController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // Borrar no es para todas: solo quien administra
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         EntregaLimpieza entrega = eS.listId(id)

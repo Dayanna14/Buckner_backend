@@ -33,6 +33,10 @@ public class UsuariaActual {
         return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ADMIN".equals(a.getAuthority()));
     }
 
+    public Long idActual() {
+        return obtener().map(Users::getId).orElse(null);
+    }
+
     // ADMIN siempre puede; las demás solo si son la usuaria indicada
     public void exigir(Users permitida, String mensaje) {
         if (esAdmin()) {
