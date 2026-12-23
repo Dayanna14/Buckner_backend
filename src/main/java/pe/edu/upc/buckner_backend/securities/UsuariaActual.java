@@ -33,6 +33,20 @@ public class UsuariaActual {
         return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ADMIN".equals(a.getAuthority()));
     }
 
+    public boolean tieneRol(String rol) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> rol.equals(a.getAuthority()));
+    }
+
+    // La administración, o la usuaria indicada
+    public boolean esDuenaOAdmin(Users duena) {
+        if (esAdmin()) {
+            return true;
+        }
+        Long id = idActual();
+        return duena != null && id != null && id.equals(duena.getId());
+    }
+
     public Long idActual() {
         return obtener().map(Users::getId).orElse(null);
     }

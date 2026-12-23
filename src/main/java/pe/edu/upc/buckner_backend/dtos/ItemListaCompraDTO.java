@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotBlank;
@@ -25,6 +27,9 @@ public class ItemListaCompraDTO {
 
     @NotNull(message = "El id del producto es obligatorio.")
     private Long idProducto;
+
+    @Size(max = 120, message = "La nota puede tener hasta 120 caracteres.")
+    private String nota;
 
     // Campos informativos al listar
     private String nombreProducto;
@@ -92,5 +97,13 @@ public class ItemListaCompraDTO {
 
     public void setUnidadProducto(String unidadProducto) {
         this.unidadProducto = unidadProducto;
+    }
+
+    public String getNota() {
+        return nota;
+    }
+
+    public void setNota(String nota) {
+        this.nota = nota;
     }
 }
