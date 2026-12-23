@@ -120,7 +120,10 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
 
-                        // Swagger
+                        // Ping de cron-job.org (no devuelve datos)
+                        .requestMatchers(HttpMethod.GET, "/salud").permitAll()
+
+                        // Swagger (en producción está apagado: ver springdoc en application.properties)
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
                         // CORS

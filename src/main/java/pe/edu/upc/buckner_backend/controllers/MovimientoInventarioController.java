@@ -143,6 +143,8 @@ public class MovimientoInventarioController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // Borrar no es para todas: solo quien administra
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         MovimientoInventario x = miS.listId(id)

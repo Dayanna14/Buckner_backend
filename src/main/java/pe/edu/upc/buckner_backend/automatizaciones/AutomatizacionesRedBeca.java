@@ -120,6 +120,7 @@ public class AutomatizacionesRedBeca {
         r.addAll(revisarCorrecciones());
         r.addAll(recordarTurnos());
         r.addAll(ejecutarEgresos());
+        r.addAll(escalarPedidosSinRespuesta());
         log.info("Tareas diarias de RedBeca: {}", r);
         return r;
     }
@@ -492,6 +493,41 @@ public class AutomatizacionesRedBeca {
             }
         }
         return lista;
+    }
+
+    // ==================== Pedidos de ayuda sin respuesta ====================
+    // Si la delegada no responde un pedido de ayuda en 2 días, pasa solo a la administración.
+    // (Antes lo hacía el navegador de cualquier usuaria; ahora cada una solo ve sus notificaciones.)
+    public List<String> escalarPedidosSinRespuesta() {
+        List<String> r = new ArrayList<>();
+        Set<Long> admins = new HashSet<>();
+        for (Role x : rS.listarPorRol("ADMIN")) {
+            admins.add(x.getUser().getId());
+        }
+        Set<Long> delegadas = new HashSet<>();
+        for (Role x : rS.listarPorRol("DELEGADA")) {
+            delegadas.add(x.getUser().getId());
+        }
+        if (admins.isEmpty()) {
+            return r;
+        }
+        LocalDateTime limite = LocalDateTime.now(LIMA).minusDays(2);
+        for (Notificacion n : nS.list()) {
+            Long duena = n.getUsuario() == null ? null : n.getUsuario().getId();
+            boolean vencido = "PEDIDO".equals(n.getTipo()) && !Boolean.TRUE.equals(n.getLeida())
+                    && duena != null && delegadas.contains(duena) && !admins.contains(duena)
+                    && n.getFecha() != null && n.getFecha().isBefore(limite);
+            if (!vencido) {
+                continue;
+            }
+            for (Long idAdmin : admins) {
+                uS.listId(idAdmin).ifPresent(a -> notificar(a, "PEDIDO", n.getMensaje() + " · (pasó solo: 2 días sin respuesta)", n.getIdEvento()));
+            }
+            n.setLeida(true);
+            nS.update(n);
+            r.add("Pedido " + n.getIdNotificacion() + " pasado a la administración");
+        }
+        return r;
     }
 
     private void notificar(Users u, String tipo, String mensaje, Long idEvento) {

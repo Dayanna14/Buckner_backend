@@ -2,6 +2,7 @@ package pe.edu.upc.buckner_backend.dtos;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ public class UsersDTOInsert {
     private String username;
 
     @NotBlank(message = "La contraseña es obligatoria.")
+    @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres.")
     private String password;
 
     private Boolean enabled = true;
