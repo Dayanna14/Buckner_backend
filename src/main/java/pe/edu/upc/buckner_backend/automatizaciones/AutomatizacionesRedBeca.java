@@ -3,10 +3,9 @@ package pe.edu.upc.buckner_backend.automatizaciones;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upc.buckner_backend.entities.*;
 import pe.edu.upc.buckner_backend.servicesinterfaces.*;
 
@@ -52,10 +51,6 @@ public class AutomatizacionesRedBeca {
     @Value("${redbeca.menu.dias-antes-publicacion:2}")
     private int diasAntesPublicacion;
 
-    // Permite apagar la ejecución al iniciar (por ejemplo, en pruebas)
-    @Value("${redbeca.automatizaciones.al-iniciar:true}")
-    private boolean alIniciarActivo;
-
     public AutomatizacionesRedBeca(IEntregaLimpiezaService eS, IRevisionItemService riS, IHistorialEntregaService heS,
                                    INotificacionService nS, IPeriodoDelegadaService pdS, IRoleService rS,
                                    IMenuSemanalService msS, ITurnoService tS, IGrupoLimpiezaService glS,
@@ -81,37 +76,28 @@ public class AutomatizacionesRedBeca {
 
     // Todos los días a las 00:05 (hora de Lima)
     @Scheduled(cron = "0 5 0 * * *", zone = "America/Lima")
+    @Transactional
     public void programadaDiaria() {
         ejecutarDiarias();
     }
 
     // El día 25 de cada mes, la rotación de limpieza del mes siguiente
     @Scheduled(cron = "0 0 1 25 * *", zone = "America/Lima")
+    @Transactional
     public void programadaMensual() {
         generarRotacionLimpieza(YearMonth.now(LIMA).plusMonths(1));
     }
 
     // Cada lunes a las 00:30, los turnos de basura y compras de esa semana
     @Scheduled(cron = "0 30 0 * * MON", zone = "America/Lima")
+    @Transactional
     public void programadaSemanal() {
         LocalDate lunes = LocalDate.now(LIMA).with(DayOfWeek.MONDAY);
         generarRotacionSemanal("BASURA", lunes);
         generarRotacionSemanal("COMPRAS", lunes);
     }
 
-    // Render (plan gratuito) apaga el servidor cuando no hay uso: al despertar se ponen al día las tareas diarias
-    @EventListener(ApplicationReadyEvent.class)
-    public void alIniciar() {
-        if (!alIniciarActivo) {
-            return;
-        }
-        try {
-            ejecutarDiarias();
-        } catch (Exception ex) {
-            log.warn("No se pudieron ejecutar las tareas diarias al iniciar: {}", ex.getMessage());
-        }
-    }
-
+    @Transactional
     public List<String> ejecutarDiarias() {
         List<String> r = new ArrayList<>();
         r.addAll(aceptarEntregasVencidas());
@@ -121,6 +107,12 @@ public class AutomatizacionesRedBeca {
         r.addAll(recordarTurnos());
         r.addAll(ejecutarEgresos());
         r.addAll(escalarPedidosSinRespuesta());
+        // Cocina: la semana actual y, desde el viernes, también la siguiente
+        LocalDate hoy = LocalDate.now(LIMA);
+        r.addAll(generarTurnosCocina(hoy));
+        if (hoy.getDayOfWeek().getValue() >= DayOfWeek.FRIDAY.getValue()) {
+            r.addAll(generarTurnosCocina(hoy.plusWeeks(1)));
+        }
         log.info("Tareas diarias de RedBeca: {}", r);
         return r;
     }
@@ -475,6 +467,90 @@ public class AutomatizacionesRedBeca {
         notificar(u, "TURNO", "Esta semana (" + inicio + " al " + domingo + ") te toca " + actividad + ".", t.getIdTurno());
         r.add(actividad + " semana " + inicio + ": " + u.getApodo());
         return r;
+    }
+
+    // ==================== Turno diario de cocina ====================
+    // Cada chica conserva su día de la semana (como ya lo hacen en la casa). Si una sale del programa o deja de
+    // participar, su día pasa a quien no tenga día y, si todas tienen, a la que cocina menos días.
+
+    @Transactional
+    public List<String> generarTurnosCocina(LocalDate semana) {
+        List<String> r = new ArrayList<>();
+        LocalDate lunes = semana.with(DayOfWeek.MONDAY);
+        if (!turnosCocina(lunes).isEmpty()) {
+            return r; // la semana ya está repartida
+        }
+        // El reparto más reciente de las últimas 4 semanas. Sin uno anterior no se inventa el orden
+        List<Turno> anterior = List.of();
+        for (int i = 1; i <= 4 && anterior.isEmpty(); i++) {
+            anterior = turnosCocina(lunes.minusWeeks(i));
+        }
+        if (anterior.isEmpty()) {
+            r.add("No se generó el turno de cocina: registra una primera semana en Turnos para seguir ese orden.");
+            return r;
+        }
+        List<Users> usuarias = habilitadas("COCINA", lunes.plusDays(6));
+        if (usuarias.isEmpty()) {
+            r.add("No hay beneficiarias habilitadas para COCINA: no se generó el turno.");
+            return r;
+        }
+        usuarias.sort(Comparator.comparing(Users::getFechaIngreso, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Users::getId));
+        Map<Long, Users> porId = new HashMap<>();
+        Map<Long, Integer> dias = new HashMap<>();
+        usuarias.forEach(u -> { porId.put(u.getId(), u); dias.put(u.getId(), 0); });
+
+        Map<DayOfWeek, Users> reparto = new TreeMap<>();
+        List<DayOfWeek> libres = new ArrayList<>();
+        for (Turno t : anterior) {
+            DayOfWeek dia = t.getFechaProgramada().getDayOfWeek();
+            Users u = porId.get(t.getUser().getId());
+            if (reparto.containsKey(dia)) {
+                continue;
+            }
+            if (u == null) {
+                libres.add(dia);
+            } else {
+                reparto.put(dia, u);
+                dias.merge(u.getId(), 1, Integer::sum);
+            }
+        }
+        libres.removeIf(reparto::containsKey);
+        // Si alguien se queda sin día y hay un día (lunes a sábado) sin cocinera, también se le asigna
+        long sinDia = dias.values().stream().filter(n -> n == 0).count();
+        for (int i = 1; i <= 6 && libres.size() < sinDia; i++) {
+            DayOfWeek dia = DayOfWeek.of(i);
+            if (!reparto.containsKey(dia) && !libres.contains(dia)) {
+                libres.add(dia);
+            }
+        }
+        for (DayOfWeek dia : libres.stream().distinct().sorted().toList()) {
+            Users u = usuarias.stream().min(Comparator.comparingInt((Users x) -> dias.get(x.getId()))).orElseThrow();
+            reparto.put(dia, u);
+            dias.merge(u.getId(), 1, Integer::sum);
+        }
+
+        for (Map.Entry<DayOfWeek, Users> e : reparto.entrySet()) {
+            LocalDate fecha = lunes.with(e.getKey());
+            if (fecha.isBefore(LocalDate.now(LIMA))) {
+                continue; // no se crean turnos de días que ya pasaron
+            }
+            Turno t = new Turno();
+            t.setTipoActividad("COCINA");
+            t.setFechaProgramada(fecha);
+            t.setEstado("PENDIENTE");
+            t.setUser(e.getValue());
+            t.setOrigen("AUTOMATICO");
+            t.setFechaGeneracion(LocalDateTime.now(LIMA));
+            tS.insert(t);
+            r.add("COCINA " + fecha + ": " + e.getValue().getApodo());
+        }
+        return r;
+    }
+
+    private List<Turno> turnosCocina(LocalDate lunes) {
+        return tS.listarPorRangoFechas(lunes, lunes.plusDays(6)).stream()
+                .filter(t -> "COCINA".equalsIgnoreCase(t.getTipoActividad()) && !"CANCELADO".equalsIgnoreCase(t.getEstado()))
+                .toList();
     }
 
     // ==================== Ayudas ====================

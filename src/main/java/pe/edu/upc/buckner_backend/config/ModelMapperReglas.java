@@ -77,6 +77,31 @@ public class ModelMapperReglas {
                 .addMappings(m -> m.map(src -> src.getUser().getId(), RestriccionAlimentariaDTO::setIdUsuario))
                 .implicitMappings();
 
+        // Pendientes de la casa: hay tres usuarias en la misma fila (reportó, responsable y quien lo resolvió)
+        modelMapper.emptyTypeMap(PendienteCasa.class, PendienteCasaDTO.class)
+                .addMappings(m -> {
+                    m.map(PendienteCasa::getIdPendiente, PendienteCasaDTO::setIdPendiente);
+                    m.map(src -> src.getReportadoPor().getId(), PendienteCasaDTO::setIdReportadoPor);
+                    m.map(src -> src.getReportadoPor().getApodo(), PendienteCasaDTO::setApodoReportadoPor);
+                    m.map(src -> src.getResponsable().getId(), PendienteCasaDTO::setIdResponsable);
+                    m.map(src -> src.getResponsable().getApodo(), PendienteCasaDTO::setApodoResponsable);
+                    m.map(src -> src.getResueltoPor().getId(), PendienteCasaDTO::setIdResueltoPor);
+                    m.map(src -> src.getResueltoPor().getApodo(), PendienteCasaDTO::setApodoResueltoPor);
+                })
+                .implicitMappings();
+
+        modelMapper.emptyTypeMap(RespuestaPendiente.class, RespuestaPendienteDTO.class)
+                .addMappings(m -> {
+                    m.map(RespuestaPendiente::getIdRespuesta, RespuestaPendienteDTO::setIdRespuesta);
+                    m.map(RespuestaPendiente::getRespuesta, RespuestaPendienteDTO::setRespuesta);
+                    m.map(RespuestaPendiente::getFechaVisto, RespuestaPendienteDTO::setFechaVisto);
+                    m.map(RespuestaPendiente::getFechaRespuesta, RespuestaPendienteDTO::setFechaRespuesta);
+                    m.map(src -> src.getPendiente().getIdPendiente(), RespuestaPendienteDTO::setIdPendiente);
+                    m.map(src -> src.getUsuario().getId(), RespuestaPendienteDTO::setIdUsuario);
+                    m.map(src -> src.getUsuario().getApodo(), RespuestaPendienteDTO::setApodoUsuario);
+                })
+                .implicitMappings();
+
         // idItem salía del id de la revisión, no del ítem revisado
         modelMapper.emptyTypeMap(RevisionItem.class, RevisionItemDTO.class)
                 .addMappings(m -> m.map(src -> src.getItemRevision().getIdItem(), RevisionItemDTO::setIdItem))

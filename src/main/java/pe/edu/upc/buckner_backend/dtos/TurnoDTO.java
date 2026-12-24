@@ -31,6 +31,10 @@ public class TurnoDTO {
 
     private String origen;
 
+    private String urlEvidencia;
+
+    private LocalDateTime fechaCumplido;
+
 
     public Long getIdTurno() {
         return idTurno;
@@ -110,5 +114,21 @@ public class TurnoDTO {
 
     public void setOrigen(String origen) {
         this.origen = origen;
+    }
+
+    public String getUrlEvidencia() {
+        return urlEvidencia;
+    }
+
+    public void setUrlEvidencia(String urlEvidencia) {
+        this.urlEvidencia = urlEvidencia;
+    }
+
+    public LocalDateTime getFechaCumplido() {
+        return fechaCumplido;
+    }
+
+    public void setFechaCumplido(LocalDateTime fechaCumplido) {
+        this.fechaCumplido = fechaCumplido;
     }
 }

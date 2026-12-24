@@ -45,8 +45,11 @@ public class AutomatizacionController {
     // Ejemplo: POST /api/automatizaciones/rotacion-semanal?tipo=BASURA&semana=2026-12-21
     @PostMapping("/rotacion-semanal")
     public ResponseEntity<List<String>> rotacionSemanal(@RequestParam String tipo, @RequestParam LocalDate semana) {
+        if ("COCINA".equalsIgnoreCase(tipo)) {
+            return ResponseEntity.ok(auto.generarTurnosCocina(semana));
+        }
         if (!"BASURA".equalsIgnoreCase(tipo) && !"COMPRAS".equalsIgnoreCase(tipo)) {
-            throw new BusinessException("El tipo debe ser BASURA o COMPRAS.");
+            throw new BusinessException("El tipo debe ser BASURA, COMPRAS o COCINA.");
         }
         return ResponseEntity.ok(auto.generarRotacionSemanal(tipo, semana));
     }
