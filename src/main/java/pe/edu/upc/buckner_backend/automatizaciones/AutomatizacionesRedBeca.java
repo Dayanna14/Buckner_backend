@@ -240,7 +240,10 @@ public class AutomatizacionesRedBeca {
         LocalDateTime ahora = LocalDateTime.now(LIMA);
 
         // CA-HU028-06 / CA-HU030-06: recordatorio a la responsable cuando falta un día para el vencimiento
-        for (EntregaLimpieza e : eS.listarCorreccionesPorVencer(ahora, ahora.plusDays(1))) {
+        List<EntregaLimpieza> conPlazo = eS.list().stream().filter(AutomatizacionesRedBeca::correccionDeLaAdministracion).toList();
+        List<EntregaLimpieza> porVencer = new ArrayList<>(eS.listarCorreccionesPorVencer(ahora, ahora.plusDays(1)));
+        conPlazo.stream().filter(e -> !ahora.isAfter(e.getFechaLimiteCorreccion()) && !e.getFechaLimiteCorreccion().isAfter(ahora.plusDays(1))).forEach(porVencer::add);
+        for (EntregaLimpieza e : porVencer) {
             Users responsable = e.getTurno().getUser();
             if (!nS.existeNotificacion(responsable.getId(), "RECORDATORIO_CORRECCION", e.getIdEntrega())) {
                 nS.notificar(responsable, "RECORDATORIO_CORRECCION", "Mañana vence el plazo para corregir tu entrega de limpieza "
@@ -249,7 +252,9 @@ public class AutomatizacionesRedBeca {
             }
         }
         // CA-HU028-07 / CA-HU030-07: vencido el plazo, la entrega queda atrasada y se alerta al equipo técnico
-        for (EntregaLimpieza e : eS.listarCorreccionesVencidas(ahora)) {
+        List<EntregaLimpieza> vencidas = new ArrayList<>(eS.listarCorreccionesVencidas(ahora));
+        conPlazo.stream().filter(e -> ahora.isAfter(e.getFechaLimiteCorreccion())).forEach(vencidas::add);
+        for (EntregaLimpieza e : vencidas) {
             Users responsable = e.getTurno().getUser();
             for (Users admin : uS.buscarPorRolYEstado("ADMIN", true)) {
                 if (!nS.existeNotificacion(admin.getId(), "CORRECCION_VENCIDA", e.getIdEntrega())) {
@@ -260,6 +265,13 @@ public class AutomatizacionesRedBeca {
             }
         }
         return r;
+    }
+
+    // La administración le dio un plazo para corregir y todavía no la corrige
+    static boolean correccionDeLaAdministracion(EntregaLimpieza e) {
+        return "OBSERVADA".equalsIgnoreCase(e.getEstadoRevision()) && "NUEVA_CORRECCION".equals(e.getDecisionAdmin())
+                && e.getFechaLimiteCorreccion() != null
+                && (e.getFechaRevision() == null || e.getFechaEntrega() == null || !e.getFechaEntrega().isAfter(e.getFechaRevision()));
     }
 
     // ==================== HU-072 / RF-108: recordatorio de turnos ====================
