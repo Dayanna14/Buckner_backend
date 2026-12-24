@@ -36,6 +36,16 @@ public class EntregaLimpiezaDTO {
 
     private Integer intento;
 
+    private String decisionAdmin; // solo informativo: la pone el servidor
+
+
+    public String getDecisionAdmin() {
+        return decisionAdmin;
+    }
+
+    public void setDecisionAdmin(String decisionAdmin) {
+        this.decisionAdmin = decisionAdmin;
+    }
 
     public Long getIdEntrega() {
         return idEntrega;

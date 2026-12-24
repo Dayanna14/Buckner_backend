@@ -57,7 +57,20 @@ public class EntregaLimpieza {
     private Integer intento = 1; // CA-HU028-04: aumenta cada vez que se pide una nueva revisión
 
 
+    // Lo que decidió la administración en el desacuerdo: ACEPTAR, NUEVA_CORRECCION o MANTENER_RECHAZO.
+    // null = todavía no decide. Se borra cuando la compañera vuelve a revisar.
+    @Column(name = "decision_admin", length = 20)
+    private String decisionAdmin;
+
     public EntregaLimpieza() {
+    }
+
+    public String getDecisionAdmin() {
+        return decisionAdmin;
+    }
+
+    public void setDecisionAdmin(String decisionAdmin) {
+        this.decisionAdmin = decisionAdmin;
     }
 
     public EntregaLimpieza(Long idEntrega, String urlEvidencia, String comentarioUsuaria, LocalDateTime fechaEntrega, String estadoRevision, String observacionRevision, LocalDateTime fechaRevision, Turno turno, Users revisora) {
