@@ -66,6 +66,7 @@ public class RecordatoriosCelular {
         }
         recordarCocinaDeHoy(ahora.toLocalDate());
         reclamarCocinaDeAyer(ahora.toLocalDate());
+        saludarCumpleanos(ahora.toLocalDate());
     }
 
     // 8, 9 y 10 p. m.: falta la foto de la cocina limpia
@@ -124,6 +125,30 @@ public class RecordatoriosCelular {
 
     public static boolean esDeNoche(LocalTime hora) {
         return hora.getHour() >= 23 || hora.getHour() < 7;
+    }
+
+    // A la cumpleañera se le saluda y a las demás se les avisa. El 29 de febrero se celebra el 28 si el año no es bisiesto
+    void saludarCumpleanos(LocalDate hoy) {
+        List<Users> activas = uS.listarActivas();
+        for (Users c : activas) {
+            if (!cumpleHoy(c.getCumpleanos(), hoy)) {
+                continue;
+            }
+            for (Users u : activas) {
+                if (u.getId().equals(c.getId())) {
+                    pushS.enviar(u, "¡Feliz cumpleaños, " + c.getApodo() + "! 🎂", "Que tengas un día muy bonito. Te queremos en casa.", "/inicio", "cumple");
+                } else {
+                    pushS.enviar(u, "Hoy cumple años " + c.getApodo() + " 🎂", "¡No te olvides de saludarla!", "/inicio", "cumple-" + c.getId());
+                }
+            }
+        }
+    }
+
+    static boolean cumpleHoy(String cumpleanos, LocalDate hoy) {
+        if (cumpleanos == null || cumpleanos.isBlank()) {
+            return false;
+        }
+        return java.time.MonthDay.parse("--" + cumpleanos).atYear(hoy.getYear()).equals(hoy);
     }
 
     void recordarCocinaDeHoy(LocalDate hoy) {

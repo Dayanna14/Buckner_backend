@@ -1,6 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
 import pe.edu.upc.buckner_backend.dtos.CambioPasswordDTO;
+import pe.edu.upc.buckner_backend.dtos.CumpleanosDTO;
 import pe.edu.upc.buckner_backend.dtos.PreferenciasDTO;
 
 import pe.edu.upc.buckner_backend.dtos.LoginResponseDTO;
@@ -36,7 +37,9 @@ import pe.edu.upc.buckner_backend.servicesinterfaces.IRoleService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 
 import java.net.URI;
+import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.List;
 
 @RestController
@@ -212,6 +215,27 @@ public class UsersController {
 
         UsersDTOList responseDTO = modelMapper.map(yo, UsersDTOList.class);
         return ResponseEntity.ok(responseDTO);
+    }
+
+    // Cumpleaños (día y mes): cada una pone el suyo desde "Mi perfil"; ADMIN puede poner el de cualquiera
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/{id}/cumpleanos")
+    public ResponseEntity<UsersDTOList> cambiarCumpleanos(@PathVariable Long id, @Valid @RequestBody CumpleanosDTO dto) {
+        Users user = uS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + id));
+        usuariaActual.exigir(user, "Solo puedes cambiar tu propio cumpleaños.");
+
+        String valor = dto.getCumpleanos() == null || dto.getCumpleanos().isBlank() ? null : dto.getCumpleanos();
+        if (valor != null) {
+            try {
+                MonthDay.parse("--" + valor);   // descarta fechas que no existen, como 02-30
+            } catch (DateTimeException ex) {
+                throw new BusinessException("Esa fecha no existe. Revisa el día y el mes.");
+            }
+        }
+        user.setCumpleanos(valor);
+        uS.update(user);   // la contraseña ya está cifrada: no se vuelve a cifrar
+        return ResponseEntity.ok(protegerCorreo(modelMapper.map(user, UsersDTOList.class)));
     }
 
     // ADMIN pone una contraseña temporal (por ejemplo, si una usuaria la olvidó)

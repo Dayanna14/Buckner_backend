@@ -14,6 +14,15 @@ public class UsersDTOList {
     private Boolean aceptaCorreo;
     private Boolean induccionCompleta;
     private LocalDate fechaInduccion;
+    private String cumpleanos; // "MM-dd", sin año
+
+    public String getCumpleanos() {
+        return cumpleanos;
+    }
+
+    public void setCumpleanos(String cumpleanos) {
+        this.cumpleanos = cumpleanos;
+    }
 
     public Long getId() {
         return id;
