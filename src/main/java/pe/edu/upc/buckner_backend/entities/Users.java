@@ -53,6 +53,10 @@ public class Users implements Serializable {
     @Column(name = "fecha_induccion")
     private LocalDate fechaInduccion;
 
+    // Solo día y mes, como "MM-dd": el año no se pide ni se guarda (privacidad)
+    @Column(name = "cumpleanos", length = 5)
+    private String cumpleanos;
+
     // true cuando la contraseña es temporal (la puso ADMIN): debe cambiarla al iniciar sesión
     @Column(name = "debe_cambiar_password", nullable = false, columnDefinition = "boolean default false")
     private Boolean debeCambiarPassword = false;
@@ -74,6 +78,14 @@ public class Users implements Serializable {
     private List<Role> roles = new ArrayList<>();
 
     public Users() {
+    }
+
+    public String getCumpleanos() {
+        return cumpleanos;
+    }
+
+    public void setCumpleanos(String cumpleanos) {
+        this.cumpleanos = cumpleanos;
     }
 
     public Long getId() {
