@@ -12,17 +12,21 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.edu.upc.buckner_backend.dtos.ContarDTO;
+import pe.edu.upc.buckner_backend.dtos.CumplirTurnoDTO;
 import pe.edu.upc.buckner_backend.dtos.TurnoDTO;
 import pe.edu.upc.buckner_backend.entities.GrupoLimpieza;
 import pe.edu.upc.buckner_backend.entities.Turno;
 import pe.edu.upc.buckner_backend.entities.Users;
 import pe.edu.upc.buckner_backend.entities.Zona;
 import pe.edu.upc.buckner_backend.exceptions.ResourceNotFoundException;
+import pe.edu.upc.buckner_backend.securities.UsuariaActual;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IExcepcionTurnoService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.ITurnoService;
 
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IUsersService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IZonaService;
@@ -38,8 +42,13 @@ public class TurnoController {
     private final IZonaService zS;
     private final ModelMapper modelMapper;
     private final IGrupoLimpiezaService glS;
+    private final IExcepcionTurnoService etS;
+    private final UsuariaActual usuariaActual;
 
-    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper, IGrupoLimpiezaService glS, IParticipacionActividadService paS) {
+    public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper, IGrupoLimpiezaService glS, IParticipacionActividadService paS,
+                           IExcepcionTurnoService etS, UsuariaActual usuariaActual) {
+        this.etS = etS;
+        this.usuariaActual = usuariaActual;
         this.paS = paS;
         this.glS = glS;
         this.tS = tS;
@@ -181,6 +190,46 @@ public class TurnoController {
         }
         tS.update(turno);
 
+        return ResponseEntity.ok(modelMapper.map(turno, TurnoDTO.class));
+    }
+
+    // La propia usuaria (o su sustituta) marca su turno: cocina limpia con foto, «ya saqué la basura» o «ya compré»
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/{id}/cumplir")
+    public ResponseEntity<TurnoDTO> cumplir(@PathVariable Long id, @Valid @RequestBody CumplirTurnoDTO dto) {
+        Turno turno = tS.listId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("El turno no existe con el id: " + id));
+        Users responsable = etS.listarSustitucionesAprobadas(id).stream().findFirst()
+                .map(x -> x.getSustituta()).orElse(turno.getUser());
+        usuariaActual.exigir(responsable, "Solo puedes marcar tus turnos.");
+
+        if ("LIMPIEZA".equalsIgnoreCase(turno.getTipoActividad())) {
+            throw new BusinessException("La limpieza de tu zona se entrega con su checklist en Mi limpieza.");
+        }
+        if (!"PENDIENTE".equals(turno.getEstado())) {
+            throw new BusinessException("Este turno ya no está pendiente.");
+        }
+        boolean cocina = "COCINA".equalsIgnoreCase(turno.getTipoActividad());
+        LocalDate desde = cocina ? turno.getFechaProgramada() : turno.getFechaProgramada().minusDays(6);
+        if (desde.isAfter(LocalDate.now(ZoneId.of("America/Lima")))) {
+            throw new BusinessException("Este turno todavía no empieza.");
+        }
+        String fotos = dto.getUrlEvidencia() == null ? "" : dto.getUrlEvidencia().trim();
+        if (cocina && fotos.isEmpty()) {
+            throw new BusinessException("Sube al menos una foto de la cocina limpia.");
+        }
+        for (String foto : fotos.isEmpty() ? new String[0] : fotos.split("\\s+")) {
+            if (!foto.startsWith("https://")) {
+                throw new BusinessException("El enlace de la foto no es válido.");
+            }
+        }
+        turno.setEstado("CUMPLIDO");
+        turno.setUrlEvidencia(fotos.isEmpty() ? null : fotos);
+        turno.setFechaCumplido(LocalDateTime.now(ZoneId.of("America/Lima")));
+        if (dto.getComentario() != null && !dto.getComentario().isBlank()) {
+            turno.setObservaciones(dto.getComentario().trim());
+        }
+        tS.update(turno);
         return ResponseEntity.ok(modelMapper.map(turno, TurnoDTO.class));
     }
 

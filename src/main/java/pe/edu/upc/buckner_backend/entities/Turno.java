@@ -46,6 +46,13 @@ public class Turno {
     @Column(name = "origen", length = 15)
     private String origen; // MANUAL o AUTOMATICO
 
+    // Fotos de que se cumplió (cocina limpia al terminar el día). Varios links separados por espacio
+    @Column(name = "url_evidencia", length = 1000)
+    private String urlEvidencia;
+
+    @Column(name = "fecha_cumplido")
+    private LocalDateTime fechaCumplido;
+
 
     public Turno() {
     }
@@ -146,5 +153,21 @@ public class Turno {
 
     public void setOrigen(String origen) {
         this.origen = origen;
+    }
+
+    public String getUrlEvidencia() {
+        return urlEvidencia;
+    }
+
+    public void setUrlEvidencia(String urlEvidencia) {
+        this.urlEvidencia = urlEvidencia;
+    }
+
+    public LocalDateTime getFechaCumplido() {
+        return fechaCumplido;
+    }
+
+    public void setFechaCumplido(LocalDateTime fechaCumplido) {
+        this.fechaCumplido = fechaCumplido;
     }
 }
