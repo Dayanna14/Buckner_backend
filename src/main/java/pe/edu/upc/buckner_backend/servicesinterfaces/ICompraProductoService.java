@@ -20,5 +20,8 @@ public interface ICompraProductoService {
 
     public List<PrecioProductoDTO> ultimosPrecios();
 
+    // Todos los precios de los últimos seis meses, del más antiguo al más nuevo
+    public List<PrecioProductoDTO> historialPrecios();
+
     public List<Long> yaIngresados(Long idLista);
 }

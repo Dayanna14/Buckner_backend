@@ -30,7 +30,8 @@ class CompraProductoTest {
     private final IProductoService pS = mock(IProductoService.class);
     private final IMovimientoInventarioService miS = mock(IMovimientoInventarioService.class);
     private final IItemListaCompraService ilcS = mock(IItemListaCompraService.class);
-    private final CompraProductoServiceImplement s = new CompraProductoServiceImplement(cpR, npR, pS, miS, ilcS);
+    private final CompraProductoServiceImplement s = new CompraProductoServiceImplement(cpR, npR, pS,
+            new DespensaServiceImplement(pS, miS, null, null, null, null, ilcS, null), ilcS);
     private final Map<String, NombreProducto> memoria = new HashMap<>();
     private final Users luna = new Users();
     private Producto avena;
@@ -121,5 +122,28 @@ class CompraProductoTest {
         assertEquals(0, avena.getStockEstimado().signum());
         assertEquals("PENDIENTE", item.getEstado());
         verify(cpR).deleteAll(List.of(cp));
+    }
+
+    @Test
+    @DisplayName("Lo que las chicas pidieron de aseo se marca mientras alcance y no se queda en la despensa")
+    void listasDeAseo() {
+        Producto shampoo = new Producto();
+        shampoo.setIdProducto(6L);
+        shampoo.setCategoria("Aseo personal");
+        shampoo.setNombre("Shampoo");
+        shampoo.setStockEstimado(BigDecimal.ONE);
+        when(pS.listId(6L)).thenReturn(Optional.of(shampoo));
+        List<ItemListaCompra> pedidos = java.util.stream.Stream.of("1", "2", "1").map(q -> {
+            ItemListaCompra i = new ItemListaCompra();
+            i.setProducto(shampoo);
+            i.setCantidad(new BigDecimal(q));
+            i.setEstado("PENDIENTE");
+            return i;
+        }).toList();
+        when(ilcS.pendientesPersonales(6L)).thenReturn(pedidos);
+        s.registrar(c, List.of(renglon("SHAMPOO", 6L, "3", "3", "30.00")), luna);
+        assertEquals(List.of("COMPRADO", "COMPRADO", "PENDIENTE"), pedidos.stream().map(ItemListaCompra::getEstado).toList());
+        assertEquals(new BigDecimal("10.00"), pedidos.get(0).getPrecioUnitario());
+        assertEquals(BigDecimal.ONE, shampoo.getStockEstimado()); // entraron 3 y se repartieron 3
     }
 }

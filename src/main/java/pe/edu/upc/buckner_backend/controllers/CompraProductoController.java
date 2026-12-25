@@ -36,6 +36,12 @@ public class CompraProductoController {
         return ResponseEntity.ok(cpS.ultimosPrecios());
     }
 
+    // Para comparar tiendas y ver qué subió o bajó
+    @GetMapping("/historial")
+    public ResponseEntity<List<PrecioProductoDTO>> historial() {
+        return ResponseEntity.ok(cpS.historialPrecios());
+    }
+
     @GetMapping("/lista/{idLista}")
     public ResponseEntity<List<Long>> yaIngresados(@PathVariable Long idLista) {
         return ResponseEntity.ok(cpS.yaIngresados(idLista));

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IDespensaService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IParticipacionActividadService;
@@ -44,9 +46,11 @@ public class TurnoController {
     private final IGrupoLimpiezaService glS;
     private final IExcepcionTurnoService etS;
     private final UsuariaActual usuariaActual;
+    private final IDespensaService dS;
 
     public TurnoController(ITurnoService tS, IUsersService uS, IZonaService zS, ModelMapper modelMapper, IGrupoLimpiezaService glS, IParticipacionActividadService paS,
-                           IExcepcionTurnoService etS, UsuariaActual usuariaActual) {
+                           IExcepcionTurnoService etS, UsuariaActual usuariaActual, IDespensaService dS) {
+        this.dS = dS;
         this.etS = etS;
         this.usuariaActual = usuariaActual;
         this.paS = paS;
@@ -194,6 +198,7 @@ public class TurnoController {
     }
 
     // La propia usuaria (o su sustituta) marca su turno: cocina limpia con foto, «ya saqué la basura» o «ya compré»
+    @Transactional
     @PreAuthorize("isAuthenticated()")
     @PutMapping("/{id}/cumplir")
     public ResponseEntity<TurnoDTO> cumplir(@PathVariable Long id, @Valid @RequestBody CumplirTurnoDTO dto) {
@@ -230,7 +235,11 @@ public class TurnoController {
             turno.setObservaciones(dto.getComentario().trim());
         }
         tS.update(turno);
-        return ResponseEntity.ok(modelMapper.map(turno, TurnoDTO.class));
+        TurnoDTO r = modelMapper.map(turno, TurnoDTO.class);
+        if (cocina && !Boolean.TRUE.equals(dto.getOtraComida())) {
+            r.setPlatosDescontados(dS.descontarCocina(turno.getFechaProgramada(), responsable));
+        }
+        return ResponseEntity.ok(r);
     }
 
     @DeleteMapping("/{id}")

@@ -25,4 +25,15 @@ public class CumplirTurnoDTO {
     public void setComentario(String comentario) {
         this.comentario = comentario;
     }
+
+    // Cocina: no se preparó lo del menú, así que no se descuenta
+    private Boolean otraComida;
+
+    public Boolean getOtraComida() {
+        return otraComida;
+    }
+
+    public void setOtraComida(Boolean otraComida) {
+        this.otraComida = otraComida;
+    }
 }

@@ -19,4 +19,6 @@ public interface IMovimientoInventarioRepository extends JpaRepository<Movimient
             "WHERE m.tipo = 'SALIDA' AND CAST(m.fecha AS date) BETWEEN :inicio AND :fin " +
             "GROUP BY p.nombre, p.unidad ORDER BY SUM(m.cantidad) DESC", nativeQuery = true)
     public List<Object[]> mayorConsumo(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+
+    public boolean existsByObservacionStartingWith(String nota);
 }

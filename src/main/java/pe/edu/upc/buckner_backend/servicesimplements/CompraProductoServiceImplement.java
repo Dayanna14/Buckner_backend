@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import java.time.ZoneId;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.upc.buckner_backend.dtos.CompraProductoDTO;
@@ -12,34 +13,30 @@ import pe.edu.upc.buckner_backend.repositories.ICompraProductoRepository;
 import pe.edu.upc.buckner_backend.repositories.INombreProductoRepository;
 import pe.edu.upc.buckner_backend.servicesinterfaces.ICompraProductoService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IItemListaCompraService;
-import pe.edu.upc.buckner_backend.servicesinterfaces.IMovimientoInventarioService;
+import pe.edu.upc.buckner_backend.servicesinterfaces.IDespensaService;
 import pe.edu.upc.buckner_backend.servicesinterfaces.IProductoService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 
 // La compra conectada: comprobante → lista → despensa → precios
 @Service
 public class CompraProductoServiceImplement implements ICompraProductoService {
-    private static final ZoneId LIMA = ZoneId.of("America/Lima");
-
     private final ICompraProductoRepository cpR;
     private final INombreProductoRepository npR;
     private final IProductoService pS;
-    private final IMovimientoInventarioService miS;
+    private final IDespensaService dS;
     private final IItemListaCompraService ilcS;
 
     public CompraProductoServiceImplement(ICompraProductoRepository cpR, INombreProductoRepository npR, IProductoService pS,
-                                          IMovimientoInventarioService miS, IItemListaCompraService ilcS) {
+                                          IDespensaService dS, IItemListaCompraService ilcS) {
         this.cpR = cpR;
         this.npR = npR;
         this.pS = pS;
-        this.miS = miS;
+        this.dS = dS;
         this.ilcS = ilcS;
     }
 
@@ -70,6 +67,7 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
     public int registrar(Comprobante comprobante, List<CompraProductoDTO> renglones, Users quien) {
         Map<Long, BigDecimal[]> porProducto = new LinkedHashMap<>(); // cantidad e importe
         Map<Long, Producto> productos = new HashMap<>();
+        Map<Long, CompraProducto> guardados = new HashMap<>();
         for (CompraProductoDTO r : renglones) {
             Producto p = null;
             if (r.getIdProducto() != null) {
@@ -84,6 +82,7 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
                 cp.setCantidad(r.getCantidad());
                 cp.setImporte(r.getImporte());
                 cpR.save(cp);
+                guardados.putIfAbsent(p.getIdProducto(), cp);
                 BigDecimal[] s = porProducto.computeIfAbsent(p.getIdProducto(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
                 s[0] = s[0].add(r.getCantidad());
                 s[1] = s[1].add(r.getImporte() == null ? BigDecimal.ZERO : r.getImporte());
@@ -92,7 +91,15 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
         }
         for (Map.Entry<Long, BigDecimal[]> e : porProducto.entrySet()) {
             Producto p = productos.get(e.getKey());
-            mover(p, "INGRESO", e.getValue()[0], quien, "Compra " + comprobante.getSerie() + "-" + comprobante.getNumero());
+            String compra = comprobante.getSerie() + "-" + comprobante.getNumero();
+            dS.mover(p, "INGRESO", e.getValue()[0], quien, "Compra " + compra);
+            BigDecimal repartido = marcarAseo(p, e.getValue());
+            if (repartido.signum() > 0) {
+                dS.mover(p, "SALIDA", repartido, quien, "Para las listas de aseo, compra " + compra);
+                CompraProducto primero = guardados.get(p.getIdProducto());
+                primero.setRepartido(repartido);
+                cpR.save(primero);
+            }
         }
         marcarLista(comprobante.getListaCompra(), porProducto);
         return porProducto.size();
@@ -106,9 +113,10 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
         for (CompraProducto cp : lineas) {
             Producto p = cp.getProducto();
             BigDecimal hay = p.getStockEstimado() == null ? BigDecimal.ZERO : p.getStockEstimado();
-            BigDecimal baja = hay.min(cp.getCantidad()); // si ya se usó una parte, no queda en negativo
+            BigDecimal repartido = cp.getRepartido() == null ? BigDecimal.ZERO : cp.getRepartido();
+            BigDecimal baja = hay.min(cp.getCantidad().subtract(repartido).max(BigDecimal.ZERO)); // si ya se usó una parte, no queda en negativo
             if (baja.signum() > 0) {
-                mover(p, "SALIDA", baja, quien, "Se anuló la compra " + comprobante.getSerie() + "-" + comprobante.getNumero());
+                dS.mover(p, "SALIDA", baja, quien, "Se anuló la compra " + comprobante.getSerie() + "-" + comprobante.getNumero());
             }
             quitados.add(p.getIdProducto());
         }
@@ -129,7 +137,16 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
 
     @Override
     public List<PrecioProductoDTO> ultimosPrecios() {
-        return cpR.ultimosPrecios().stream().map(f -> {
+        return precios(cpR.ultimosPrecios());
+    }
+
+    @Override
+    public List<PrecioProductoDTO> historialPrecios() {
+        return precios(cpR.historialPrecios(LocalDate.now(ZoneId.of("America/Lima")).minusMonths(6)));
+    }
+
+    private static List<PrecioProductoDTO> precios(List<Object[]> filas) {
+        return filas.stream().map(f -> {
             PrecioProductoDTO d = new PrecioProductoDTO();
             d.setIdProducto(((Number) f[0]).longValue());
             d.setPrecio((BigDecimal) f[1]);
@@ -142,20 +159,6 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
     @Override
     public List<Long> yaIngresados(Long idLista) {
         return cpR.yaIngresados(idLista);
-    }
-
-    private void mover(Producto p, String tipo, BigDecimal cantidad, Users quien, String nota) {
-        BigDecimal hay = p.getStockEstimado() == null ? BigDecimal.ZERO : p.getStockEstimado();
-        p.setStockEstimado("INGRESO".equals(tipo) ? hay.add(cantidad) : hay.subtract(cantidad));
-        pS.update(p);
-        MovimientoInventario m = new MovimientoInventario();
-        m.setProducto(p);
-        m.setTipo(tipo);
-        m.setCantidad(cantidad);
-        m.setFecha(LocalDateTime.now(LIMA));
-        m.setUsuario(quien);
-        m.setObservacion(nota);
-        miS.insert(m);
     }
 
     private void marcarLista(ListaCompra lista, Map<Long, BigDecimal[]> porProducto) {
@@ -172,6 +175,27 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
                 ilcS.update(i);
             }
         }
+    }
+
+    // Lo que las chicas pidieron en su lista de aseo se marca mientras alcance, primero la lista más antigua.
+    // Devuelve cuánto es de ellas: no se queda en la despensa. La administración revisa y cierra cada lista como siempre
+    private BigDecimal marcarAseo(Producto p, BigDecimal[] compra) {
+        BigDecimal queda = compra[0];
+        if (!"Aseo personal".equalsIgnoreCase(p.getCategoria()) || "Papel higiénico".equalsIgnoreCase(p.getNombre())) {
+            return BigDecimal.ZERO;
+        }
+        for (ItemListaCompra i : ilcS.pendientesPersonales(p.getIdProducto())) {
+            if (i.getCantidad().compareTo(queda) > 0) {
+                continue;
+            }
+            queda = queda.subtract(i.getCantidad());
+            i.setEstado("COMPRADO");
+            if (compra[1].signum() > 0) {
+                i.setPrecioUnitario(compra[1].divide(compra[0], 2, RoundingMode.HALF_UP));
+            }
+            ilcS.update(i);
+        }
+        return compra[0].subtract(queda);
     }
 
     // Lo que se confirma una vez no se vuelve a preguntar

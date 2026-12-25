@@ -28,6 +28,10 @@ public class CompraProducto {
     @Column(name = "importe", precision = 10, scale = 2)
     private BigDecimal importe;
 
+    // Lo que fue para las listas de aseo de las chicas y no se quedó en la despensa
+    @Column(name = "repartido", precision = 10, scale = 3)
+    private BigDecimal repartido;
+
     public CompraProducto() {
     }
 
@@ -69,5 +73,13 @@ public class CompraProducto {
 
     public void setImporte(BigDecimal importe) {
         this.importe = importe;
+    }
+
+    public BigDecimal getRepartido() {
+        return repartido;
+    }
+
+    public void setRepartido(BigDecimal repartido) {
+        this.repartido = repartido;
     }
 }
