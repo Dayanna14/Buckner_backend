@@ -76,6 +76,14 @@ public class ModelMapperReglas {
                 .addMappings(m -> m.skip(Comprobante::setProveedor))
                 .implicitMappings();
 
+        // La lista y el producto los pone el controller: «nombreProducto» y «unidadProducto» se confundían con producto.compra
+        modelMapper.emptyTypeMap(ItemListaCompraDTO.class, ItemListaCompra.class)
+                .addMappings(m -> {
+                    m.skip(ItemListaCompra::setListaCompra);
+                    m.skip(ItemListaCompra::setProducto);
+                })
+                .implicitMappings();
+
         // La relación se llama "user", pero el DTO dice idUsuario
         modelMapper.emptyTypeMap(Turno.class, TurnoDTO.class)
                 .addMappings(m -> m.map(src -> src.getUser().getId(), TurnoDTO::setIdUsuario))

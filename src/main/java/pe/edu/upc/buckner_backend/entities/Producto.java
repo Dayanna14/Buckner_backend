@@ -139,6 +139,6 @@ public class Producto {
         if (compra != null) {
             return compra;
         }
-        return java.util.List.of("Verduras", "Frutas", "Carnes", "Panadería", "Otros").contains(categoria) ? "MERCADO" : "MAKRO";
+        return categoria != null && java.util.List.of("Verduras", "Frutas", "Carnes", "Panadería", "Otros").contains(categoria) ? "MERCADO" : "MAKRO";
     }
 }
