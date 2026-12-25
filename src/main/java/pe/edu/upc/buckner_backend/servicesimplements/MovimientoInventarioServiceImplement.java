@@ -57,4 +57,9 @@ public class MovimientoInventarioServiceImplement implements IMovimientoInventar
     public boolean existeConNota(String nota) {
         return miR.existsByObservacionStartingWith(nota);
     }
+
+    @Override
+    public List<Object[]> gastadoDesde(LocalDate desde) {
+        return miR.gastadoDesde(desde);
+    }
 }

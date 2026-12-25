@@ -181,7 +181,7 @@ public class CompraProductoServiceImplement implements ICompraProductoService {
     // Devuelve cuánto es de ellas: no se queda en la despensa. La administración revisa y cierra cada lista como siempre
     private BigDecimal marcarAseo(Producto p, BigDecimal[] compra) {
         BigDecimal queda = compra[0];
-        if (!"Aseo personal".equalsIgnoreCase(p.getCategoria()) || "Papel higiénico".equalsIgnoreCase(p.getNombre())) {
+        if (!DespensaServiceImplement.esDeCadaChica(p)) {
             return BigDecimal.ZERO;
         }
         for (ItemListaCompra i : ilcS.pendientesPersonales(p.getIdProducto())) {

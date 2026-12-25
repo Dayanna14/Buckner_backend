@@ -63,4 +63,9 @@ public class PlatoMenuServiceImplement implements IPlatoMenuService {
     public List<Object[]> platosRepetidos(Long idMenu, int dias) {
         return pmR.platosRepetidos(idMenu, dias);
     }
+
+    @Override
+    public List<Object[]> porPersonaEntre(LocalDate desde, LocalDate hasta) {
+        return pmR.porPersonaEntre(desde, hasta);
+    }
 }

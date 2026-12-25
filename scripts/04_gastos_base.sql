@@ -54,7 +54,23 @@ CREATE UNIQUE INDEX uq_comprobante_documento
     ON comprobante (COALESCE(id_proveedor, 0), COALESCE(tipo, ''), UPPER(TRIM(serie)), LTRIM(UPPER(TRIM(numero)), '0'))
     WHERE anulado IS NOT TRUE;
 
+-- 5. Dónde se compra cada producto: MAKRO (una vez al mes), MERCADO (cada semana) u OCASION (celebraciones)
+ALTER TABLE producto ADD COLUMN IF NOT EXISTS compra varchar(10);
+-- Culantro y espinaca se compran frescos en el mercado, y molidos en Makro
+INSERT INTO producto (nombre, categoria, unidad, stock_estimado, activo, compra)
+SELECT v.nombre, 'Abarrotes', 'g', 0, true, 'MAKRO' FROM (VALUES ('Culantro molido'), ('Espinaca molida')) AS v(nombre)
+WHERE NOT EXISTS (SELECT 1 FROM producto p WHERE LOWER(p.nombre) = LOWER(v.nombre));
+UPDATE producto SET compra = CASE
+    WHEN nombre IN ('Gaseosa negra') THEN 'OCASION'
+    WHEN nombre IN ('Queso fresco', 'Queso cheddar') THEN 'MERCADO'
+    WHEN nombre IN ('Pollo (pierna o muslo)', 'Pollo entero', 'Pollo broaster', 'Alitas BBQ', 'Chuleta de cerdo', 'Chuleta ahumada', 'Costilla de cerdo', 'Cerdo', 'Pulpa de cerdo', 'Bondiola', 'Pavita (pierna)', 'Hot dog', 'Chorizo', 'Cecina', 'Chicharrón de prensa', 'Hamburguesas', 'Filete de pescado', 'Pescado bonito', 'Pota', 'Pan de molde', 'Frutas congeladas') THEN 'MAKRO'
+    WHEN categoria IN ('Verduras', 'Frutas', 'Carnes', 'Panadería', 'Otros') THEN 'MERCADO'
+    ELSE 'MAKRO' END
+WHERE compra IS NULL;
+
 COMMIT;
 
 -- Comprobación: deben salir 8 filas activas con su código
 SELECT orden, nombre, codigo, activa FROM categoria_gasto ORDER BY orden NULLS LAST, nombre;
+-- Y cuántos productos van en cada compra
+SELECT compra, COUNT(*) FROM producto GROUP BY compra ORDER BY compra;

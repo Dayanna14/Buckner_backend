@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.automatizaciones;
 
+import pe.edu.upc.buckner_backend.servicesimplements.DespensaServiceImplement;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import org.springframework.stereotype.Component;
@@ -32,10 +34,12 @@ public class GeneradorListaCompra {
     private final ITurnoService tS;
     private final IUsersService uS;
     private final INotificacionService nS;
+    private final IDespensaService dS;
 
     public GeneradorListaCompra(IMenuSemanalService msS, IPlatoMenuService pmS, IIngredientePlatoService ipS,
                                 IListaCompraService lcS, IItemListaCompraService ilcS, IProductoService pS,
-                                ITurnoService tS, IUsersService uS, INotificacionService nS) {
+                                ITurnoService tS, IUsersService uS, INotificacionService nS, IDespensaService dS) {
+        this.dS = dS;
         this.uS = uS;
         this.nS = nS;
         this.msS = msS;
@@ -127,23 +131,39 @@ public class GeneradorListaCompra {
             ilcS.listarPorLista(lista.getIdLista()).forEach(i -> ya.put(i.getProducto().getIdProducto(), i));
         }
 
+        List<String> deMakro = new ArrayList<>();
         // Columnas de calcularCompra: 0 id_producto, 1 nombre, 2 unidad, 3 necesaria, 4 hay, 5 por_comprar, 6 verificado
         for (Object[] fila : lcS.calcularCompra(menu.getIdMenuSemanal(), personas)) {
             BigDecimal porComprar = (BigDecimal) fila[5];
             if (porComprar.signum() <= 0) {
                 continue;
             }
-            ItemListaCompra item = ya.get(((Number) fila[0]).longValue());
+            Producto producto = pS.listId(((Number) fila[0]).longValue()).orElseThrow();
+            if ("MAKRO".equals(producto.getCompra())) {
+                // Lo del mes no va al mercado: se pide en Makro y la administración se entera
+                dS.pedirEnMakro(producto, porComprar, duena);
+                deMakro.add(producto.getNombre());
+                continue;
+            }
+            porComprar = DespensaServiceImplement.redondear(porComprar, producto.getUnidad()); // nadie compra 10.8 huevos
+            ItemListaCompra item = ya.get(producto.getIdProducto());
             if (item == null) {
                 item = new ItemListaCompra();
                 item.setListaCompra(lista);
-                item.setProducto(pS.listId(((Number) fila[0]).longValue()).orElseThrow());
+                item.setProducto(producto);
                 item.setCantidad(porComprar);
                 item.setEstado("PENDIENTE");
                 ilcS.insert(item);
             } else if ("PENDIENTE".equals(item.getEstado()) && item.getCantidad().compareTo(porComprar) < 0) {
                 item.setCantidad(porComprar);
                 ilcS.update(item);
+            }
+        }
+        if (!deMakro.isEmpty()) {
+            String nombres = String.join(", ", deMakro.subList(0, Math.min(6, deMakro.size()))) + (deMakro.size() > 6 ? " y " + (deMakro.size() - 6) + " más" : "");
+            for (Users u : uS.buscarPorRolYEstado("ADMIN", true)) {
+                nS.notificar(u, "COMPRA", "Al menú del " + menu.getFechaInicio().getDayOfMonth() + "/" + menu.getFechaInicio().getMonthValue()
+                        + " le falta de Makro: " + nombres + ". Ya está en la lista de Makro.", menu.getIdMenuSemanal());
             }
         }
         return lista;

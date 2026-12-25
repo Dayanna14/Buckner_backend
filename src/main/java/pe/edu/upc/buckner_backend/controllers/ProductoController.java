@@ -83,6 +83,9 @@ public class ProductoController {
             throw new BusinessException("El stock no se modifica directamente. Registra un movimiento de inventario (INGRESO, SALIDA o AJUSTE).");
         }
         producto.setStockEstimado(existente.getStockEstimado());
+        if (dto.getCompra() == null) {
+            producto.setCompra(existente.getCompra());
+        }
         pS.update(producto);
 
         return ResponseEntity.ok(modelMapper.map(producto, ProductoDTO.class));

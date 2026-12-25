@@ -31,7 +31,7 @@ class DespensaTest {
     private final IMenuSemanalService msS = mock(IMenuSemanalService.class);
     private final INotificacionService nS = mock(INotificacionService.class);
     private final DespensaServiceImplement s = new DespensaServiceImplement(pS, miS, pmS, ipS, uS, lcS, ilcS, tS);
-    private final GeneradorListaCompra g = new GeneradorListaCompra(msS, pmS, ipS, lcS, ilcS, pS, tS, uS, nS);
+    private final GeneradorListaCompra g = new GeneradorListaCompra(msS, pmS, ipS, lcS, ilcS, pS, tS, uS, nS, s);
     private final LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
     private final LocalDate domingo = hoy.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY));
     private final Users luna = new Users();
@@ -42,6 +42,7 @@ class DespensaTest {
         Producto p = new Producto();
         p.setIdProducto(id);
         p.setUnidad("kg");
+        p.setCompra("MERCADO");
         p.setStockEstimado(new BigDecimal(stock));
         when(pS.listId(id)).thenReturn(Optional.of(p));
         return p;
@@ -179,5 +180,75 @@ class DespensaTest {
         verify(ilcS, never()).update(any());
         verify(lcS, never()).insert(any());
         assertEquals(new BigDecimal("5"), ya.getCantidad());
+    }
+
+    @Test
+    @DisplayName("Lo de Makro nunca entra a la lista de la semana: va a la del mes")
+    void seAcaboDeMakro() {
+        arroz.setCompra("MAKRO");
+        s.seAcabo(arroz, luna);
+        ArgumentCaptor<ListaCompra> l = ArgumentCaptor.forClass(ListaCompra.class);
+        verify(lcS).insert(l.capture());
+        assertEquals("MAKRO", l.getValue().getTipo());
+        verify(ilcS).insert(any());
+        lentejas.setCompra("OCASION");
+        s.seAcabo(lentejas, luna);
+        verify(ilcS, times(1)).insert(any()); // la gaseosa no se repone
+    }
+
+    @Test
+    @DisplayName("Si la compra de Makro de este mes ya se hizo, se pide para el siguiente")
+    void makroYaComprada() {
+        arroz.setCompra("MAKRO");
+        ListaCompra hecha = new ListaCompra();
+        hecha.setIdLista(20L);
+        hecha.setTipo("MAKRO");
+        hecha.setCerrada(false);
+        hecha.setFecha(hoy.withDayOfMonth(1));
+        when(lcS.list()).thenReturn(List.of(hecha));
+        ItemListaCompra comprado = new ItemListaCompra();
+        comprado.setProducto(arroz);
+        comprado.setEstado("COMPRADO");
+        when(ilcS.listarPorLista(20L)).thenReturn(List.of(comprado));
+        s.seAcabo(arroz, luna);
+        ArgumentCaptor<ListaCompra> l = ArgumentCaptor.forClass(ListaCompra.class);
+        verify(lcS).insert(l.capture());
+        assertEquals(hoy.plusMonths(1).withDayOfMonth(1), l.getValue().getFecha());
+        assertEquals("COMPRADO", comprado.getEstado());
+    }
+
+    @Test
+    @DisplayName("La lista de Makro pide lo que se gasta en un mes menos lo que queda")
+    void armarMakro() {
+        arroz.setCompra("MAKRO");
+        Producto shampoo = producto(3L, "0");
+        shampoo.setCompra("MAKRO");
+        shampoo.setCategoria("Aseo personal");
+        shampoo.setNombre("Shampoo");
+        shampoo.setConsumoDiario(BigDecimal.ONE);
+        when(pS.list()).thenReturn(List.of(arroz, lentejas, shampoo));
+        when(miS.gastadoDesde(any())).thenReturn(List.of(new Object[]{2L, new BigDecimal("5")}, new Object[]{1L, new BigDecimal("9")}));
+        when(pmS.porPersonaEntre(any(), any())).thenReturn(java.util.Collections.singletonList(new Object[]{2L, new BigDecimal("2.8")}));
+        s.armarMakro(luna);
+        ArgumentCaptor<ItemListaCompra> i = ArgumentCaptor.forClass(ItemListaCompra.class);
+        verify(ilcS, times(1)).insert(i.capture()); // ni lentejas (mercado) ni shampoo (lo pide cada una)
+        assertSame(arroz, i.getValue().getProducto());
+        assertEquals(0, new BigDecimal("15").compareTo(i.getValue().getCantidad())); // las recetas piden 2.8 kg por persona en 4 semanas: 15 al mes entre 5; quedan 0.3 → 14.7
+    }
+
+    @Test
+    @DisplayName("El menú aprobado separa: lo fresco a la semana y lo de Makro a la del mes, con aviso")
+    void menuSeparaMakro() {
+        arroz.setCompra("MAKRO");
+        when(uS.buscarPorRolYEstado("ADMIN", true)).thenReturn(List.of(luna));
+        when(lcS.calcularCompra(4L, 5)).thenReturn(List.of(
+                new Object[]{1L, "Lentejas", "kg", new BigDecimal("2"), BigDecimal.ONE, new BigDecimal("1"), true},
+                new Object[]{2L, "Arroz", "kg", new BigDecimal("3"), BigDecimal.ZERO, new BigDecimal("3"), true}));
+        arroz.setNombre("Arroz");
+        assertEquals("SEMANAL", g.alAprobar(4L, luna).getTipo());
+        ArgumentCaptor<ItemListaCompra> i = ArgumentCaptor.forClass(ItemListaCompra.class);
+        verify(ilcS, times(2)).insert(i.capture());
+        assertEquals(List.of("SEMANAL", "MAKRO"), i.getAllValues().stream().map(x -> x.getListaCompra().getTipo()).toList());
+        verify(nS).notificar(eq(luna), eq("COMPRA"), contains("le falta de Makro: Arroz"), any());
     }
 }

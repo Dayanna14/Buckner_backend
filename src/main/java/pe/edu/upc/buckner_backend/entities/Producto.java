@@ -37,6 +37,10 @@ public class Producto {
     private BigDecimal stockMinimo; // Umbral de reposición
 
 
+    // Dónde se compra: MAKRO (una vez al mes), MERCADO (cada semana) u OCASION (solo para celebraciones)
+    @Column(name = "compra", length = 10)
+    private String compra;
+
     public Producto() {
     }
 
@@ -120,5 +124,21 @@ public class Producto {
 
     public void setStockMinimo(BigDecimal stockMinimo) {
         this.stockMinimo = stockMinimo;
+    }
+
+    public String getCompra() {
+        return lugar(compra, categoria);
+    }
+
+    public void setCompra(String compra) {
+        this.compra = compra;
+    }
+
+    // Si nadie lo eligió: lo fresco es del mercado y lo demás de Makro
+    public static String lugar(String compra, String categoria) {
+        if (compra != null) {
+            return compra;
+        }
+        return java.util.List.of("Verduras", "Frutas", "Carnes", "Panadería", "Otros").contains(categoria) ? "MERCADO" : "MAKRO";
     }
 }

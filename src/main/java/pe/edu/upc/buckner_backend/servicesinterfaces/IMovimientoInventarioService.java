@@ -19,4 +19,6 @@ public interface IMovimientoInventarioService {
     public List<Object[]> mayorConsumo(LocalDate inicio, LocalDate fin);
 
     public boolean existeConNota(String nota);
+
+    public List<Object[]> gastadoDesde(LocalDate desde);
 }

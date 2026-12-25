@@ -28,4 +28,11 @@ public interface IPlatoMenuRepository extends JpaRepository<PlatoMenu, Long> {
             "GROUP BY pm.fecha, p.nombre " +
             "ORDER BY pm.fecha", nativeQuery = true)
     public List<Object[]> platosRepetidos(@Param("idMenu") Long idMenu, @Param("dias") int dias);
+
+    // Lo que piden por persona los platos de esos días, por producto
+    @Query(value = "SELECT ip.id_producto, SUM(ip.cantidad_por_persona) FROM plato_menu pm " +
+            "JOIN menu_semanal ms ON ms.id_menu_semanal = pm.id_menu AND ms.estado IN ('APROBADO', 'PUBLICADO') " +
+            "JOIN ingrediente_plato ip ON ip.id_version = pm.id_version " +
+            "WHERE pm.fecha BETWEEN :desde AND :hasta GROUP BY ip.id_producto", nativeQuery = true)
+    public List<Object[]> porPersonaEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }

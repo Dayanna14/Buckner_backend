@@ -35,7 +35,7 @@ public interface IListaCompraRepository  extends JpaRepository<ListaCompra, Long
             "  GREATEST(0, e.cantidad - q.cantidad) AS por_comprar, " +
             "  (EXISTS (SELECT 1 FROM movimiento_inventario m WHERE m.id_producto = p.id_producto AND m.fecha >= CURRENT_DATE - 35) " +
             "   OR EXISTS (SELECT 1 FROM inventario_detalle d JOIN inventario_mensual im ON im.id_inventario = d.id_inventario " +
-            "              WHERE d.id_producto = p.id_producto AND im.fecha_conteo >= CURRENT_DATE - 35)) AS verificado " +
+            "              WHERE d.id_producto = p.id_producto AND im.fecha_conteo >= CURRENT_DATE - 35)) AS verificado, p.compra, p.categoria " +
             "FROM pedido e JOIN producto p ON p.id_producto = e.id_producto JOIN queda q ON q.id_producto = p.id_producto " +
             "ORDER BY p.nombre", nativeQuery = true)
     public List<Object[]> calcularCompra(@Param("idMenu") Long idMenu, @Param("personas") int personas);

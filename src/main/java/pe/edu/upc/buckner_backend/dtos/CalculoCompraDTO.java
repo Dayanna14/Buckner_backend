@@ -67,4 +67,14 @@ public class CalculoCompraDTO {
     public void setVerificado(Boolean verificado) {
         this.verificado = verificado;
     }
+
+    private String compra; // MAKRO, MERCADO u OCASION
+
+    public String getCompra() {
+        return compra;
+    }
+
+    public void setCompra(String compra) {
+        this.compra = compra;
+    }
 }

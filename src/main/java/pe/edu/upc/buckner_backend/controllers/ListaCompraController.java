@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IDespensaService;
+import pe.edu.upc.buckner_backend.entities.Producto;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,6 +37,7 @@ public class ListaCompraController {
     private final IUsersService uS;
     private final GeneradorListaCompra generador;
     private final UsuariaActual usuariaActual;
+    private final IDespensaService dS;
 
     // Lista de aseo personal de una chica: solo la ven ella y la administración
     public static final String PERSONAL = "PERSONAL";
@@ -55,7 +58,8 @@ public class ListaCompraController {
     }
 
     public ListaCompraController(IListaCompraService lcS, IUsersService uS,
-                                 GeneradorListaCompra generador, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+                                 GeneradorListaCompra generador, UsuariaActual usuariaActual, IDespensaService dS, ModelMapper modelMapper) {
+        this.dS = dS;
         this.modelMapper = modelMapper;
         this.lcS = lcS;
         this.uS = uS;
@@ -77,6 +81,15 @@ public class ListaCompraController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // La compra del mes: se arma sola el 28, y con este botón cuando haga falta
+    @PreAuthorize("hasAnyAuthority('ADMIN','DELEGADA')")
+    @PostMapping("/makro")
+    public ResponseEntity<ListaCompraDTO> armarMakro() {
+        Users quien = usuariaActual.obtener()
+                .orElseThrow(() -> new BusinessException("No se identificó a la usuaria que arma la lista."));
+        return ResponseEntity.ok(modelMapper.map(dS.armarMakro(quien), ListaCompraDTO.class));
+    }
+
     // HU-051: detalle del cálculo (necesario, existencia confirmada, por comprar y si está verificado)
     @GetMapping("/calculo")
     public ResponseEntity<List<CalculoCompraDTO>> calculo(@RequestParam Long idMenuSemanal,
@@ -94,6 +107,7 @@ public class ListaCompraController {
                     dto.setExistenciaConfirmada((BigDecimal) item[4]);
                     dto.setCantidadPorComprar((BigDecimal) item[5]);
                     dto.setVerificado((Boolean) item[6]);
+                    dto.setCompra(Producto.lugar((String) item[7], (String) item[8]));
                     return dto;
                 }).toList();
 
