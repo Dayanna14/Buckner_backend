@@ -32,7 +32,7 @@ class RegistroGastoTest {
     private final IListaCompraService lcS = mock(IListaCompraService.class);
     private final ITurnoService tS = mock(ITurnoService.class);
     private final IExcepcionTurnoService etS = mock(IExcepcionTurnoService.class);
-    private final RegistroGastoServiceImplement s = new RegistroGastoServiceImplement(cS, gS, cgS, pS, peS, rmS, lcS, tS, etS);
+    private final RegistroGastoServiceImplement s = new RegistroGastoServiceImplement(cS, gS, cgS, pS, peS, rmS, lcS, tS, etS, mock(ICompraProductoService.class));
     private final LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
     private Users luna, sofia;
 

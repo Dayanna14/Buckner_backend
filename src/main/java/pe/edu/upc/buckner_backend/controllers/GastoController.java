@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.ICompraProductoService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -44,8 +45,11 @@ public class GastoController {
     private final IHistorialGastoService hgS;
     private final UsuariaActual usuariaActual;
 
+    private final ICompraProductoService cpS;
+
     public GastoController(IGastoService gS, ICategoriaGastoService cgS, IUsersService uS, IComprobanteService cS, IReporteMensualService rmS,
-                           IHistorialGastoService hgS, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+                           IHistorialGastoService hgS, UsuariaActual usuariaActual, ModelMapper modelMapper, ICompraProductoService cpS) {
+        this.cpS = cpS;
         this.modelMapper = modelMapper;
         this.hgS = hgS;
         this.usuariaActual = usuariaActual;
@@ -218,6 +222,8 @@ public class GastoController {
         if (x.getComprobante() != null) {
             x.getComprobante().setAnulado(true); // el mismo papel se puede volver a subir bien
             cS.update(x.getComprobante());
+            cpS.revertir(x.getComprobante(), usuariaActual.obtener()
+                    .orElseThrow(() -> new BusinessException("No se identificó a la usuaria que anula el gasto.")));
         }
 
         HistorialGasto h = new HistorialGasto();

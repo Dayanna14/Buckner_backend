@@ -8,6 +8,7 @@ public class GastoRegistradoDTO {
     private String codigo;
     private Boolean facturaCorrecta;
     private Boolean turnoCerrado;
+    private Integer productosEnDespensa;
 
     public Long getIdComprobante() {
         return idComprobante;
@@ -55,5 +56,13 @@ public class GastoRegistradoDTO {
 
     public void setTurnoCerrado(Boolean turnoCerrado) {
         this.turnoCerrado = turnoCerrado;
+    }
+
+    public Integer getProductosEnDespensa() {
+        return productosEnDespensa;
+    }
+
+    public void setProductosEnDespensa(Integer productosEnDespensa) {
+        this.productosEnDespensa = productosEnDespensa;
     }
 }

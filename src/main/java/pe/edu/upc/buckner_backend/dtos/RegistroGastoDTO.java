@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.Valid;
+import java.util.List;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -49,6 +51,11 @@ public class RegistroGastoDTO {
     private String fotoUrl;
 
     private Boolean leidoPorIa = false;
+
+    // Los productos ya confirmados. Vacío: solo se guarda el gasto
+    @Valid
+    @Size(max = 200, message = "Son demasiados productos para un solo comprobante.")
+    private List<CompraProductoDTO> productos;
 
     // Si la compra es de la lista de la semana
     private Long idLista;
@@ -167,5 +174,13 @@ public class RegistroGastoDTO {
 
     public void setVuelto(BigDecimal vuelto) {
         this.vuelto = vuelto;
+    }
+
+    public List<CompraProductoDTO> getProductos() {
+        return productos;
+    }
+
+    public void setProductos(List<CompraProductoDTO> productos) {
+        this.productos = productos;
     }
 }

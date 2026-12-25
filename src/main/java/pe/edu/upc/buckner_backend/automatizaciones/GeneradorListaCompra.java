@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * HU-050 y HU-051: crea la lista SEMANAL a partir de un menú APROBADO o PUBLICADO (RN-63 a RN-71).
  * Las cantidades salen de la consulta calcularCompra del repositorio de listas (necesaria = cantidad por
- * persona x personas; por comprar = necesaria - lo contado en el último inventario CERRADO).
+ * persona x personas; por comprar = necesaria - lo que hay hoy en la despensa).
  * Aquí solo se guardan como ítems PENDIENTE los productos con cantidad por comprar mayor que cero.
  * La lista queda con fecha del domingo anterior a la semana (RN-72) y a nombre de la responsable de COMPRAS.
  */
@@ -102,7 +102,7 @@ public class GeneradorListaCompra {
         lista.setUsuario(responsable != null ? responsable : solicitante);
         lcS.insert(lista);
 
-        // Columnas de calcularCompra: 0 id_producto, 1 nombre, 2 unidad, 3 necesaria, 4 contada, 5 por_comprar, 6 verificado
+        // Columnas de calcularCompra: 0 id_producto, 1 nombre, 2 unidad, 3 necesaria, 4 hay, 5 por_comprar, 6 verificado
         for (Object[] fila : lcS.calcularCompra(menu.getIdMenuSemanal(), personas)) {
             BigDecimal porComprar = (BigDecimal) fila[5];
             if (porComprar.signum() > 0) {

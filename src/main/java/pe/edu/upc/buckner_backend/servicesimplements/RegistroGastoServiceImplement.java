@@ -29,6 +29,7 @@ public class RegistroGastoServiceImplement implements IRegistroGastoService {
     private final IListaCompraService lcS;
     private final ITurnoService tS;
     private final IExcepcionTurnoService etS;
+    private final ICompraProductoService cpS;
 
     // RUC de Buckner Perú: las facturas deben salir a su nombre
     @Value("${redbeca.ruc-residencia:20513860511}")
@@ -36,7 +37,8 @@ public class RegistroGastoServiceImplement implements IRegistroGastoService {
 
     public RegistroGastoServiceImplement(IComprobanteService cS, IGastoService gS, ICategoriaGastoService cgS, IProveedorService pS,
                                          IPeriodoEconomicoService peS, IReporteMensualService rmS, IListaCompraService lcS,
-                                         ITurnoService tS, IExcepcionTurnoService etS) {
+                                         ITurnoService tS, IExcepcionTurnoService etS, ICompraProductoService cpS) {
+        this.cpS = cpS;
         this.cS = cS;
         this.gS = gS;
         this.cgS = cgS;
@@ -125,6 +127,7 @@ public class RegistroGastoServiceImplement implements IRegistroGastoService {
         r.setGrupo(grupo.getNombre());
         r.setCodigo(grupo.getCodigo());
         r.setFacturaCorrecta(!"F".equals(dto.getTipo()) || rucResidencia.equals(dto.getRucCliente()));
+        r.setProductosEnDespensa(dto.getProductos() == null ? 0 : cpS.registrar(c, dto.getProductos(), quienCompro));
         r.setTurnoCerrado(lista != null && cerrarTurnoDeCompras(quienCompro, hoy));
         return r;
     }
