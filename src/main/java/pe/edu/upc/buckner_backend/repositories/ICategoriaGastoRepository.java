@@ -8,6 +8,6 @@ import java.util.List;
 
 @Repository
 public interface ICategoriaGastoRepository extends JpaRepository<CategoriaGasto, Long> {
-    public List<CategoriaGasto> findByActivaTrueOrderByNombreAsc();
+    public List<CategoriaGasto> findByActivaTrueOrderByOrdenAscNombreAsc();
     public boolean existsByNombreIgnoreCase(String nombre);
 }

@@ -6,7 +6,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "comprobante", uniqueConstraints = @UniqueConstraint(columnNames = {"serie", "numero"}))
+// Dos tiendas pueden tener la misma serie y número: lo que no se repite es tienda + tipo + serie + número
+// (índice uq_comprobante_documento, en scripts/04_gastos_base.sql)
+@Table(name = "comprobante")
 public class Comprobante {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,6 +34,22 @@ public class Comprobante {
 
     @Column(name = "foto_url", length = 300)
     private String fotoUrl;
+
+    // F factura, B boleta, R recibo de Buckner, O operación bancaria, RHE recibo por honorarios
+    @Column(name = "tipo", length = 3)
+    private String tipo;
+
+    // RUC a nombre de quien se emitió: sirve para avisar si no es el de Buckner
+    @Column(name = "ruc_cliente", length = 11)
+    private String rucCliente;
+
+    // Nombre de quien vendió cuando no hay RUC (mercado, banco, recibo por honorarios)
+    @Column(name = "emisor_nombre", length = 150)
+    private String emisorNombre;
+
+    @ManyToOne
+    @JoinColumn(name = "id_proveedor")
+    private Proveedor proveedor;
 
     @Column(name = "leido_por_ia", nullable = false)
     private Boolean leidoPorIa;
@@ -162,5 +180,37 @@ public class Comprobante {
 
     public void setConfirmadoPor(Users confirmadoPor) {
         this.confirmadoPor = confirmadoPor;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
+
+    public String getRucCliente() {
+        return rucCliente;
+    }
+
+    public void setRucCliente(String rucCliente) {
+        this.rucCliente = rucCliente;
+    }
+
+    public String getEmisorNombre() {
+        return emisorNombre;
+    }
+
+    public void setEmisorNombre(String emisorNombre) {
+        this.emisorNombre = emisorNombre;
+    }
+
+    public Proveedor getProveedor() {
+        return proveedor;
+    }
+
+    public void setProveedor(Proveedor proveedor) {
+        this.proveedor = proveedor;
     }
 }

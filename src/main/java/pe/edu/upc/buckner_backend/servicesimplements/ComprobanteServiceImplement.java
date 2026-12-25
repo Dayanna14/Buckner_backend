@@ -56,8 +56,8 @@ public class ComprobanteServiceImplement implements IComprobanteService {
     }
 
     @Override
-    public boolean existeSerieNumero(String serie, String numero, Long idExcluido) {
-        return cR.existsBySerieIgnoreCaseAndNumeroIgnoreCaseAndIdComprobanteNot(serie, numero, idExcluido == null ? -1L : idExcluido);
+    public boolean existeDocumento(Long idProveedor, String tipo, String serie, String numero, Long idExcluido) {
+        return cR.existeDocumento(idProveedor, tipo, serie, numero, idExcluido == null ? -1L : idExcluido);
     }
 
     @Override
@@ -68,5 +68,21 @@ public class ComprobanteServiceImplement implements IComprobanteService {
     @Override
     public boolean existenSinConfirmar(Long idLista) {
         return cR.existsByListaCompra_IdListaAndConfirmadoPorIsNull(idLista);
+    }
+
+    @Override
+    public Optional<Comprobante> buscarDocumento(String ruc, String tipo, String serie, String numero) {
+        return cR.buscarDocumento(ruc, tipo, serie, numero);
+    }
+
+    @Override
+    public List<Comprobante> ultimosDe(Long idUsuario) {
+        return cR.findTop20ByUsuario_IdOrderByFechaDescIdComprobanteDesc(idUsuario);
+    }
+
+    @Override
+    public String siguienteRecibo() {
+        Long ultimo = cR.ultimoRecibo();
+        return ultimo == null ? "" : String.format("%06d", ultimo + 1);
     }
 }

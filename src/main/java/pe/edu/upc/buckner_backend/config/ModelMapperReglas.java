@@ -60,6 +60,22 @@ public class ModelMapperReglas {
 
         // ---------- Campos que ModelMapper llenaba mal o dejaba en null ----------
 
+        // Comprobante: el RUC y el nombre de la tienda están dentro de proveedor, y "tipo" también existe en la lista
+        modelMapper.emptyTypeMap(Comprobante.class, ComprobanteDTO.class)
+                .addMappings(m -> {
+                    m.map(Comprobante::getTipo, ComprobanteDTO::setTipo);
+                    m.map(Comprobante::getRucCliente, ComprobanteDTO::setRucCliente);
+                    m.map(src -> src.getProveedor().getIdProveedor(), ComprobanteDTO::setIdProveedor);
+                    m.map(src -> src.getProveedor().getRuc(), ComprobanteDTO::setRucEmisor);
+                    m.map(src -> src.getProveedor().getRazonSocial(), ComprobanteDTO::setRazonSocial);
+                })
+                .implicitMappings();
+
+        // Al registrar, la tienda la busca o la crea el controller con el RUC
+        modelMapper.emptyTypeMap(ComprobanteDTO.class, Comprobante.class)
+                .addMappings(m -> m.skip(Comprobante::setProveedor))
+                .implicitMappings();
+
         // La relación se llama "user", pero el DTO dice idUsuario
         modelMapper.emptyTypeMap(Turno.class, TurnoDTO.class)
                 .addMappings(m -> m.map(src -> src.getUser().getId(), TurnoDTO::setIdUsuario))
