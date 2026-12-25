@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 
 
@@ -32,6 +33,9 @@ public class ProductoDTO {
 
     @PositiveOrZero(message = "El stock mínimo no puede ser negativo.")
     private BigDecimal stockMinimo;
+
+    @Pattern(regexp = "^(MAKRO|MERCADO|OCASION)$", message = "Elige si se compra en Makro, en el mercado o solo en una ocasión.")
+    private String compra;
 
 
     public Long getIdProducto() {
@@ -104,5 +108,13 @@ public class ProductoDTO {
 
     public void setStockMinimo(BigDecimal stockMinimo) {
         this.stockMinimo = stockMinimo;
+    }
+
+    public String getCompra() {
+        return compra;
+    }
+
+    public void setCompra(String compra) {
+        this.compra = compra;
     }
 }

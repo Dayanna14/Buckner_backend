@@ -70,6 +70,8 @@ public class CategoriaGastoController {
         return ResponseEntity.ok(responseDTO);
     }
 
+    // Quien sube un comprobante elige el grupo
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/activas")
     public ResponseEntity<List<CategoriaGastoDTO>> listarActivas() {
         List<CategoriaGastoDTO> lista = cgS.listarActivas()
@@ -86,6 +88,8 @@ public class CategoriaGastoController {
                 .orElseThrow(() -> new ResourceNotFoundException("La categoría de gasto con id " + dto.getIdCategoria() + " no existe."));
 
         existente.setNombre(dto.getNombre());
+        existente.setCodigo(dto.getCodigo());
+        existente.setOrden(dto.getOrden());
         existente.setActiva(dto.getActiva());
         if (existente.getActiva() == null) {
             existente.setActiva(true);

@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.dtos;
 
+import java.util.List;
 import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -130,5 +131,16 @@ public class TurnoDTO {
 
     public void setFechaCumplido(LocalDateTime fechaCumplido) {
         this.fechaCumplido = fechaCumplido;
+    }
+
+    // Solo al cerrar la cocina: los platos que bajaron de la despensa
+    private List<String> platosDescontados;
+
+    public List<String> getPlatosDescontados() {
+        return platosDescontados;
+    }
+
+    public void setPlatosDescontados(List<String> platosDescontados) {
+        this.platosDescontados = platosDescontados;
     }
 }

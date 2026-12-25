@@ -54,4 +54,9 @@ public class ItemListaCompraServiceImplement implements IItemListaCompraService 
                 ? ilcR.existsByListaCompra_IdListaAndProducto_IdProducto(idLista, idProducto)
                 : ilcR.existsByListaCompra_IdListaAndProducto_IdProductoAndIdItemNot(idLista, idProducto, idItemExcluido);
     }
+
+    @Override
+    public List<ItemListaCompra> pendientesPersonales(Long idProducto) {
+        return ilcR.pendientesPersonales(idProducto);
+    }
 }

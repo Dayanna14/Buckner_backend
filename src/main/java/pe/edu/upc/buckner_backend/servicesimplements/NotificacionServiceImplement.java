@@ -89,6 +89,10 @@ public class NotificacionServiceImplement implements INotificacionService {
             case "TURNO", "RECORDATORIO" -> "Tu turno";
             case "ENTREGA", "RECORDATORIO_CORRECCION" -> "Tu limpieza";
             case "MENU" -> "Menú de la semana";
+            case "BOLETA" -> "Falta una foto";
+            case "RESTRICCION" -> "Restricción de comida";
+            case "COMPRA", "DESPENSA" -> "Compras de la casa";
+            case "INFORME" -> "Informe del mes";
             case "AVISO" -> "Aviso de la casa";
             case "PEDIDO" -> "Te pidieron ayuda";
             case "RESPUESTA" -> "Te respondieron";
@@ -102,6 +106,10 @@ public class NotificacionServiceImplement implements INotificacionService {
             case "TURNO", "RECORDATORIO" -> "/limpieza/mis-turnos";
             case "ENTREGA", "RECORDATORIO_CORRECCION" -> "/limpieza/mi-limpieza";
             case "MENU" -> "/cocina/menu";
+            case "BOLETA" -> "/facturas/subir";
+            case "RESTRICCION" -> "/cocina/armar";
+            case "COMPRA", "DESPENSA" -> "/compras";
+            case "INFORME" -> "/gastos/cerrar";
             case "PENDIENTE" -> "/pendientes";
             case "PEDIDO" -> "/avisos/listar";
             default -> "/avisos";

@@ -18,7 +18,16 @@ public interface IComprobanteService {
 
     public List<Object[]> gastoPorMesYTipo(LocalDate inicio, LocalDate fin);
 
-    public boolean existeSerieNumero(String serie, String numero, Long idExcluido);
+    public boolean existeDocumento(Long idProveedor, String tipo, String serie, String numero, Long idExcluido);
     public BigDecimal sumarPorLista(Long idLista);
     public boolean existenSinConfirmar(Long idLista);
+
+    public Optional<Comprobante> buscarDocumento(String ruc, String tipo, String serie, String numero);
+
+    public List<Comprobante> ultimosDe(Long idUsuario);
+
+    // El número que sigue en el talonario, con sus ceros (005113). Vacío si todavía no hay ninguno
+    public String siguienteRecibo();
+
+    public List<Object[]> recibosRegistrados();
 }

@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.IDespensaService;
+import org.springframework.transaction.annotation.Transactional;
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -28,14 +30,17 @@ public class ReporteDespensaController {
     private final IReporteDespensaService rdS;
     private final IProductoService pS;
     private final IUsersService uS;
+    private final IDespensaService dS;
 
-    public ReporteDespensaController(IReporteDespensaService rdS, IProductoService pS, IUsersService uS, ModelMapper modelMapper) {
+    public ReporteDespensaController(IReporteDespensaService rdS, IProductoService pS, IUsersService uS, IDespensaService dS, ModelMapper modelMapper) {
+        this.dS = dS;
         this.modelMapper = modelMapper;
         this.rdS = rdS;
         this.pS = pS;
         this.uS = uS;
     }
 
+    @Transactional
     @PostMapping
     public ResponseEntity<ReporteDespensaDTO> registrar(@Valid @RequestBody ReporteDespensaDTO dto) {
         Producto producto = pS.listId(dto.getIdProducto())
@@ -49,6 +54,10 @@ public class ReporteDespensaController {
         rd.setUsuario(usuario);
 
         rdS.insert(rd);
+        // «Se acabó» entra directo a la lista de compras
+        if ("AGOTADO".equalsIgnoreCase(rd.getTipo())) {
+            dS.seAcabo(producto, usuario);
+        }
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()

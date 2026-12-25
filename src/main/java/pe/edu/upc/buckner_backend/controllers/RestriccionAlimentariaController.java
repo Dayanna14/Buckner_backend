@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.INotificacionService;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import jakarta.validation.Valid;
@@ -24,8 +25,10 @@ public class RestriccionAlimentariaController {
     private final ModelMapper modelMapper;
     private final IRestriccionAlimentariaService raS;
     private final IUsersService uS;
+    private final INotificacionService nS;
 
-    public RestriccionAlimentariaController(ModelMapper modelMapper, IRestriccionAlimentariaService raS, IUsersService uS) {
+    public RestriccionAlimentariaController(ModelMapper modelMapper, IRestriccionAlimentariaService raS, IUsersService uS, INotificacionService nS) {
+        this.nS = nS;
         this.modelMapper = modelMapper;
         this.raS = raS;
         this.uS = uS;
@@ -66,6 +69,7 @@ public class RestriccionAlimentariaController {
         ra.setUser(user);
 
         raS.insert(ra);
+        avisarDelegada(user);
 
         RestriccionAlimentariaDTO responseDTO = modelMapper.map(ra, RestriccionAlimentariaDTO.class);
 
@@ -86,15 +90,27 @@ public class RestriccionAlimentariaController {
         Users user = uS.listId(dto.getIdUsuario())
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la usuaria con el id: " + dto.getIdUsuario()));
 
+        boolean cambia = Boolean.TRUE.equals(dto.getActiva())
+                && (!Boolean.TRUE.equals(existente.getActiva()) || !existente.getDescripcion().equals(dto.getDescripcion()));
         existente.setDescripcion(dto.getDescripcion());
         existente.setObservaciones(dto.getObservaciones());
         existente.setActiva(dto.getActiva());
         existente.setUser(user);
 
         raS.update(existente);
+        if (cambia) {
+            avisarDelegada(user);
+        }
 
         RestriccionAlimentariaDTO responseDTO = modelMapper.map(existente, RestriccionAlimentariaDTO.class);
         return ResponseEntity.ok(responseDTO);
+    }
+
+    // Quien arma el menú se entera al momento. El aviso no dice cuál es: es un dato de salud y se ve en la pantalla del celular
+    private void avisarDelegada(Users user) {
+        for (Users d : uS.buscarPorRolYEstado("DELEGADA", true)) {
+            nS.notificar(d, "RESTRICCION", user.getApodo() + " tiene una restricción de comida nueva. Mírala antes de armar el menú.", user.getId());
+        }
     }
 
     @DeleteMapping("/{id}")

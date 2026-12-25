@@ -26,10 +26,10 @@ WHERE NOT EXISTS (SELECT 1 FROM zona z WHERE z.nombre = v.nombre)
 ORDER BY v.orden;
 
 -- 2. Categorías de gasto (las que la administración reporta a Buckner)
-INSERT INTO categoria_gasto (nombre, activa)
-SELECT v.nombre, true
-FROM (VALUES (1,'Alimentación'), (2,'Salud'), (3,'Educación'), (4,'Vivienda y aseo'), (5,'Ropa'),
-             (6,'Mantenimiento'), (7,'Actividades'), (8,'Movilidad'), (9,'Gastos administrativos')) AS v(orden, nombre)
+INSERT INTO categoria_gasto (nombre, codigo, orden, activa)
+SELECT v.nombre, v.codigo, v.orden, true
+FROM (VALUES (1,'Alimentación','0302'), (2,'Educación','0302'), (3,'Salud','0302'), (4,'Aseo, vivienda y vestido','0302'),
+             (5,'Actividades','0302'), (6,'Mantenimiento','0303'), (7,'Movilidad','0304'), (8,'Gastos administrativos','0305')) AS v(orden, nombre, codigo)
 WHERE NOT EXISTS (SELECT 1 FROM categoria_gasto g WHERE g.nombre = v.nombre)
 ORDER BY v.orden;
 

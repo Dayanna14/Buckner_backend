@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
@@ -43,6 +45,28 @@ public class ComprobanteDTO {
     private Long idUsuario;
 
     private Long idConfirmadoPor;
+
+    @Pattern(regexp = "^(F|B|R|O|RHE)$", message = "El tipo de comprobante no es válido.")
+    private String tipo;
+
+    @Pattern(regexp = "^[0-9]{11}$", message = "El RUC del cliente tiene 11 números.")
+    private String rucCliente;
+
+    // La tienda: con el RUC del emisor el sistema la busca o la crea
+    private Long idProveedor;
+
+    private String rucEmisor;
+
+    @Size(max = 150, message = "El nombre de la tienda no puede superar 150 caracteres.")
+    private String razonSocial;
+
+    @Size(max = 150, message = "El nombre de quien vendió no puede superar 150 caracteres.")
+    private String emisorNombre;
+
+    // Solo los cambia la administración (o quien sube la foto nueva) con sus propias rutas
+    private Boolean fotoObservada;
+    private Boolean nombreRevisado;
+    private Boolean anulado;
 
     // Campos informativos al listar
     private String apodoUsuario;
@@ -158,5 +182,77 @@ public class ComprobanteDTO {
 
     public void setApodoConfirmadoPor(String apodoConfirmadoPor) {
         this.apodoConfirmadoPor = apodoConfirmadoPor;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
+
+    public String getRucCliente() {
+        return rucCliente;
+    }
+
+    public void setRucCliente(String rucCliente) {
+        this.rucCliente = rucCliente;
+    }
+
+    public String getEmisorNombre() {
+        return emisorNombre;
+    }
+
+    public void setEmisorNombre(String emisorNombre) {
+        this.emisorNombre = emisorNombre;
+    }
+
+    public Long getIdProveedor() {
+        return idProveedor;
+    }
+
+    public void setIdProveedor(Long idProveedor) {
+        this.idProveedor = idProveedor;
+    }
+
+    public String getRucEmisor() {
+        return rucEmisor;
+    }
+
+    public void setRucEmisor(String rucEmisor) {
+        this.rucEmisor = rucEmisor;
+    }
+
+    public String getRazonSocial() {
+        return razonSocial;
+    }
+
+    public void setRazonSocial(String razonSocial) {
+        this.razonSocial = razonSocial;
+    }
+
+    public Boolean getNombreRevisado() {
+        return nombreRevisado;
+    }
+
+    public void setNombreRevisado(Boolean nombreRevisado) {
+        this.nombreRevisado = nombreRevisado;
+    }
+
+    public Boolean getFotoObservada() {
+        return fotoObservada;
+    }
+
+    public void setFotoObservada(Boolean fotoObservada) {
+        this.fotoObservada = fotoObservada;
+    }
+
+    public Boolean getAnulado() {
+        return anulado;
+    }
+
+    public void setAnulado(Boolean anulado) {
+        this.anulado = anulado;
     }
 }

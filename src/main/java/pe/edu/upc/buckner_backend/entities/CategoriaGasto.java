@@ -14,6 +14,13 @@ public class CategoriaGasto {
     @Column(name = "nombre", length = 60, nullable = false)
     private String nombre;
 
+    // Código institucional que se escribe en la hoja (0302 a 0305) y lugar en el informe
+    @Column(name = "codigo", length = 10)
+    private String codigo;
+
+    @Column(name = "orden")
+    private Integer orden;
+
     @Column(name = "activa", nullable = false)
     private Boolean activa;
 
@@ -42,5 +49,21 @@ public class CategoriaGasto {
 
     public void setActiva(Boolean activa) {
         this.activa = activa;
+    }
+
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public Integer getOrden() {
+        return orden;
+    }
+
+    public void setOrden(Integer orden) {
+        this.orden = orden;
     }
 }

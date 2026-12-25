@@ -1,5 +1,11 @@
 package pe.edu.upc.buckner_backend.automatizaciones;
 
+import java.time.temporal.TemporalAdjusters;
+import java.time.DayOfWeek;
+import pe.edu.upc.buckner_backend.dtos.InformeMesDTO;
+import java.util.Locale;
+import java.time.format.TextStyle;
+import java.time.YearMonth;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,9 +36,13 @@ public class RecordatoriosCelular {
     private final IAvisoService aS;
     private final IAvisoLecturaService alS;
     private final IUsersService uS;
+    private final IInformeMesService imS;
+    private final IMenuSemanalService msS;
 
     public RecordatoriosCelular(IPendienteCasaService pcS, IPushService pushS, INotificacionService nS, ITurnoService tS,
-                                IExcepcionTurnoService etS, IAvisoService aS, IAvisoLecturaService alS, IUsersService uS) {
+                                IExcepcionTurnoService etS, IAvisoService aS, IAvisoLecturaService alS, IUsersService uS, IInformeMesService imS, IMenuSemanalService msS) {
+        this.msS = msS;
+        this.imS = imS;
         this.pcS = pcS;
         this.pushS = pushS;
         this.nS = nS;
@@ -67,6 +77,59 @@ public class RecordatoriosCelular {
         recordarCocinaDeHoy(ahora.toLocalDate());
         reclamarCocinaDeAyer(ahora.toLocalDate());
         saludarCumpleanos(ahora.toLocalDate());
+    }
+
+    // Último día del mes a las 6 p. m. y el 1 a las 9 a. m.: el informe ya está armado, solo falta mirarlo y enviarlo
+    @Scheduled(cron = "0 0 18 L * *", zone = LIMA)
+    @Transactional
+    public void informeListo() {
+        avisarInforme(YearMonth.now(AutomatizacionesRedBeca.LIMA));
+    }
+
+    @Scheduled(cron = "0 0 9 1 * *", zone = LIMA)
+    @Transactional
+    public void informePendiente() {
+        avisarInforme(YearMonth.now(AutomatizacionesRedBeca.LIMA).minusMonths(1));
+    }
+
+    void avisarInforme(YearMonth mes) {
+        InformeMesDTO i = imS.armar(mes.toString());
+        if ("CERRADO".equals(i.getPeriodo().getEstado()) || i.getFilas().isEmpty()) {
+            return;
+        }
+        int n = i.getFilas().size(), a = i.getAvisos().size();
+        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-PE"));
+        for (Users u : uS.buscarPorRolYEstado("ADMIN", true)) {
+            nS.notificar(u, "INFORME", "El informe de " + nombre + " está armado con " + n + (n == 1 ? " gasto" : " gastos")
+                    + (a == 0 ? ". Solo falta enviarlo." : ". Hay " + a + (a == 1 ? " aviso" : " avisos") + " por revisar."), mes.getYear() * 100L + mes.getMonthValue());
+        }
+    }
+
+    // De miércoles a sábado a las 10 a. m.: sin menú no hay lista de compras para el domingo
+    @Scheduled(cron = "0 0 10 * * WED-SAT", zone = LIMA)
+    @Transactional
+    public void menuPendiente() {
+        recordarMenu(LocalDate.now(AutomatizacionesRedBeca.LIMA));
+    }
+
+    void recordarMenu(LocalDate hoy) {
+        LocalDate lunes = hoy.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        String estado = msS.list().stream()
+                .filter(m -> !m.getFechaInicio().isAfter(lunes) && !m.getFechaFin().isBefore(lunes))
+                .map(MenuSemanal::getEstado).findFirst().orElse("FALTA");
+        if ("APROBADO".equals(estado) || "PUBLICADO".equals(estado)) {
+            return;
+        }
+        boolean porAprobar = "PROPUESTO".equals(estado);
+        List<Users> quienes = porAprobar ? List.of() : uS.buscarPorRolYEstado("DELEGADA", true);
+        if (quienes.isEmpty()) {
+            quienes = uS.buscarPorRolYEstado("ADMIN", true); // por aprobar, o no hay delegada
+        }
+        String texto = porAprobar ? "El menú de la próxima semana espera tu aprobación. Al aprobarlo se arma la lista de compras."
+                : "Falta el menú de la próxima semana. Cuando esté aprobado, la lista de compras se arma sola.";
+        for (Users u : quienes) {
+            pushS.enviar(u, porAprobar ? "Menú por aprobar" : "Falta el menú", texto, porAprobar ? "/cocina/aprobar" : "/cocina/armar", "menu-pendiente");
+        }
     }
 
     // 8, 9 y 10 p. m.: falta la foto de la cocina limpia

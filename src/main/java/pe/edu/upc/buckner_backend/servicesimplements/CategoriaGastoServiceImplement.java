@@ -44,7 +44,7 @@ public class CategoriaGastoServiceImplement implements ICategoriaGastoService {
 
     @Override
     public List<CategoriaGasto> listarActivas() {
-        return cgR.findByActivaTrueOrderByNombreAsc();
+        return cgR.findByActivaTrueOrderByOrdenAscNombreAsc();
     }
 
     @Override

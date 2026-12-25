@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.ICompraProductoService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IReporteMensualService;
@@ -43,8 +45,11 @@ public class GastoController {
     private final IHistorialGastoService hgS;
     private final UsuariaActual usuariaActual;
 
+    private final ICompraProductoService cpS;
+
     public GastoController(IGastoService gS, ICategoriaGastoService cgS, IUsersService uS, IComprobanteService cS, IReporteMensualService rmS,
-                           IHistorialGastoService hgS, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+                           IHistorialGastoService hgS, UsuariaActual usuariaActual, ModelMapper modelMapper, ICompraProductoService cpS) {
+        this.cpS = cpS;
         this.modelMapper = modelMapper;
         this.hgS = hgS;
         this.usuariaActual = usuariaActual;
@@ -90,7 +95,7 @@ public class GastoController {
         }
 
         if (rmS.mesAprobado(x.getFecha().toString().substring(0, 7))) {
-            throw new BusinessException("El reporte de " + x.getFecha().toString().substring(0, 7) + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+            throw new BusinessException("El mes " + x.getFecha().toString().substring(0, 7) + " ya está cerrado. Para cambiar un gasto, primero hay que reabrirlo.");
         }
         gS.insert(x);
 
@@ -143,6 +148,7 @@ public class GastoController {
         return ResponseEntity.ok(lista);
     }
 
+    @Transactional
     @PutMapping
     public ResponseEntity<GastoDTO> actualizar(@Valid @RequestBody GastoDTO dto) {
         Gasto existente = gS.listId(dto.getIdGasto())
@@ -161,7 +167,7 @@ public class GastoController {
         }
 
         if (rmS.mesAprobado(existente.getFecha().toString().substring(0, 7))) {
-            throw new BusinessException("El reporte de " + existente.getFecha().toString().substring(0, 7) + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+            throw new BusinessException("El mes " + existente.getFecha().toString().substring(0, 7) + " ya está cerrado. Para cambiar un gasto, primero hay que reabrirlo.");
         }
         existente.setFecha(dto.getFecha());
         existente.setConcepto(dto.getConcepto());
@@ -185,19 +191,26 @@ public class GastoController {
         }
 
         if (rmS.mesAprobado(existente.getFecha().toString().substring(0, 7))) {
-            throw new BusinessException("El reporte de " + existente.getFecha().toString().substring(0, 7) + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+            throw new BusinessException("El mes " + existente.getFecha().toString().substring(0, 7) + " ya está cerrado. Para cambiar un gasto, primero hay que reabrirlo.");
         }
         gS.update(existente);
+        // El comprobante dice lo mismo que su gasto: así la rendición de la compra y el informe siempre cuadran
+        if (comprobante != null) {
+            comprobante.setTotal(existente.getMonto());
+            comprobante.setFecha(existente.getFecha());
+            cS.update(comprobante);
+        }
         GastoDTO responseDTO = modelMapper.map(existente, GastoDTO.class);
         return ResponseEntity.ok(responseDTO);
     }
 
+    @Transactional
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         Gasto x = gS.listId(id)
                 .orElseThrow(() -> new ResourceNotFoundException("El gasto no existe."));
         if (rmS.mesAprobado(x.getFecha().toString().substring(0, 7))) {
-            throw new BusinessException("El reporte de " + x.getFecha().toString().substring(0, 7) + " está APROBADO. Para corregir un gasto, primero debe ser observado.");
+            throw new BusinessException("El mes " + x.getFecha().toString().substring(0, 7) + " ya está cerrado. Para cambiar un gasto, primero hay que reabrirlo.");
         }
         if ("ANULADO".equals(x.getEstado())) {
             throw new BusinessException("El gasto ya está ANULADO.");
@@ -206,6 +219,12 @@ public class GastoController {
         String estadoAnterior = x.getEstado();
         x.setEstado("ANULADO");
         gS.update(x);
+        if (x.getComprobante() != null) {
+            x.getComprobante().setAnulado(true); // el mismo papel se puede volver a subir bien
+            cS.update(x.getComprobante());
+            cpS.revertir(x.getComprobante(), usuariaActual.obtener()
+                    .orElseThrow(() -> new BusinessException("No se identificó a la usuaria que anula el gasto.")));
+        }
 
         HistorialGasto h = new HistorialGasto();
         h.setGasto(x);

@@ -18,4 +18,6 @@ public interface IPlatoMenuService {
     public boolean versionUsadaEnMenus(Long idVersion);
 
     public List<Object[]> platosRepetidos(Long idMenu, int dias);
+
+    public List<Object[]> porPersonaEntre(LocalDate desde, LocalDate hasta);
 }

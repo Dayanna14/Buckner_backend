@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.servicesinterfaces.INotificacionService;
+import pe.edu.upc.buckner_backend.automatizaciones.GeneradorListaCompra;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import pe.edu.upc.buckner_backend.servicesinterfaces.IPlatoMenuService;
@@ -33,13 +35,17 @@ import java.util.List;
 public class AprobacionMenuController {
     private final ModelMapper modelMapper;
     private final IPlatoMenuService pmS;
+    private final GeneradorListaCompra generador;
+    private final INotificacionService nS;
     private final IRestriccionAlimentariaService raS;
     private final IPeriodoDelegadaService pdS;
     private final IAprobacionMenuService amS;
     private final IMenuSemanalService msS;
     private final IUsersService uS;
 
-    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS, IPlatoMenuService pmS, ModelMapper modelMapper) {
+    public AprobacionMenuController(IAprobacionMenuService amS, IMenuSemanalService msS, IUsersService uS, IPeriodoDelegadaService pdS, IRestriccionAlimentariaService raS, IPlatoMenuService pmS, GeneradorListaCompra generador, INotificacionService nS, ModelMapper modelMapper) {
+        this.generador = generador;
+        this.nS = nS;
         this.modelMapper = modelMapper;
         this.pmS = pmS;
         this.raS = raS;
@@ -87,6 +93,15 @@ public class AprobacionMenuController {
         // APROBADO deja el menú aprobado; DEVUELTO lo regresa a BORRADOR para corregirlo
         menuSemanal.setEstado("APROBADO".equals(x.getEstado()) ? "APROBADO" : "BORRADOR");
         msS.update(menuSemanal);
+
+        // La lista de compras se arma sola. Si algo lo impide (un plato sin receta), el menú igual queda aprobado
+        if ("APROBADO".equals(x.getEstado())) {
+            try {
+                generador.alAprobar(menuSemanal.getIdMenuSemanal(), registradoPor);
+            } catch (BusinessException e) {
+                nS.notificar(registradoPor, "COMPRA", "El menú quedó aprobado, pero no se armó la lista de compras: " + e.getMessage(), menuSemanal.getIdMenuSemanal());
+            }
+        }
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()

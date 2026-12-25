@@ -52,4 +52,14 @@ public class MovimientoInventarioServiceImplement implements IMovimientoInventar
     public List<Object[]> mayorConsumo(LocalDate inicio, LocalDate fin) {
         return miR.mayorConsumo(inicio, fin);
     }
+
+    @Override
+    public boolean existeConNota(String nota) {
+        return miR.existsByObservacionStartingWith(nota);
+    }
+
+    @Override
+    public List<Object[]> gastadoDesde(LocalDate desde) {
+        return miR.gastadoDesde(desde);
+    }
 }

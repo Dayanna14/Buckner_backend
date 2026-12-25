@@ -33,7 +33,7 @@ class CumpleanosTest {
         Users luna = usuaria(1L, "Luna", "12-24");
         Users sofia = usuaria(2L, "Sofía", null);
         when(uS.listarActivas()).thenReturn(List.of(luna, sofia));
-        new RecordatoriosCelular(null, pushS, null, null, null, null, null, uS).saludarCumpleanos(LocalDate.of(2026, 12, 24));
+        new RecordatoriosCelular(null, pushS, null, null, null, null, null, uS, null, null).saludarCumpleanos(LocalDate.of(2026, 12, 24));
         verify(pushS).enviar(eq(luna), startsWith("¡Feliz cumpleaños, Luna!"), anyString(), anyString(), anyString());
         verify(pushS).enviar(eq(sofia), startsWith("Hoy cumple años Luna"), anyString(), anyString(), anyString());
         verifyNoMoreInteractions(pushS);
