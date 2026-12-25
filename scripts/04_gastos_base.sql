@@ -13,6 +13,9 @@ CREATE TABLE IF NOT EXISTS proveedor (
 ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS tipo varchar(3);
 ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS ruc_cliente varchar(11);
 ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS emisor_nombre varchar(150);
+ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS foto_observada boolean;
+ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS nombre_revisado boolean;
+ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS anulado boolean;
 ALTER TABLE comprobante ADD COLUMN IF NOT EXISTS id_proveedor bigint REFERENCES proveedor (id_proveedor);
 
 -- 2. «Vivienda y aseo» y «Ropa» son un solo grupo en el informe
@@ -46,8 +49,10 @@ BEGIN
         EXECUTE format('ALTER TABLE comprobante DROP CONSTRAINT %I', r.conname);
     END LOOP;
 END $$;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_comprobante_documento
-    ON comprobante (COALESCE(id_proveedor, 0), COALESCE(tipo, ''), UPPER(TRIM(serie)), LTRIM(UPPER(TRIM(numero)), '0'));
+DROP INDEX IF EXISTS uq_comprobante_documento;
+CREATE UNIQUE INDEX uq_comprobante_documento
+    ON comprobante (COALESCE(id_proveedor, 0), COALESCE(tipo, ''), UPPER(TRIM(serie)), LTRIM(UPPER(TRIM(numero)), '0'))
+    WHERE anulado IS NOT TRUE;
 
 COMMIT;
 

@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.servicesimplements;
 
+import pe.edu.upc.buckner_backend.repositories.IPeriodoEconomicoRepository;
 import org.springframework.stereotype.Service;
 import pe.edu.upc.buckner_backend.entities.ReporteMensual;
 import pe.edu.upc.buckner_backend.repositories.IReporteMensualRepository;
@@ -13,7 +14,10 @@ public class ReporteMensualServiceImplement implements IReporteMensualService {
 
     private final IReporteMensualRepository rmR;
 
-    public ReporteMensualServiceImplement(IReporteMensualRepository rmR) {
+    private final IPeriodoEconomicoRepository peR;
+
+    public ReporteMensualServiceImplement(IReporteMensualRepository rmR, IPeriodoEconomicoRepository peR) {
+        this.peR = peR;
         this.rmR = rmR;
     }
 
@@ -49,6 +53,6 @@ public class ReporteMensualServiceImplement implements IReporteMensualService {
 
     @Override
     public boolean mesAprobado(String mes) {
-        return rmR.existsByMesAndEstado(mes, "APROBADO");
+        return rmR.existsByMesAndEstado(mes, "APROBADO") || peR.existsByMesAndEstado(mes, "CERRADO");
     }
 }

@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.repositories;
 
+import pe.edu.upc.buckner_backend.entities.Gasto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +14,14 @@ import java.util.Optional;
 @Repository
 public interface IPeriodoEconomicoRepository extends JpaRepository<PeriodoEconomico, Long> {
     public Optional<PeriodoEconomico> findByMes(String mes);
+
+    public boolean existsByMesAndEstado(String mes, String estado);
+
+    // Los gastos del mes (sin anulados) en el orden del informe: por grupo y, dentro de cada uno, por fecha
+    @Query("SELECT g FROM Gasto g JOIN FETCH g.categoria k LEFT JOIN FETCH g.comprobante c LEFT JOIN FETCH c.proveedor " +
+            "WHERE g.fecha BETWEEN :inicio AND :fin AND g.estado <> 'ANULADO' " +
+            "ORDER BY k.orden ASC NULLS LAST, k.nombre, g.fecha, g.idGasto")
+    public List<Gasto> gastosDelInforme(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
 
     // Gastado por grupo, en el orden del informe. Salen todos los grupos activos (aunque estén en 0)
     // y los inactivos que tengan gastos, para que la suma siempre sea el total del mes

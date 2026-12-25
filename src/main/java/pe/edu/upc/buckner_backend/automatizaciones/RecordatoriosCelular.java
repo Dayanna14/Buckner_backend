@@ -1,5 +1,9 @@
 package pe.edu.upc.buckner_backend.automatizaciones;
 
+import pe.edu.upc.buckner_backend.dtos.InformeMesDTO;
+import java.util.Locale;
+import java.time.format.TextStyle;
+import java.time.YearMonth;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,9 +34,11 @@ public class RecordatoriosCelular {
     private final IAvisoService aS;
     private final IAvisoLecturaService alS;
     private final IUsersService uS;
+    private final IInformeMesService imS;
 
     public RecordatoriosCelular(IPendienteCasaService pcS, IPushService pushS, INotificacionService nS, ITurnoService tS,
-                                IExcepcionTurnoService etS, IAvisoService aS, IAvisoLecturaService alS, IUsersService uS) {
+                                IExcepcionTurnoService etS, IAvisoService aS, IAvisoLecturaService alS, IUsersService uS, IInformeMesService imS) {
+        this.imS = imS;
         this.pcS = pcS;
         this.pushS = pushS;
         this.nS = nS;
@@ -67,6 +73,32 @@ public class RecordatoriosCelular {
         recordarCocinaDeHoy(ahora.toLocalDate());
         reclamarCocinaDeAyer(ahora.toLocalDate());
         saludarCumpleanos(ahora.toLocalDate());
+    }
+
+    // Último día del mes a las 6 p. m. y el 1 a las 9 a. m.: el informe ya está armado, solo falta mirarlo y enviarlo
+    @Scheduled(cron = "0 0 18 L * *", zone = LIMA)
+    @Transactional
+    public void informeListo() {
+        avisarInforme(YearMonth.now(AutomatizacionesRedBeca.LIMA));
+    }
+
+    @Scheduled(cron = "0 0 9 1 * *", zone = LIMA)
+    @Transactional
+    public void informePendiente() {
+        avisarInforme(YearMonth.now(AutomatizacionesRedBeca.LIMA).minusMonths(1));
+    }
+
+    void avisarInforme(YearMonth mes) {
+        InformeMesDTO i = imS.armar(mes.toString());
+        if ("CERRADO".equals(i.getPeriodo().getEstado()) || i.getFilas().isEmpty()) {
+            return;
+        }
+        int n = i.getFilas().size(), a = i.getAvisos().size();
+        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-PE"));
+        for (Users u : uS.buscarPorRolYEstado("ADMIN", true)) {
+            nS.notificar(u, "INFORME", "El informe de " + nombre + " está armado con " + n + (n == 1 ? " gasto" : " gastos")
+                    + (a == 0 ? ". Solo falta enviarlo." : ". Hay " + a + (a == 1 ? " aviso" : " avisos") + " por revisar."), mes.getYear() * 100L + mes.getMonthValue());
+        }
     }
 
     // 8, 9 y 10 p. m.: falta la foto de la cocina limpia

@@ -85,4 +85,9 @@ public class ComprobanteServiceImplement implements IComprobanteService {
         Long ultimo = cR.ultimoRecibo();
         return ultimo == null ? "" : String.format("%06d", ultimo + 1);
     }
+
+    @Override
+    public List<Object[]> recibosRegistrados() {
+        return cR.recibosRegistrados();
+    }
 }

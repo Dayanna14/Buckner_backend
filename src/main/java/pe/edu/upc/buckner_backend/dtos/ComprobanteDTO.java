@@ -63,6 +63,11 @@ public class ComprobanteDTO {
     @Size(max = 150, message = "El nombre de quien vendió no puede superar 150 caracteres.")
     private String emisorNombre;
 
+    // Solo los cambia la administración (o quien sube la foto nueva) con sus propias rutas
+    private Boolean fotoObservada;
+    private Boolean nombreRevisado;
+    private Boolean anulado;
+
     // Campos informativos al listar
     private String apodoUsuario;
     private String apodoConfirmadoPor;
@@ -225,5 +230,29 @@ public class ComprobanteDTO {
 
     public void setRazonSocial(String razonSocial) {
         this.razonSocial = razonSocial;
+    }
+
+    public Boolean getNombreRevisado() {
+        return nombreRevisado;
+    }
+
+    public void setNombreRevisado(Boolean nombreRevisado) {
+        this.nombreRevisado = nombreRevisado;
+    }
+
+    public Boolean getFotoObservada() {
+        return fotoObservada;
+    }
+
+    public void setFotoObservada(Boolean fotoObservada) {
+        this.fotoObservada = fotoObservada;
+    }
+
+    public Boolean getAnulado() {
+        return anulado;
+    }
+
+    public void setAnulado(Boolean anulado) {
+        this.anulado = anulado;
     }
 }

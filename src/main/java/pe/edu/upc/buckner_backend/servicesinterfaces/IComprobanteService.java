@@ -28,4 +28,6 @@ public interface IComprobanteService {
 
     // El número que sigue en el talonario, con sus ceros (005113). Vacío si todavía no hay ninguno
     public String siguienteRecibo();
+
+    public List<Object[]> recibosRegistrados();
 }

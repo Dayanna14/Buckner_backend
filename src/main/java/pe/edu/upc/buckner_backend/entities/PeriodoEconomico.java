@@ -1,5 +1,6 @@
 package pe.edu.upc.buckner_backend.entities;
 
+import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -38,6 +39,13 @@ public class PeriodoEconomico {
 
     @Column(name = "estado", length = 20, nullable = false)
     private String estado = "ABIERTO"; // ABIERTO, CERRADO
+
+    @Column(name = "fecha_cierre")
+    private LocalDateTime fechaCierre;
+
+    @ManyToOne
+    @JoinColumn(name = "id_cerrado_por")
+    private Users cerradoPor;
 
     public PeriodoEconomico() {
     }
@@ -112,5 +120,21 @@ public class PeriodoEconomico {
 
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public LocalDateTime getFechaCierre() {
+        return fechaCierre;
+    }
+
+    public void setFechaCierre(LocalDateTime fechaCierre) {
+        this.fechaCierre = fechaCierre;
+    }
+
+    public Users getCerradoPor() {
+        return cerradoPor;
+    }
+
+    public void setCerradoPor(Users cerradoPor) {
+        this.cerradoPor = cerradoPor;
     }
 }

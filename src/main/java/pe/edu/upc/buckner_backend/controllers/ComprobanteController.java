@@ -1,5 +1,7 @@
 package pe.edu.upc.buckner_backend.controllers;
 
+import pe.edu.upc.buckner_backend.dtos.FotoNuevaDTO;
+import pe.edu.upc.buckner_backend.servicesinterfaces.INotificacionService;
 import pe.edu.upc.buckner_backend.exceptions.BusinessException;
 
 import jakarta.validation.Valid;
@@ -41,9 +43,11 @@ public class ComprobanteController {
     private final IProveedorService pS;
     private final IRegistroGastoService rgS;
     private final UsuariaActual usuariaActual;
+    private final INotificacionService nS;
 
     public ComprobanteController(IComprobanteService cS, IListaCompraService lcS, IUsersService uS, IProveedorService pS,
-                                 IRegistroGastoService rgS, UsuariaActual usuariaActual, ModelMapper modelMapper) {
+                                 IRegistroGastoService rgS, UsuariaActual usuariaActual, INotificacionService nS, ModelMapper modelMapper) {
+        this.nS = nS;
         this.rgS = rgS;
         this.usuariaActual = usuariaActual;
         this.pS = pS;
@@ -76,6 +80,9 @@ public class ComprobanteController {
         }
         Comprobante c = modelMapper.map(dto, Comprobante.class);
         c.setIdComprobante(null); // el front envía id 0 al registrar
+        c.setFotoObservada(null);
+        c.setNombreRevisado(null);
+        c.setAnulado(null);
         c.setListaCompra(lc);
         c.setUsuario(usuario);
         c.setConfirmadoPor(confirmadoPor);
@@ -116,6 +123,46 @@ public class ComprobanteController {
                 .map(comprobante -> modelMapper.map(comprobante, ComprobanteDTO.class))
                 .toList();
         return ResponseEntity.ok(lista);
+    }
+
+    // La foto no sirve para imprimir: se le avisa a quien la subió
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PutMapping("/{id}/pedir-foto")
+    public ResponseEntity<Void> pedirFoto(@PathVariable Long id) {
+        Comprobante c = buscar(id);
+        if (!Boolean.TRUE.equals(c.getFotoObservada())) {
+            c.setFotoObservada(true);
+            cS.update(c);
+            String de = c.getProveedor() != null && c.getProveedor().getRazonSocial() != null ? c.getProveedor().getRazonSocial() : c.getSerie() + "-" + c.getNumero();
+            nS.notificar(c.getUsuario(), "BOLETA", "La foto del comprobante de " + de + " (S/ " + c.getTotal()
+                    + ") no se lee bien. Tómala otra vez en Compras › Subir comprobante.", c.getIdComprobante());
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    // Quien lo subió (o la administración) cambia la foto
+    @PutMapping("/{id}/foto")
+    public ResponseEntity<Void> cambiarFoto(@PathVariable Long id, @Valid @RequestBody FotoNuevaDTO dto) {
+        Comprobante c = buscar(id);
+        usuariaActual.exigir(c.getUsuario(), "Solo puedes cambiar la foto de tus comprobantes.");
+        c.setFotoUrl(dto.getFotoUrl());
+        c.setFotoObservada(false);
+        cS.update(c);
+        return ResponseEntity.noContent().build();
+    }
+
+    // La factura no está a nombre de Buckner, pero la administración la deja así
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PutMapping("/{id}/nombre-revisado")
+    public ResponseEntity<Void> nombreRevisado(@PathVariable Long id) {
+        Comprobante c = buscar(id);
+        c.setNombreRevisado(true);
+        cS.update(c);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Comprobante buscar(Long id) {
+        return cS.listId(id).orElseThrow(() -> new ResourceNotFoundException("El comprobante no existe."));
     }
 
     @GetMapping("/siguiente-recibo")

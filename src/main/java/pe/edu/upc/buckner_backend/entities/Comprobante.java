@@ -43,6 +43,18 @@ public class Comprobante {
     @Column(name = "ruc_cliente", length = 11)
     private String rucCliente;
 
+    // La administración pidió otra foto; se apaga cuando la suben
+    @Column(name = "foto_observada")
+    private Boolean fotoObservada;
+
+    // La administración ya vio que la factura no está a nombre de Buckner y la dejó así
+    @Column(name = "nombre_revisado")
+    private Boolean nombreRevisado;
+
+    // Su gasto se anuló: el mismo papel se puede volver a subir bien
+    @Column(name = "anulado")
+    private Boolean anulado;
+
     // Nombre de quien vendió cuando no hay RUC (mercado, banco, recibo por honorarios)
     @Column(name = "emisor_nombre", length = 150)
     private String emisorNombre;
@@ -212,5 +224,29 @@ public class Comprobante {
 
     public void setProveedor(Proveedor proveedor) {
         this.proveedor = proveedor;
+    }
+
+    public Boolean getFotoObservada() {
+        return fotoObservada;
+    }
+
+    public void setFotoObservada(Boolean fotoObservada) {
+        this.fotoObservada = fotoObservada;
+    }
+
+    public Boolean getNombreRevisado() {
+        return nombreRevisado;
+    }
+
+    public void setNombreRevisado(Boolean nombreRevisado) {
+        this.nombreRevisado = nombreRevisado;
+    }
+
+    public Boolean getAnulado() {
+        return anulado;
+    }
+
+    public void setAnulado(Boolean anulado) {
+        this.anulado = anulado;
     }
 }
